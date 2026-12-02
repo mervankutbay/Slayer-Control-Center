@@ -203,13 +203,54 @@ func sistemPuanla(r *rapor, s map[string]any, darbogaz string, tekKanal bool) {
 		cozAd += fmt.Sprintf(" · %.0f Hz", monHz)
 	}
 
-	gpuAciklama := ""
-	if u := strings.ToUpper(gpuAd); strings.Contains(u, "LAPTOP") || strings.Contains(u, "MOBILE") {
-		gpuAciklama = "Dizüstü sürüm: masaüstü kartlarla aynı ölçekte puanlandı"
+	// İşlemci ve ekran kartı: oyun ölçüldüyse bu oyundaki gerçek duruma göre (yetti mi, sınırladı mı),
+	// ölçülmediyse genel donanım sıralamasına göre (masaüstü ölçeği)
+	cpuPuan, gpuPuan := cpuSinifPuani[cs], gpuSinifPuani[gs]
+	cpuAciklama, gpuAciklama := platform+" · genel sıralama (oyun ölçülmedi)", "genel sıralama (oyun ölçülmedi)"
+	if laptopGPU || strings.Contains(strings.ToUpper(gpuAd), "MOBILE") {
+		gpuAciklama = "dizüstü sürüm · " + gpuAciklama
+	}
+	oyunOlculdu := r.FPSOrt > 0 && r.Oyun != ""
+	hedef := 60.0 // akıcı sayılan FPS: monitörün Hz'i (en fazla 240)
+	if monHz := sayi(s["monitorHz"]); monHz > 0 {
+		hedef = min(monHz, 240)
+	}
+	sinirda := darbogaz == "sınır"
+	oyunPuani := func(sinirlayan bool) int {
+		switch {
+		case sinirlayan:
+			return int(math.Round(max(0.25, min(1, r.FPSOrt/hedef)) * 100))
+		case sinirda || r.FPSOrt >= hedef*0.9:
+			return 100
+		}
+		return 90 // sınırlayan o değil ama FPS hedefin altında (başka bir şey tutuyor)
+	}
+	genelNot := func(p int) string { return fmt.Sprintf(" · genel sıralamada %d/100 (masaüstü ölçeği)", p) }
+	if oyunOlculdu {
+		cpuPuan = oyunPuani(darbogaz == "işlemci")
+		cpuAciklama = fmt.Sprintf("%s: oyunun ana iş parçacığı ort. %%%.0f", r.Oyun, r.ThreadOrt)
+		switch {
+		case darbogaz == "işlemci":
+			cpuAciklama += ", bu oyunda FPS'i işlemci sınırlıyor"
+		case cpuPuan == 100:
+			cpuAciklama += ", bu oyun için yeterli"
+		}
+		cpuAciklama += genelNot(cpuSinifPuani[cs])
+	}
+	if oyunOlculdu && r.GPUOrt > 0 {
+		gpuPuan = oyunPuani(darbogaz == "ekran kartı")
+		gpuAciklama = fmt.Sprintf("%s: ort. %%%.0f yükte", r.Oyun, r.GPUOrt)
+		switch {
+		case darbogaz == "ekran kartı":
+			gpuAciklama += ", bu oyunda FPS'i ekran kartı sınırlıyor"
+		case gpuPuan == 100:
+			gpuAciklama += ", bu oyun için fazlasıyla yeterli"
+		}
+		gpuAciklama += genelNot(gpuSinifPuani[gs])
 	}
 	b := []bilesen{
-		{Ad: "İşlemci", Parca: kisalt(cpuAd), Puan: cpuSinifPuani[cs], Aciklama: platform},
-		{Ad: "Ekran kartı", Parca: kisalt(gpuAd), Puan: gpuSinifPuani[gs], Aciklama: gpuAciklama},
+		{Ad: "İşlemci", Parca: kisalt(cpuAd), Puan: cpuPuan, Aciklama: cpuAciklama},
+		{Ad: "Ekran kartı", Parca: kisalt(gpuAd), Puan: gpuPuan, Aciklama: gpuAciklama},
 		{Ad: "RAM", Parca: ramAd, Puan: max(ramPuan, 10), Aciklama: ramAciklama},
 		{Ad: "Depolama", Puan: diskPuan, Aciklama: diskAd},
 		{Ad: "Çözünürlük uyumu", Parca: cozAd, Puan: cozPuan},
@@ -250,7 +291,27 @@ func sistemPuanla(r *rapor, s map[string]any, darbogaz string, tekKanal bool) {
 		denge = "İşlemci ekran kartından belirgin güçlü: ekran kartı zayıf kalmış."
 	}
 	sp.Ozet = fmt.Sprintf("Donanım sıralamasında en düşük puanlı parça: %s (%d/100). %s", b[zayif].Ad, b[zayif].Puan, denge)
-	if darbogaz == "işlemci" && fark <= 1 {
+	if oyunOlculdu {
+		zayifNot := ""
+		if b[zayif].Puan < 100 {
+			zayifNot = fmt.Sprintf(" En düşük puanlı parça: %s (%d/100).", b[zayif].Ad, b[zayif].Puan)
+		}
+		switch {
+		case darbogaz == "ekran kartı":
+			sp.Ozet = fmt.Sprintf("%s ortalama %.0f FPS (monitör %.0f Hz): bu oyunda FPS'i ekran kartı sınırlıyor (%%92+ yükte).%s", r.Oyun, r.FPSOrt, hedef, zayifNot)
+		case darbogaz == "işlemci":
+			sp.Ozet = fmt.Sprintf("%s ortalama %.0f FPS (monitör %.0f Hz): bu oyunda FPS'i işlemci sınırlıyor; ekran kartı ortalama %%%.0f yükte bekliyor.%s", r.Oyun, r.FPSOrt, hedef, r.GPUOrt, zayifNot)
+		case sinirda:
+			sp.Ozet = fmt.Sprintf("%s FPS sınırına takılı (%.0f): işlemci de ekran kartı da bu oyun için yetiyor.%s", r.Oyun, r.FPSOrt, zayifNot)
+		case darbogaz == "" && r.FPSOrt >= hedef*0.9:
+			sp.Ozet = fmt.Sprintf("%s ortalama %.0f FPS: donanım bu oyunda monitörün %.0f Hz'ini karşılıyor.%s", r.Oyun, r.FPSOrt, hedef, zayifNot)
+		case darbogaz == "":
+			sp.Ozet = fmt.Sprintf("%s ortalama %.0f FPS (monitör %.0f Hz): belirgin tek bir darboğaz yok.%s", r.Oyun, r.FPSOrt, hedef, zayifNot)
+		}
+	}
+	if oyunOlculdu {
+		// yukarıda ölçüme göre yazıldı
+	} else if darbogaz == "işlemci" && fark <= 1 {
 		sp.Ozet = fmt.Sprintf("Bu oyunda sınırlayan işlemci: ekran kartı ortalama %%%.0f yükte bekliyor. (Donanım sıralamasında en düşük puanlı parça: %s, %d/100.)", r.GPUOrt, b[zayif].Ad, b[zayif].Puan)
 	} else if darbogaz == "ekran kartı" && fark >= -1 {
 		sp.Ozet = fmt.Sprintf("Bu oyunda sınırlayan ekran kartı (%%92+ yükte). (Donanım sıralamasında en düşük puanlı parça: %s, %d/100.)", b[zayif].Ad, b[zayif].Puan)
