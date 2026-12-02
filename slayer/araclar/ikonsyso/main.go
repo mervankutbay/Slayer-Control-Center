@@ -13,8 +13,8 @@ import (
 
 type resim struct {
 	gen, yuk, renk, ayrilmis byte
-	duzlem, bit            uint16
-	veri                   []byte
+	duzlem, bit              uint16
+	veri                     []byte
 }
 
 func main() {
@@ -132,9 +132,9 @@ func main() {
 	binary.Write(&c, le, uint32(0x40000040)) // INITIALIZED_DATA | MEM_READ
 	c.Write(bolum)
 	for _, k := range konumlar {
-		binary.Write(&c, le, k)          // adres
-		binary.Write(&c, le, uint32(0))  // sembol 0
-		binary.Write(&c, le, uint16(3))  // IMAGE_REL_AMD64_ADDR32NB
+		binary.Write(&c, le, k)         // adres
+		binary.Write(&c, le, uint32(0)) // sembol 0
+		binary.Write(&c, le, uint16(3)) // IMAGE_REL_AMD64_ADDR32NB
 	}
 	c.WriteString(".rsrc\x00\x00\x00")
 	binary.Write(&c, le, uint32(0))

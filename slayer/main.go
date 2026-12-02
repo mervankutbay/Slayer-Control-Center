@@ -376,9 +376,9 @@ func durum() map[string]any {
 	d["kayit"] = map[string]any{"aktif": aktif, "sure": int(sure.Seconds()), "yeniRapor": kyt.sonRapor}
 	kyt.Unlock()
 	if wv.hazir {
-		d["pencereMotoru"] = "webview"
+		d["pencereMotoru"] = "WebView2"
 	} else {
-		d["pencereMotoru"] = "edge"
+		d["pencereMotoru"] = "Edge"
 	}
 	sonDurum, sonDurumZ = d, time.Now()
 	return d
@@ -941,9 +941,6 @@ func main() {
 	}
 	if !testSurumu() {
 		eskiGoreviTasi()
-		if otomatikAcilisVar() { // exe taşındıysa görevi yeni yere güncelle
-			otomatikAcilisAyarla(true)
-		}
 	}
 
 	go klavyeKancasi()
@@ -953,12 +950,6 @@ func main() {
 	go isiSinirlayici()
 	go gucKaynagiIzle()
 	go yard.sor("durum") // yardımcıyı önceden ısıt
-	ayarMu.Lock()
-	fpsAcik := ayar.OzetFPS
-	ayarMu.Unlock()
-	if fpsAcik {
-		go fpsBaslat()
-	}
 	if err := webviewBaslat(); err != nil {
 		// WebView2 yok/bozuk: Edge'e düşeriz; sebebi bir kenara yaz
 		yol := filepath.Join(klasor(), "pencere-hata.txt")
@@ -995,10 +986,11 @@ func cikis() {
 	os.Exit(0)
 }
 
-// Eski adla (GG Feature Manager) kurulmuş açılış görevini kaldır
+// Eski adla (GG Feature Manager) kurulmuş açılış görevini yeni ada taşı
 func eskiGoreviTasi() {
 	if _, err := gizliCalistir("schtasks", "/Query", "/TN", "GG Feature Manager"); err == nil {
 		gizliCalistir("schtasks", "/Delete", "/TN", "GG Feature Manager", "/F")
+		otomatikAcilisAyarla(true)
 	}
 }
 

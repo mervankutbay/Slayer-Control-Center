@@ -37,5 +37,11 @@ func main() {
 		pSetProcessDpiAwareCt.Call(^uintptr(3)) // PER_MONITOR_AWARE_V2: yazılar bulanık olmasın
 	}
 	pencereDongusu()
+	// Kayıt sürerken kapatıldıysa (sağ tık → Kapat) kaydı boşa gitmesin: raporu yazıp aç
+	if aktif, _ := kayitAktif(); aktif {
+		if yol := kayitBitir(); yol != "" {
+			ac(yol)
+		}
+	}
 	fpsDurdur()
 }
