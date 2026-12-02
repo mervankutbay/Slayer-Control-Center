@@ -36,6 +36,8 @@ var (
 	pCreateMutexW           = kernel32.NewProc("CreateMutexW")
 	pGetModuleHandleW       = kernel32.NewProc("GetModuleHandleW")
 	pBeep                   = kernel32.NewProc("Beep")
+	pGetCurrentProcess      = kernel32.NewProc("GetCurrentProcess")
+	pSetPriorityClass       = kernel32.NewProc("SetPriorityClass")
 	pIsUserAnAdmin          = shell32.NewProc("IsUserAnAdmin")
 	pShellExecuteW          = shell32.NewProc("ShellExecuteW")
 	pMessageBoxW            = user32.NewProc("MessageBoxW")

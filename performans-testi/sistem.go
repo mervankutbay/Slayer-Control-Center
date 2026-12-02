@@ -7,11 +7,11 @@
 package main
 
 import (
-	"context"
 	_ "embed"
 	"encoding/json"
 	"os/exec"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	"unsafe"
@@ -20,51 +20,74 @@ import (
 //go:embed sistem.ps1
 var sistemBetigi string
 
-func powershell(ctx context.Context, betik string) []byte {
-	c := exec.CommandContext(ctx, "powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", betik)
-	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: gizliPencere}
-	b, _ := c.Output()
-	return b
+var (
+	sistemMu    sync.Mutex
+	sistem      = map[string]any{}    // sistemTopla ve oyunDiskiBul doldurur; kayıt bitince kopyalanır
+	sistemHazir = make(chan struct{}) // sistemTopla bitince kapanır
+	diskBakildi = map[string]bool{}   // oyun diski bir kez sorgulanır (harf başına)
+)
+
+func powershellKomut(betik string) *exec.Cmd {
+	c := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", betik)
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: gizliPencere | 0x4000 /* BELOW_NORMAL_PRIORITY_CLASS */}
+	return c
 }
 
-func sistemTopla() map[string]any {
-	ctx, iptal := context.WithTimeout(context.Background(), 60*time.Second)
-	defer iptal()
+// Ağır sistem okumaları: program açılınca bir kez (kayıttan önce bitmesi beklenir)
+func sistemTopla() {
 	s := map[string]any{}
-	if b := powershell(ctx, sistemBetigi); len(b) > 0 {
-		json.Unmarshal(b, &s)
+	c := powershellKomut(sistemBetigi)
+	sonuc := make(chan []byte, 1)
+	go func() {
+		b, _ := c.Output()
+		sonuc <- b
+	}()
+	select {
+	case b := <-sonuc:
+		json.Unmarshal([]byte(strings.TrimSpace(string(b))), &s)
+	case <-time.After(60 * time.Second):
+		if c.Process != nil {
+			c.Process.Kill()
+		}
 	}
-	s["monitorHz"] = float64(monitorHz())
-	g, y := ekranCozunurluk()
-	s["ekranGen"], s["ekranYuk"] = float64(g), float64(y)
-	if gpu := gpuOku(); gpu.var_ {
-		s["gpu"] = gpu.ad
+	s["monitorHz"] = monitorHz()
+	s["ekranGen"], s["ekranYuk"] = ekranCozunurluk()
+	nvOnce.Do(func() { nvmlHazirla() })
+	if nv.hazir {
+		s["gpu"] = nv.ad
 		s["nvidiaSurucu"] = nv.surucu
-		s["pcieMax"] = map[string]any{"nesil": gpu.nesilMax, "genislik": gpu.genMax}
-		s["gpuGucSiniri"] = gpu.gucSinir
-		s["gpuGucVarsayilan"] = gpu.gucVarsayilan
-		s["gpuSaatMax"] = gpu.saatMax
+		g := gpuOku()
+		s["pcieMax"] = map[string]int{"nesil": g.nesilMax, "genislik": g.genMax}
+		s["gpuGucSiniri"] = g.gucSinir
+		s["gpuGucVarsayilan"] = g.gucVarsayilan
+		s["gpuSaatMax"] = g.saatMax
 		s["bar1MB"] = nvBAR1()
-		s["vramMB"] = gpu.vramTop
+		s["vramMB"] = g.vramTop
 	}
-	return s
+	sistemMu.Lock()
+	for k, v := range sistem { // oyunDiskiBul'un önceden yazdıkları kalsın
+		if _, var_ := s[k]; !var_ {
+			s[k] = v
+		}
+	}
+	sistem = s
+	sistemMu.Unlock()
+	close(sistemHazir)
 }
 
-// Ana ekranın çözünürlüğü (gerçek piksel)
+// Ana ekranın çözünürlüğü (gerçek piksel); okunamazsa 0
 func ekranCozunurluk() (int, int) {
-	var dm [220]byte // DEVMODEW
+	dm := new([220]byte) // DEVMODEW
 	*(*uint16)(unsafe.Pointer(&dm[68])) = 220
 	if r, _, _ := pEnumDisplaySettingsW.Call(0, ^uintptr(0) /* ENUM_CURRENT_SETTINGS */, uintptr(unsafe.Pointer(&dm[0]))); r == 0 {
-		g, _, _ := pGetSystemMetrics.Call(0)
-		y, _, _ := pGetSystemMetrics.Call(1)
-		return int(g), int(y)
+		return 0, 0
 	}
 	return int(*(*uint32)(unsafe.Pointer(&dm[172]))), int(*(*uint32)(unsafe.Pointer(&dm[176])))
 }
 
 // Ana monitörün yenileme hızı (Hz)
 func monitorHz() int {
-	var dm [220]byte
+	dm := new([220]byte)
 	*(*uint16)(unsafe.Pointer(&dm[68])) = 220
 	if r, _, _ := pEnumDisplaySettingsW.Call(0, ^uintptr(0), uintptr(unsafe.Pointer(&dm[0]))); r == 0 {
 		return 0
@@ -73,27 +96,36 @@ func monitorHz() int {
 }
 
 // Oyunun kurulu olduğu disk (tür: SSD/HDD, bağlantı: NVMe/SATA/USB, boş alan) ve oyun içi ayarlar
-func oyunDiskiBul(s map[string]any, oyunYolu string) {
-	if oyunYolu == "" {
+func oyunDiskiBul(oyunYolu string) {
+	if len(oyunYolu) < 2 || oyunYolu[1] != ':' {
 		return
 	}
-	s["oyunYolu"] = oyunYolu
-	if len(oyunYolu) > 2 && oyunYolu[1] == ':' {
-		harf := strings.ToUpper(oyunYolu[:1])
-		if harf[0] >= 'A' && harf[0] <= 'Z' {
-			betik := "$ErrorActionPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8\n$d=Get-Partition -DriveLetter " + harf +
-				`|Get-Disk;$p=Get-PhysicalDisk|Where-Object{$_.DeviceId -eq "$($d.Number)"}` + "\n$v=Get-Volume -DriveLetter " + harf +
-				"\n[ordered]@{harf='" + harf +
-				`';ad=$p.FriendlyName;tur="$($p.MediaType)";baglanti="$($p.BusType)";bosGB=[math]::Round($v.SizeRemaining/1GB);gb=[math]::Round($v.Size/1GB)}|ConvertTo-Json -Compress`
-			ctx, iptal := context.WithTimeout(context.Background(), 30*time.Second)
-			var d map[string]any
-			if json.Unmarshal(powershell(ctx, betik), &d) == nil && d != nil {
-				s["oyunDiski"] = d
-			}
-			iptal()
-		}
+	harf := strings.ToUpper(oyunYolu[:1])
+	sistemMu.Lock()
+	if diskBakildi[harf] {
+		sistemMu.Unlock()
+		return
+	}
+	diskBakildi[harf] = true
+	sistemMu.Unlock()
+	betik := "$ErrorActionPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8\n$d=Get-Partition -DriveLetter " + harf +
+		`|Get-Disk;$p=Get-PhysicalDisk|Where-Object{$_.DeviceId -eq "$($d.Number)"}` + "\n$v=Get-Volume -DriveLetter " + harf +
+		"\n[ordered]@{harf='" + harf +
+		`';ad=$p.FriendlyName;tur="$($p.MediaType)";baglanti="$($p.BusType)";bosGB=[math]::Round($v.SizeRemaining/1GB);gb=[math]::Round($v.Size/1GB)}|ConvertTo-Json -Compress`
+	b, err := powershellKomut(betik).Output()
+	if err != nil {
+		return
+	}
+	d := map[string]any{}
+	if json.Unmarshal([]byte(strings.TrimSpace(string(b))), &d) == nil {
+		sistemMu.Lock()
+		sistem["oyunYolu"] = oyunYolu
+		sistem["oyunDiski"] = d
+		sistemMu.Unlock()
 	}
 	if a := oyunAyarlari(oyunYolu); len(a) > 0 {
-		s["oyunAyar"] = a
+		sistemMu.Lock()
+		sistem["oyunAyar"] = a
+		sistemMu.Unlock()
 	}
 }
