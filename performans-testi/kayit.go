@@ -624,7 +624,15 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 	// Donanım hata kayıtları (30 gün)
 	wc, wp, wb, wt := sayi(s["wheaCpu"]), sayi(s["wheaPcie"]), sayi(s["wheaBellek"]), sayi(s["whea"])
 	if wc > 0 {
-		bul("whea_cpu", "sorun", fmt.Sprintf("İşlemci/bellek denetleyicisi hatası (%.0f kez, 30 gün)", wc), "Windows işlemcinin kendi bildirdiği donanım hatası (makine denetimi) kaydetmiş. Genelde kararsız RAM hız profili (EXPO/XMP), hız aşırtma, düşük voltaj ayarı ya da yetersiz/eskiyen BIOS; nadiren arızalı işlemci. Önce EXPO/XMP'yi bir alt hızla dene ve BIOS'u güncelle.")
+		// WHEA 18 = düzeltilemeyen makine denetimi hatası (çökme); 19/20 = donanımın düzelttiği hata
+		_, ayrik := s["wheaCpuOlumcul"]
+		ol := sayi(s["wheaCpuOlumcul"])
+		switch {
+		case !ayrik || ol > 0 || wc >= 5:
+			bul("whea_cpu", "sorun", fmt.Sprintf("İşlemci/bellek denetleyicisi hatası (%.0f kez, 30 gün)", wc), "Windows işlemcinin kendi bildirdiği donanım hatası (makine denetimi) kaydetmiş. Genelde kararsız RAM hız profili (EXPO/XMP), hız aşırtma, düşük voltaj ayarı ya da yetersiz/eskiyen BIOS; nadiren arızalı işlemci. Önce EXPO/XMP'yi bir alt hızla dene ve BIOS'u güncelle.")
+		default:
+			bul("whea_cpu", "uyari", fmt.Sprintf("Az sayıda düzeltilmiş işlemci hatası (%.0f kez, 30 gün)", wc), "İşlemci birkaç küçük hatayı kendisi düzeltmiş, çökme olmamış. Tek tük olması çoğu zaman önemsiz; sayı artarsa ya da çökme başlarsa EXPO/XMP ve hız aşırtma ayarlarına bakılmalı.")
+		}
 	}
 	if wp > 0 {
 		// WHEA 17 = düzeltilmiş PCIe hatası: donanım kendisi düzeltti. Az sayıda olması (ASPM güç tasarrufu, NVMe/Wi-Fi) yaygın ve zararsız.
@@ -635,13 +643,25 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 		}
 	}
 	if wb > 0 {
-		bul("whea_bellek", "sorun", fmt.Sprintf("RAM hatası kaydı (%.0f kez, 30 gün)", wb), "Windows bellekte hata düzeltildiğini kaydetmiş: RAM kararsız ya da arızalı olabilir. EXPO/XMP'yi kapatıp Windows Bellek Tanılama (mdsched) ile test et.")
+		sv := "sorun"
+		if wb < 3 {
+			sv = "uyari"
+		}
+		bul("whea_bellek", sv, fmt.Sprintf("RAM hatası kaydı (%.0f kez, 30 gün)", wb), "Windows bellekte hata düzeltildiğini kaydetmiş: RAM kararsız ya da arızalı olabilir. EXPO/XMP'yi kapatıp Windows Bellek Tanılama (mdsched) ile test et.")
 	}
 	if diger := wt - wc - wp - wb; diger > 0 && wc+wp+wb == 0 {
-		bul("whea", "uyari", fmt.Sprintf("Son 30 günde %.0f donanım hatası kaydı", diger), "Windows donanım hatası (WHEA) kaydetmiş. Genelde kararsız RAM hız profili (EXPO/XMP), hız aşırtma ya da düşük voltaj ayarı yüzünden olur.")
+		sv := "uyari"
+		if diger <= 2 {
+			sv = "bilgi"
+		}
+		bul("whea", sv, fmt.Sprintf("Son 30 günde %.0f donanım hatası kaydı", diger), "Windows donanım hatası (WHEA) kaydetmiş. Genelde kararsız RAM hız profili (EXPO/XMP), hız aşırtma ya da düşük voltaj ayarı yüzünden olur.")
 	}
 	if n := sayi(s["tdr"]) + sayi(s["nvHata"]); n > 0 {
-		bul("gpu_surucu_cokme", "sorun", fmt.Sprintf("Ekran kartı sürücüsü %.0f kez hata verdi (30 gün)", n), "Windows ekran kartının yanıt vermeyi kesip yeniden başlatıldığını (siyah ekran, oyunun donup kapanması) ya da NVIDIA sürücüsünün hata verdiğini kaydetmiş. Sebep genelde ekran kartı hız aşırtması, güç kablosu/güç kaynağı, aşırı ısınma ya da bozuk sürücü kurulumu; tekrar ederse kart arızası.")
+		sv := "sorun" // tek bir kayıt (oyun/uygulama kaynaklı olabilir) uyarı, tekrar ediyorsa sorun
+		if n < 3 {
+			sv = "uyari"
+		}
+		bul("gpu_surucu_cokme", sv, fmt.Sprintf("Ekran kartı sürücüsü %.0f kez hata verdi (30 gün)", n), "Windows ekran kartının yanıt vermeyi kesip yeniden başlatıldığını (siyah ekran, oyunun donup kapanması) ya da NVIDIA sürücüsünün hata verdiğini kaydetmiş. Sebep genelde ekran kartı hız aşırtması, güç kablosu/güç kaynağı, aşırı ısınma ya da bozuk sürücü kurulumu; tekrar ederse kart arızası.")
 	}
 	if mk := sayi(s["mikrokod"]); intelKararsizRisk(cpuAd) && mk > 0 && mk < 0x12B {
 		bul("intel_mikrokod", "sorun", fmt.Sprintf("Intel 13./14. nesil: BIOS güncellemesi şart (mikrokod 0x%X)", int(mk)), "Bu işlemci ailesinde (masaüstü i7/i9) eski mikrokodla zamanla kalıcı hasar veren bilinen bir voltaj hatası var; belirtisi oyunlarda rastgele çökme ve 'video belleği yetersiz' hataları. Intel'in 0x12B ve sonrası mikrokodunu içeren son BIOS'u hemen yükle. Çökme zaten başladıysa Intel'in uzatılmış garantisi kapsamında değişim mümkün.")
@@ -681,7 +701,11 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 		}
 	}
 	// Resizable BAR
-	if b1, vr := sayi(s["bar1MB"]), sayi(s["vramMB"]); b1 > 0 && b1 < 1024 && vr > 2048 {
+	gpuAdB := strings.ToUpper(dizi(s["gpu"]))
+	rebarDestek := regexp.MustCompile(`RTX ?[345]\d{3}|RX ?[679]\d{3}|ARC`).MatchString(gpuAdB)
+	if b1, vr := sayi(s["bar1MB"]), sayi(s["vramMB"]); b1 > 0 && b1 < 1024 && vr > 2048 && rebarDestek && strings.Contains(gpuAdB, "ARC") {
+		bul("rebar", "sorun", "Resizable BAR kapalı (Intel Arc)", "Intel Arc kartlar Resizable BAR olmadan %%20-40 FPS kaybeder ve takılır. BIOS'ta 'Above 4G Decoding' ve 'Re-Size BAR Support' açılmalı, CSM kapalı olmalı.")
+	} else if b1 > 0 && b1 < 1024 && vr > 2048 && rebarDestek {
 		bul("rebar", "uyari", "Resizable BAR kapalı", "İşlemci ekran kartı belleğine 256 MB'lık pencereden erişiyor. RTX 30/40/50 serisinde birçok oyunda birkaç %% FPS kaybettirir. BIOS'ta 'Above 4G Decoding' ve 'Re-Size BAR Support' açılmalı (AMD'de bazen 'Smart Access Memory' adıyla). CSM kapalı olmalı.")
 	}
 	// Güç planındaki gizli işlemci ayarları (ilk değer: prizde; yoksa -1)
@@ -721,16 +745,22 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 	}
 	// Sorunlu aygıtlar
 	if l, ok := s["sorunluAygitlar"].([]any); ok && len(l) > 0 {
-		var a []string
+		var a, adlar []string
 		for _, x := range l {
 			m, _ := x.(map[string]any)
 			ad, _ := m["ad"].(string)
+			adlar = append(adlar, ad)
 			if ad == "" {
 				ad = "adı bilinmeyen aygıt"
 			}
 			a = append(a, fmt.Sprintf("%s (kod %.0f: %s)", ad, sayi(m["kod"]), aygitKodu(int(sayi(m["kod"])))))
 		}
-		bul("sorunlu_aygit", "sorun", fmt.Sprintf("Aygıt Yöneticisi'nde %d sorunlu aygıt", len(l)), "Sürücüsü olmayan ya da hata veren aygıtlar: %s.", strings.Join(a, "; "))
+		// Oyunu doğrudan etkileyen aygıt (ekran kartı, ses, ağ, disk) varsa sorun; yalnız yonga seti/yardımcı aygıtlarsa uyarı
+		sv := "uyari"
+		if regexp.MustCompile(`(?i)nvidia|radeon|geforce|\barc\b|display|ekran|audio|\bses\b|realtek|ethernet|wi-?fi|wireless|kablosuz|network|\bağ\b|nvme|sata|storage|depolama`).MatchString(strings.Join(adlar, "; ")) {
+			sv = "sorun"
+		}
+		bul("sorunlu_aygit", sv, fmt.Sprintf("Aygıt Yöneticisi'nde %d sorunlu aygıt", len(l)), "Sürücüsü olmayan ya da hata veren aygıtlar: %s.", strings.Join(a, "; "))
 	}
 	// Sürücüler
 	if sl, ok := s["suruculer"].([]any); ok && len(sl) > 0 {
@@ -1078,7 +1108,9 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 				genislik, nesil = max(genislik, x.PCIeGen), max(nesil, x.PCIeNesil)
 			}
 		}
-		if genislik > 0 && pm["genislik"] > genislik {
+		if genislik > 0 && pm["genislik"] > genislik && genislik >= 8 && nesil >= 4 {
+			bul("pcie_genislik", "bilgi", fmt.Sprintf("Ekran kartı x%d hızında bağlı", genislik), "Kart x%d destekliyor ama x%d çalıştı. PCIe %d x%d hâlâ yeterince geniş: oyunlarda fark genelde %%1-3. Bilerek ikinci yuvaya takılmadıysa en üstteki uzun yuvaya alınabilir.", pm["genislik"], genislik, nesil, genislik)
+		} else if genislik > 0 && pm["genislik"] > genislik {
 			bul("pcie_genislik", "uyari", fmt.Sprintf("Ekran kartı x%d hızında bağlı", genislik), "Kart x%d destekliyor ama yük altında x%d çalıştı. Kartın en üstteki uzun yuvaya tam oturduğunu, yükseltici (riser) kablo varsa onu kontrol et.", pm["genislik"], genislik)
 		}
 		if nesil > 0 && pm["nesil"] > nesil+1 {

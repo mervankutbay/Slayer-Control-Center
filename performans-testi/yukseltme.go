@@ -50,9 +50,9 @@ func platformBul(cpu string) (string, string, int, bool) {
 	a := strings.ToUpper(cpu)
 	m := func(d string) bool { return regexp.MustCompile(d).MatchString(a) }
 	switch {
-	case m(`\d{4,5}(HX|HS|H|U|P)\b`) || m(`RYZEN.*\d{4}(HS|H|U)\b`) || m(`ULTRA [579] \d{3}(H|U|V)\b`):
+	case m(`\d{4,5}(HX|HS|H|U|P)\b`) || m(`RYZEN.*\d{4}(HX|HS|H|U)\b`) || m(`ULTRA [579] \d{3}(HX|H|U|V)\b`) || m(`RYZEN (AI|Z[12])`):
 		return "Dizüstü", "", 0, true
-	case m(`RYZEN.*\b[79]\d{3}`):
+	case m(`RYZEN.*\b[789]\d{3}`):
 		return "AMD AM5", "Ryzen 7 9800X3D (oyunlarda en hızlısı) ya da daha uygun Ryzen 7 7800X3D", 5, false
 	case m(`RYZEN.*\b[1-5]\d{3}`):
 		return "AMD AM4", "Ryzen 7 5700X3D / 5800X3D (BIOS güncellemesiyle aynı anakarta takılır)", 4, false
@@ -216,10 +216,12 @@ func sistemPuanla(r *rapor, s map[string]any, darbogaz string, tekKanal bool) {
 		hedef = min(monHz, 240)
 	}
 	sinirda := darbogaz == "sınır"
-	oyunPuani := func(sinirlayan bool) int {
+	// sinifP: parçanın genel sınıf puanı. Sınırlayan güçlü bir parçaysa (ör. 4080 4K'da 70 FPS) düşük FPS
+	// parçanın zayıflığından değil oyunun/ayarın ağırlığından: puan sınıfının %70'inin altına inmez.
+	oyunPuani := func(sinirlayan bool, sinifP int) int {
 		switch {
 		case sinirlayan:
-			return int(math.Round(max(0.25, min(1, r.FPSOrt/hedef)) * 100))
+			return int(math.Round(max(0.25*100, min(1, r.FPSOrt/hedef)*100, 0.7*float64(sinifP))))
 		case sinirda || r.FPSOrt >= hedef*0.9:
 			return 100
 		}
@@ -227,7 +229,7 @@ func sistemPuanla(r *rapor, s map[string]any, darbogaz string, tekKanal bool) {
 	}
 	genelNot := func(p int) string { return fmt.Sprintf(" · genel sıralamada %d/100 (masaüstü ölçeği)", p) }
 	if oyunOlculdu {
-		cpuPuan = oyunPuani(darbogaz == "işlemci")
+		cpuPuan = oyunPuani(darbogaz == "işlemci", cpuSinifPuani[cs])
 		cpuAciklama = fmt.Sprintf("%s: oyunun ana iş parçacığı ort. %%%.0f", r.Oyun, r.ThreadOrt)
 		switch {
 		case darbogaz == "işlemci":
@@ -238,7 +240,7 @@ func sistemPuanla(r *rapor, s map[string]any, darbogaz string, tekKanal bool) {
 		cpuAciklama += genelNot(cpuSinifPuani[cs])
 	}
 	if oyunOlculdu && r.GPUOrt > 0 {
-		gpuPuan = oyunPuani(darbogaz == "ekran kartı")
+		gpuPuan = oyunPuani(darbogaz == "ekran kartı", gpuSinifPuani[gs])
 		gpuAciklama = fmt.Sprintf("%s: ort. %%%.0f yükte", r.Oyun, r.GPUOrt)
 		switch {
 		case darbogaz == "ekran kartı":
