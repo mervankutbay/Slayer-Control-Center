@@ -517,9 +517,22 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 				lehimli = true
 			}
 		}
+		// Bant genişliği ölçümü (program açılırken): yuva adlarından bağımsız tek/çift kanal kararı
+		bant := ""
+		bantMetin := ""
+		if rb, ok := s["ramBant"].(map[string]any); ok {
+			cok, tekC := sayi(rb["okumaGBs"]), sayi(rb["tekCekirdekGBs"])
+			bant = bantKanal(cok, tekC, ayarli, int(sayi(rb["cekirdek"])))
+			if cok > 0 && ayarli > 0 {
+				bantMetin = fmt.Sprintf(" Ölçülen RAM okuma hızı %.0f GB/sn (tek kanalın üst sınırı bu hızda %.0f GB/sn).", cok, ayarli*8/1000)
+			}
+		}
 		switch {
 		case lehimli:
 			bul("ram_lehimli", "bilgi", fmt.Sprintf("RAM anakarta lehimli (LPDDR), %.0f GB", top), "Bu tür RAM üretimde çok kanallı bağlanır; kanal düzeni değiştirilemez ve modül eklenemez.")
+		case len(ram) == 1 && bant == "cift":
+			// Windows tek modül gösteriyor ama ölçüm çok kanallı: lehimli + modül karışımı ya da tek kayıtla bildirilen RAM
+			bul("ram_duzen", "bilgi", fmt.Sprintf("RAM: %.0f GB, çok kanallı çalışıyor", top), "Windows tek modül bildiriyor (%s) ama ölçülen hız tek kanalın üstünde: RAM çok kanallı çalışıyor.%s", strings.Join(yuvalar, ", "), bantMetin)
 		case len(ram) == 1 && yuva == 1:
 			bul("ram_tek_kanal_yuvasiz", "uyari", "RAM tek kanal (boş yuva yok)", "Tek RAM modülü takılı (%s) ve anakartta başka RAM yuvası görünmüyor. Tek kanal %%1 düşük FPS'i ve takılmaları bozar; bu cihazda çift kanala geçmek için modülü değiştirmek yetmez, ancak çift yuvalı bir cihazda mümkün.", strings.Join(yuvalar, ", "))
 			tekKanal = true
@@ -533,15 +546,27 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 		default:
 			duzenNot := ""
 			switch {
-			case len(ram) == 2 && yuva == 2:
+			case bant == "cift":
+				duzenNot = " Ölçüm çok kanallı çalıştığını doğruluyor."
+			case len(ram) == 2 && yuva == 2 && bant != "tek":
 				duzenNot = " İki yuvanın ikisi de dolu: her yuva ayrı kanalda olduğu için çift kanal çalışıyor."
-			case len(ram) == 2 && kanallar[""] > 0:
+			case len(ram) == 2 && kanallar[""] > 0 && bant != "tek":
 				duzenNot = " Yuva adlarından kanal düzeni anlaşılamıyor; iki modülün anakart kılavuzunun 'iki modül' için gösterdiği yuvalarda olduğunu kontrol et."
 			}
-			bul("ram_duzen", "bilgi", fmt.Sprintf("RAM: %d modül, %.0f GB", len(ram), top), "Takılı yuvalar: %s.%s", strings.Join(yuvalar, ", "), duzenNot)
+			bul("ram_duzen", "bilgi", fmt.Sprintf("RAM: %d modül, %.0f GB", len(ram), top), "Takılı yuvalar: %s.%s%s", strings.Join(yuvalar, ", "), duzenNot, bantMetin)
 			// İki yuvalı kartta (dizüstüler) iki modül varsa ikisi ayrı kanaldadır: yuva adlarına bakmaya gerek yok.
 			// Daha çok yuvada yalnızca adlar kanalı açıkça söylüyorsa (DIMM_A1/A2, ChannelA...) karar verilir.
-			if len(ram) == 2 && yuva != 2 && kanallar[""] == 0 && len(kanallar) == 1 {
+			adlarAyni := len(ram) == 2 && kanallar[""] == 0 && len(kanallar) == 1
+			switch {
+			case bant == "cift":
+				// ölçüm kesin: adlar ne derse desin çok kanallı
+			case bant == "tek" && (adlarAyni || (yuva != 2 && kanallar[""] > 0)):
+				bul("ram_ayni_kanal", "sorun", "RAM tek kanal çalışıyor (ölçüldü)", "%d modül takılı (%s) ama ölçülen okuma hızı tek kanal seviyesinde: modüller aynı kanalda.%s Anakart kılavuzunun 'iki modül' için gösterdiği yuvalara (masaüstü anakartların çoğunda A2 + B2) tak.", len(ram), strings.Join(yuvalar, ", "), bantMetin)
+				tekKanal = true
+			case bant == "tek":
+				// yuva adları/sayısı çift kanal diyor, ölçüm tek: arka plan yükü de düşürmüş olabilir
+				bul("ram_bant_dusuk", "uyari", "RAM hızı tek kanal seviyesinde ölçüldü", "Yuvalara göre çift kanal olmalı (%s) ama ölçülen okuma hızı tek kanal seviyesinde.%s Program açılırken arka planda ağır bir iş varsa ölçüm düşük çıkabilir: oyun ve diğer programlar kapalıyken programı yeniden açıp tekrar kayıt al. Sonuç aynıysa modülleri çıkarıp yeniden tak ve BIOS'ta RAM ayarlarını kontrol et.", strings.Join(yuvalar, ", "), bantMetin)
+			case len(ram) == 2 && yuva != 2 && adlarAyni:
 				bul("ram_ayni_kanal", "sorun", "İki RAM aynı kanalda görünüyor", "Yuva adlarına göre iki modül de aynı kanalda (%s): bu durumda çift kanal çalışmaz. Anakart kılavuzunun 'iki modül' için gösterdiği yuvalara (masaüstü anakartların çoğunda A2 + B2) tak. Adlar BIOS'tan geldiği için nadiren yanlış olabilir; kılavuzla karşılaştır.", strings.Join(yuvalar, ", "))
 				tekKanal = true
 			}

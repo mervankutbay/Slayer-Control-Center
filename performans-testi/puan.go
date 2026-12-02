@@ -224,6 +224,7 @@ func ikinciRAMOnerisi(r *rapor, s map[string]any) oneri {
 var kurallar = map[string]kural{
 	"ram_tek_kanal":         {"RAM", map[string]int{"sorun": 30}, ikinciRAMOnerisi},
 	"ram_tek_kanal_yuvasiz": {"RAM", map[string]int{"uyari": 15}, nil},
+	"ram_bant_dusuk":        {"RAM", map[string]int{"uyari": 10}, nil},
 	"ram_ayni_kanal":        {"RAM", map[string]int{"sorun": 25}, sabitOneri("RAM'leri doğru yuvalara taşı", []string{"Anakart kılavuzunda 'iki modül takılacaksa' yazan yuvaları bul (genelde A2 + B2).", "Modülleri o yuvalara taşı, BIOS'ta EXPO/XMP'yi kontrol et."}, "Tek kanaldan çift kanala geçiş: %10-25 FPS ve belirgin akıcılık.")},
 	"ram_karisik":           {"RAM", map[string]int{"uyari": 8}, sabitOneri("RAM'leri eşleşen setle değiştir", []string{"Farklı modüller birlikte en yavaşın hızına iner ve EXPO/XMP'de kararsız olabilir. İleride aynı model iki modüllü set tercih et."}, "Kararlılık ve EXPO/XMP hızına çıkabilme.")},
 	"ram_yavas":             {"RAM", map[string]int{"uyari": 15}, sabitOneri("BIOS'ta EXPO / XMP'yi aç", []string{"Açılışta Del (ya da F2) ile BIOS'a gir.", "Memory / AI Tweaker / OC menüsünde EXPO (AMD) ya da XMP (Intel) profilini 'Profile 1' yap.", "Kaydet ve çık (F10). Açılış 1-2 dk sürebilir."}, "İşlemcinin sınırladığı oyunlarda %5-15 FPS.")},

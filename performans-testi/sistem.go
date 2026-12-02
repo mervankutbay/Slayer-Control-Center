@@ -9,7 +9,9 @@ package main
 import (
 	_ "embed"
 	"encoding/json"
+	"math"
 	"os/exec"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -36,6 +38,9 @@ func powershellKomut(betik string) *exec.Cmd {
 // Ağır sistem okumaları: program açılınca bir kez (kayıttan önce bitmesi beklenir)
 func sistemTopla() {
 	s := map[string]any{}
+	// RAM bant genişliği: önce (PowerShell işlemciyi meşgul etmeden), tek/çift kanal doğrulaması için
+	cok, tek := ramBantOlc()
+	s["ramBant"] = map[string]any{"okumaGBs": math.Round(cok*10) / 10, "tekCekirdekGBs": math.Round(tek*10) / 10, "cekirdek": runtime.NumCPU()}
 	c := powershellKomut(sistemBetigi)
 	sonuc := make(chan []byte, 1)
 	go func() {
