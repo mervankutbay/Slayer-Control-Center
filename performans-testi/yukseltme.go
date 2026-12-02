@@ -198,9 +198,13 @@ func sistemPuanla(r *rapor, s map[string]any, darbogaz string, tekKanal bool) {
 		cozAd += fmt.Sprintf(" · %.0f Hz", monHz)
 	}
 
+	gpuAciklama := ""
+	if u := strings.ToUpper(gpuAd); strings.Contains(u, "LAPTOP") || strings.Contains(u, "MOBILE") {
+		gpuAciklama = "Dizüstü sürüm: masaüstü kartlarla aynı ölçekte puanlandı"
+	}
 	b := []bilesen{
 		{Ad: "İşlemci", Parca: kisalt(cpuAd), Puan: cpuSinifPuani[cs], Aciklama: platform},
-		{Ad: "Ekran kartı", Parca: kisalt(gpuAd), Puan: gpuSinifPuani[gs]},
+		{Ad: "Ekran kartı", Parca: kisalt(gpuAd), Puan: gpuSinifPuani[gs], Aciklama: gpuAciklama},
 		{Ad: "RAM", Parca: ramAd, Puan: max(ramPuan, 10), Aciklama: ramAciklama},
 		{Ad: "Depolama", Puan: diskPuan, Aciklama: diskAd},
 		{Ad: "Çözünürlük uyumu", Parca: cozAd, Puan: cozPuan},
@@ -235,6 +239,8 @@ func sistemPuanla(r *rapor, s map[string]any, darbogaz string, tekKanal bool) {
 	switch {
 	case fark >= 2:
 		denge = "Ekran kartı işlemciden belirgin güçlü: işlemci ekran kartını tam besleyemez, özellikle yüksek FPS'li oyunlarda."
+	case fark <= -2 && dizustu:
+		denge = "Ekran kartı işlemcinin gerisinde kalıyor; dizüstülerde bu yaygındır (dizüstü kartlar masaüstü sürümlerinden daha düşük güçte çalışır)."
 	case fark <= -2:
 		denge = "İşlemci ekran kartından belirgin güçlü: ekran kartı zayıf kalmış."
 	}
