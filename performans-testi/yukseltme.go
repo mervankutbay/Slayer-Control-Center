@@ -280,7 +280,7 @@ func sistemPuanla(r *rapor, s map[string]any, darbogaz string, tekKanal bool) {
 		sp.Yukseltmeler = append(sp.Yukseltmeler, yukseltme{baslik, neden, kaz, etki, etkiAdi(etki), maliyet, float64(etki) / maliyetKatsayi[maliyet]})
 	}
 
-	if tekKanal && modul == 1 {
+	if tekKanal && modul == 1 && int(sayi(s["yuvaSayisi"])) != 1 {
 		k, metin := kazanc(fps(cs, gs, 1), "işlemcinin sınırladığı oyunlarda genelde +%10-25 FPS")
 		etki := 40
 		if cpuSinirli {
