@@ -145,8 +145,13 @@ func sistemPuanla(r *rapor, s map[string]any, darbogaz string, tekKanal bool) {
 	}
 
 	// Depolama (oyunun diski)
-	diskAd, diskPuan := "bilinmiyor", 80
-	if d, ok := s["oyunDiski"].(map[string]any); ok {
+	diskAd, diskPuan := "oyunun diski belirlenemedi (oyun açıkken kayıt al)", 80
+	d, ok := s["oyunDiski"].(map[string]any)
+	if l, var_ := s["diskler"].([]any); !ok && var_ && len(l) == 1 {
+		// tek disk varsa oyun da onun üzerinde
+		d, ok = l[0].(map[string]any)
+	}
+	if ok {
 		t, _ := d["tur"].(string)
 		bg, _ := d["baglanti"].(string)
 		tur, bag := strings.ToUpper(t), strings.ToUpper(bg)

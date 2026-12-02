@@ -532,7 +532,7 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 			bul("ram_lehimli", "bilgi", fmt.Sprintf("RAM anakarta lehimli (LPDDR), %.0f GB", top), "Bu tür RAM üretimde çok kanallı bağlanır; kanal düzeni değiştirilemez ve modül eklenemez.")
 		case len(ram) == 1 && bant == "cift":
 			// Windows tek modül gösteriyor ama ölçüm çok kanallı: lehimli + modül karışımı ya da tek kayıtla bildirilen RAM
-			bul("ram_duzen", "bilgi", fmt.Sprintf("RAM: %.0f GB, çok kanallı çalışıyor", top), "Windows tek modül bildiriyor (%s) ama ölçülen hız tek kanalın üstünde: RAM çok kanallı çalışıyor.%s", strings.Join(yuvalar, ", "), bantMetin)
+			bul("ram_duzen", "iyi", fmt.Sprintf("RAM: %.0f GB, çok kanallı çalışıyor", top), "Windows tek modül bildiriyor (%s) ama ölçülen hız tek kanalın üstünde: RAM çok kanallı çalışıyor.%s", strings.Join(yuvalar, ", "), bantMetin)
 		case len(ram) == 1 && yuva == 1:
 			bul("ram_tek_kanal_yuvasiz", "uyari", "RAM tek kanal (boş yuva yok)", "Tek RAM modülü takılı (%s) ve anakartta başka RAM yuvası görünmüyor. Tek kanal %%1 düşük FPS'i ve takılmaları bozar; bu cihazda çift kanala geçmek için modülü değiştirmek yetmez, ancak çift yuvalı bir cihazda mümkün.", strings.Join(yuvalar, ", "))
 			tekKanal = true
@@ -553,7 +553,12 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 			case len(ram) == 2 && kanallar[""] > 0 && bant != "tek":
 				duzenNot = " Yuva adlarından kanal düzeni anlaşılamıyor; iki modülün anakart kılavuzunun 'iki modül' için gösterdiği yuvalarda olduğunu kontrol et."
 			}
-			bul("ram_duzen", "bilgi", fmt.Sprintf("RAM: %d modül, %.0f GB", len(ram), top), "Takılı yuvalar: %s.%s%s", strings.Join(yuvalar, ", "), duzenNot, bantMetin)
+			// Çift kanal doğrulandıysa olumlu (yeşil) göster
+			duzenSv := "bilgi"
+			if bant == "cift" || (len(ram) == 2 && bant != "tek" && (yuva == 2 || (kanallar[""] == 0 && len(kanallar) == 2))) {
+				duzenSv = "iyi"
+			}
+			bul("ram_duzen", duzenSv, fmt.Sprintf("RAM: %d modül, %.0f GB", len(ram), top), "Takılı yuvalar: %s.%s%s", strings.Join(yuvalar, ", "), duzenNot, bantMetin)
 			// İki yuvalı kartta (dizüstüler) iki modül varsa ikisi ayrı kanaldadır: yuva adlarına bakmaya gerek yok.
 			// Daha çok yuvada yalnızca adlar kanalı açıkça söylüyorsa (DIMM_A1/A2, ChannelA...) karar verilir.
 			adlarAyni := len(ram) == 2 && kanallar[""] == 0 && len(kanallar) == 1
@@ -577,7 +582,7 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 		if ayarli > 0 && hiz > 0 && hiz-50 > ayarli {
 			bul("ram_yavas", "uyari", "RAM kendi hızında çalışmıyor", "Modüller %.0f MT/s için üretilmiş ama %.0f MT/s'de çalışıyor. BIOS'ta XMP (Intel) / EXPO (AMD) profili açılmalı; AMD Ryzen 7000/9000'de 6000 MT/s'e kadar sorunsuz çalışır.", hiz, ayarli)
 		} else if ayarli > 0 {
-			bul("ram_hiz", "bilgi", fmt.Sprintf("RAM hızı %.0f MT/s", ayarli), "Modüllerin desteklediği hızda çalışıyor.")
+			bul("ram_hiz", "iyi", fmt.Sprintf("RAM hızı %.0f MT/s", ayarli), "Modüllerin desteklediği hızda çalışıyor.")
 		}
 		if top > 0 && top < 15 {
 			bul("ram_az", "uyari", fmt.Sprintf("Toplam RAM %.0f GB", top), "Günümüz oyunları için 16 GB alt sınır; 8 GB'ta takılmalar ve doku gecikmeleri normaldir.")
