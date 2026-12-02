@@ -97,6 +97,16 @@ func fpsBaslat() error {
 		runtime.LockOSThread()
 		hh := fpsOkuma
 		pProcessTrace.Call(uintptr(unsafe.Pointer(&hh)), 1, 0, 0) // oturum durana kadar burada bekler
+		// Oturum dışarıdan kapandıysa (başka program aynı adı durdurdu vb.) kendimizi kapalı say;
+		// döngü 1 sn içinde yeniden başlatır.
+		fpsMu.Lock()
+		if fpsOkuma == hh && fpsCalis {
+			pCloseTrace.Call(uintptr(hh))
+			fpsOkuma = 0
+			fpsCalis = false
+			fpsKare = map[uint32][]int64{}
+		}
+		fpsMu.Unlock()
 		runtime.KeepAlive(lf)
 		runtime.KeepAlive(ad)
 	}()

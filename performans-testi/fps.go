@@ -17,12 +17,14 @@ import (
 )
 
 var (
-	pStartTraceW    = advapi32.NewProc("StartTraceW")
-	pControlTraceW  = advapi32.NewProc("ControlTraceW")
-	pEnableTraceEx2 = advapi32.NewProc("EnableTraceEx2")
-	pOpenTraceW     = advapi32.NewProc("OpenTraceW")
-	pProcessTrace   = advapi32.NewProc("ProcessTrace")
-	pCloseTrace     = advapi32.NewProc("CloseTrace")
+	pStartTraceW       = advapi32.NewProc("StartTraceW")
+	pControlTraceW     = advapi32.NewProc("ControlTraceW")
+	pEnableTraceEx2    = advapi32.NewProc("EnableTraceEx2")
+	pOpenTraceW        = advapi32.NewProc("OpenTraceW")
+	pProcessTrace      = advapi32.NewProc("ProcessTrace")
+	pCloseTrace        = advapi32.NewProc("CloseTrace")
+	pGetCurrentThread  = kernel32.NewProc("GetCurrentThread")
+	pSetThreadPriority = kernel32.NewProc("SetThreadPriority")
 
 	dxgiGUID = [16]byte{0x36, 0xc0, 0x11, 0xca, 0x02, 0x01, 0x2d, 0x4a, 0xa6, 0xad, 0xf0, 0x3c, 0xfe, 0xd5, 0xd3, 0xc9} // {CA11C036-0102-4A2D-A6AD-F03CFED5D3C9}
 
@@ -88,7 +90,19 @@ func fpsBaslat() error {
 	go func() {
 		runtime.LockOSThread()
 		hh := fpsOkuma
+		t, _, _ := pGetCurrentThread.Call()
+		pSetThreadPriority.Call(t, 2)                             // THREAD_PRIORITY_HIGHEST: kare zaman damgaları gecikmesin
 		pProcessTrace.Call(uintptr(unsafe.Pointer(&hh)), 1, 0, 0) // oturum durana kadar burada bekler
+		// Oturum dışarıdan kapandıysa (başka program aynı adı durdurdu vb.) kendimizi kapalı say;
+		// döngü 1 sn içinde yeniden başlatır.
+		fpsMu.Lock()
+		if fpsOkuma == hh && fpsCalis {
+			pCloseTrace.Call(uintptr(hh))
+			fpsOkuma = 0
+			fpsCalis = false
+			fpsKare = map[uint32][]int64{}
+		}
+		fpsMu.Unlock()
 		runtime.KeepAlive(lf)
 		runtime.KeepAlive(ad)
 	}()
