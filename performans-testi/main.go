@@ -1,0 +1,41 @@
+//go:build windows
+
+// Performans Testi: oyun sırasında FPS'in neden düştüğünü (işlemci, ekran kartı, RAM, disk, sürücü, ayar) bulmak için
+// kayıt alan küçük program. Slayer Control Center'ın kayıt/rapor kısmından türetildi; bir arkadaşın masaüstü
+// bilgisayarı (R5 7600 + RTX 5070 Ti, tek 16 GB RAM) için yazıldı ama her bilgisayarda çalışır.
+//
+// Kurulmaz, hiçbir ayarı değiştirmez, internete bir şey göndermez. Ctrl+Shift+R ile kayıt başlar/biter,
+// rapor programın yanındaki Raporlar klasörüne .json + .html olarak yazılır ve tarayıcıda açılır.
+//
+// Derleme: GOOS=windows GOARCH=amd64 go build -ldflags="-H windowsgui -s -w" -o PerformansTesti.exe
+package main
+
+import (
+	"os"
+	"strings"
+	"syscall"
+	"unsafe"
+)
+
+func main() {
+	// FPS ölçümü (ETW) yönetici izni ister
+	if r, _, _ := pIsUserAnAdmin.Call(); r == 0 {
+		exe, _ := os.Executable()
+		param := strings.Join(os.Args[1:], " ")
+		r, _, _ := pShellExecuteW.Call(0, uintptr(unsafe.Pointer(u16("runas"))), uintptr(unsafe.Pointer(u16(exe))), uintptr(unsafe.Pointer(u16(param))), 0, 1)
+		if r <= 32 { // kullanıcı "Hayır" dedi
+			mesaj("FPS'i ölçebilmek için yönetici izni gerekiyor. Tekrar açıp 'Evet' de.")
+		}
+		return
+	}
+	// Tek kopya
+	if _, _, e := pCreateMutexW.Call(0, 0, uintptr(unsafe.Pointer(u16("PerformansTesti-Tek")))); e == syscall.Errno(183) /* ERROR_ALREADY_EXISTS */ {
+		mesaj("Performans Testi zaten açık.")
+		return
+	}
+	if pSetProcessDpiAwareCt.Find() == nil {
+		pSetProcessDpiAwareCt.Call(^uintptr(3)) // PER_MONITOR_AWARE_V2: yazılar bulanık olmasın
+	}
+	pencereDongusu()
+	fpsDurdur()
+}

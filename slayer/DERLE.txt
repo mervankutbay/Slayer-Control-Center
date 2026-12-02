@@ -1,0 +1,20 @@
+Slayer Control Center - kaynak kod (2 Aralık 2026'da son exe'den yeniden kuruldu)
+
+Derleme (Go 1.24, Windows ya da başka bir bilgisayarda):
+  set GOOS=windows
+  set GOARCH=amd64
+  go build -ldflags="-H windowsgui -s -w" -o SlayerControlCenter.exe
+
+Dosyalar:
+  main.go      sunucu, ayarlar, modlar (Silent dahil), PowerShell yardımcısı, açılış görevleri, RAM temizleme
+  webview.go   kendi penceremiz (WebView2, başlık çubuksuz); yoksa pencere.go Edge'i açar
+  pencere.go   pencereyi göster/öne getir, Edge penceresinin yeri/boyutu, ikinci açılışta çalışana haber
+  tray.go      saatin yanındaki simge ve menüsü
+  ozet.go      özet ekranı (⚙ satır seçimi, ⏺ kayıt düğmesi)
+  kayit.go     oyun kaydı ve raporu
+  fps.go       FPS (ETW)          nvml.go  NVIDIA kart     sinir.go  ısı sınırı, işlemci hızı/gücü
+  gucmodu.go   Windows güç modu (prizde/pilde)
+  helper.ps1   kontrol çipi yardımcısı (son exe'dekiyle birebir aynı)
+  web/index.html arayüz (son exe'dekiyle birebir aynı)
+  slayer-simge.ico + rsrc_windows_amd64.syso  exe simgesi
+    (simge değişirse: go run ./araclar/ikonsyso slayer-simge.ico rsrc_windows_amd64.syso)

@@ -1,0 +1,1121 @@
+//go:build windows
+
+// Slayer Control Center: Game Garaj Slayer 4 (MSI gövdeli) için kendi kontrol merkezimiz.
+// Tek .exe: yerel bir web sunucusu açar (sadece 127.0.0.1), arayüzü kendi penceremizde (WebView2) gösterir,
+// WebView2 yoksa Edge'i uygulama penceresi olarak açar. Pencere kapanınca simge durumunda (tepside) çalışmaya devam eder.
+// İnternete hiçbir şey göndermez.
+//
+// Derleme: GOOS=windows GOARCH=amd64 go build -ldflags="-H windowsgui -s -w" -o SlayerControlCenter.exe
+package main
+
+import (
+	"bufio"
+	"crypto/rand"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+	"unsafe"
+)
+
+//go:embed helper.ps1
+var yardimciBetik string
+
+//go:embed web/index.html
+var arayuz []byte
+
+const port = 47391
+
+var (
+	kernel32 = syscall.NewLazyDLL("kernel32.dll")
+	shell32  = syscall.NewLazyDLL("shell32.dll")
+	user32   = syscall.NewLazyDLL("user32.dll")
+	advapi32 = syscall.NewLazyDLL("advapi32.dll")
+	psapi    = syscall.NewLazyDLL("psapi.dll")
+	ntdll    = syscall.NewLazyDLL("ntdll.dll")
+
+	pGetSystemTimes         = kernel32.NewProc("GetSystemTimes")
+	pGlobalMemoryStatusEx   = kernel32.NewProc("GlobalMemoryStatusEx")
+	pGetDiskFreeSpaceExW    = kernel32.NewProc("GetDiskFreeSpaceExW")
+	pOpenProcess            = kernel32.NewProc("OpenProcess")
+	pCloseHandle            = kernel32.NewProc("CloseHandle")
+	pGetCurrentProcess      = kernel32.NewProc("GetCurrentProcess")
+	pCreateToolhelp32       = kernel32.NewProc("CreateToolhelp32Snapshot")
+	pProcess32FirstW        = kernel32.NewProc("Process32FirstW")
+	pProcess32NextW         = kernel32.NewProc("Process32NextW")
+	pIsUserAnAdmin          = shell32.NewProc("IsUserAnAdmin")
+	pShellExecuteW          = shell32.NewProc("ShellExecuteW")
+	pSetWindowsHookExW      = user32.NewProc("SetWindowsHookExW")
+	pCallNextHookEx         = user32.NewProc("CallNextHookEx")
+	pGetMessageW            = user32.NewProc("GetMessageW")
+	pMessageBoxW            = user32.NewProc("MessageBoxW")
+	pOpenProcessToken       = advapi32.NewProc("OpenProcessToken")
+	pLookupPrivilegeValueW  = advapi32.NewProc("LookupPrivilegeValueW")
+	pAdjustTokenPrivileges  = advapi32.NewProc("AdjustTokenPrivileges")
+	pEnumProcesses          = psapi.NewProc("EnumProcesses")
+	pEmptyWorkingSet        = psapi.NewProc("EmptyWorkingSet")
+	pNtSetSystemInformation = ntdll.NewProc("NtSetSystemInformation")
+)
+
+const gizliPencere = 0x08000000 // CREATE_NO_WINDOW
+
+func mesaj(baslik, metin string) {
+	t, _ := syscall.UTF16PtrFromString(metin)
+	b, _ := syscall.UTF16PtrFromString(baslik)
+	pMessageBoxW.Call(0, uintptr(unsafe.Pointer(t)), uintptr(unsafe.Pointer(b)), 0x40)
+}
+
+// ---------- Ayarlar (uygulamanın kendi tuttukları) ----------
+type Ayar struct {
+	WinKilit       bool            `json:"winKilit"`
+	Ozet           bool            `json:"ozet"`      // özet ekranı açık
+	OzetX          int             `json:"ozetX"`     // özet ekranının yeri
+	OzetY          int             `json:"ozetY"`     //
+	OzetKonum      bool            `json:"ozetKonum"` // yer kaydedildi mi
+	OzetFPS        bool            `json:"ozetFps"`   // özet ekranında FPS göster (FPS ölçümü açık)
+	OzetGizli      map[string]bool `json:"ozetGizli,omitempty"`
+	Pencere        [4]int          `json:"pencere"` // x, y, genişlik, yükseklik
+	IsiHedef       int             `json:"isiHedef"`
+	IsiSinirKapali bool            `json:"isiSinirKapali"`
+	GucPriz        string          `json:"gucPriz,omitempty"` // seçilen Windows güç modu (prizde)
+	GucPil         string          `json:"gucPil,omitempty"`  // (pilde)
+	Silent         bool            `json:"silent"`            // Silent modu seçildi (turbo kapalı)
+}
+
+var (
+	ayarYolu string
+	ayar     Ayar
+	ayarMu   sync.Mutex
+)
+
+func ayarYukle() {
+	os.MkdirAll(klasor(), 0o755)
+	ayarYolu = filepath.Join(klasor(), "ayar.json")
+	b, err := os.ReadFile(ayarYolu)
+	if err != nil { // eski adla (GG Feature Manager) kaydedilmiş ayarları taşı
+		b, err = os.ReadFile(filepath.Join(os.Getenv("LOCALAPPDATA"), "GGFeatureManager", "ayar.json"))
+	}
+	if err == nil {
+		json.Unmarshal(b, &ayar)
+	}
+}
+
+// ayarMu kilitliyken çağrılır
+func ayarKaydet() {
+	b, _ := json.MarshalIndent(ayar, "", "  ")
+	os.WriteFile(ayarYolu, b, 0o644)
+}
+
+// ---------- PowerShell yardımcısı (MSI kontrol çipi + başlangıç programları) ----------
+type Yardimci struct {
+	mu    sync.Mutex
+	cmd   *exec.Cmd
+	giris io.WriteCloser
+	cikis *bufio.Reader
+}
+
+var yard = &Yardimci{}
+
+func (y *Yardimci) baslat() error {
+	yol := filepath.Join(klasor(), "slayer-yardimci.ps1")
+	if err := os.WriteFile(yol, []byte("\ufeff"+yardimciBetik), 0o644); err != nil {
+		return err
+	}
+	c := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", yol)
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: gizliPencere}
+	in, err := c.StdinPipe()
+	if err != nil {
+		return err
+	}
+	out, err := c.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err := c.Start(); err != nil {
+		return err
+	}
+	y.cmd, y.giris, y.cikis = c, in, bufio.NewReaderSize(out, 1<<20)
+	return nil
+}
+
+// komut: alanlar sekmeyle ayrılır; cevap tek satır JSON
+func (y *Yardimci) sor(alanlar ...string) (map[string]any, error) {
+	y.mu.Lock()
+	defer y.mu.Unlock()
+	for deneme := 0; deneme < 2; deneme++ {
+		if y.cmd == nil {
+			if err := y.baslat(); err != nil {
+				return nil, err
+			}
+		}
+		if _, err := io.WriteString(y.giris, strings.Join(alanlar, "\t")+"\n"); err != nil {
+			y.kapatIc()
+			continue
+		}
+		type sonuc struct {
+			satir string
+			err   error
+		}
+		ch := make(chan sonuc, 1)
+		go func() { s, err := y.cikis.ReadString('\n'); ch <- sonuc{s, err} }()
+		select {
+		case r := <-ch:
+			if r.err != nil {
+				y.kapatIc()
+				continue
+			}
+			var m map[string]any
+			if err := json.Unmarshal([]byte(strings.TrimSpace(strings.TrimPrefix(r.satir, "\ufeff"))), &m); err != nil {
+				return nil, fmt.Errorf("yardımcı anlaşılmadı: %s", strings.TrimSpace(r.satir))
+			}
+			return m, nil
+		case <-time.After(15 * time.Second):
+			y.kapatIc()
+			return nil, errors.New("yardımcı yanıt vermedi")
+		}
+	}
+	return nil, errors.New("yardımcı başlatılamadı")
+}
+
+func (y *Yardimci) kapat() {
+	y.mu.Lock()
+	defer y.mu.Unlock()
+	y.kapatIc()
+}
+
+func (y *Yardimci) kapatIc() {
+	if y.cmd != nil {
+		y.giris.Close()
+		y.cmd.Process.Kill()
+		y.cmd.Wait()
+		y.cmd = nil
+	}
+}
+
+func (y *Yardimci) calisiyor() bool {
+	y.mu.Lock()
+	defer y.mu.Unlock()
+	return y.cmd != nil
+}
+
+// ---------- Windows ölçümleri ----------
+type filetime struct{ lo, hi uint32 }
+
+func (f filetime) u() uint64 { return uint64(f.hi)<<32 | uint64(f.lo) }
+
+var (
+	oncekiCPU  [3]uint64
+	cpuMu      sync.Mutex
+	oncekiNet  [2]float64
+	oncekiZmn  time.Time
+	olcumMu    sync.Mutex
+	sonDurum   map[string]any
+	sonDurumZ  time.Time
+	sonGpu     map[string]any
+	sonGpuZ    time.Time
+	sonIstek   = time.Now()
+	sonIstekMu sync.Mutex
+
+	otoMu            sync.Mutex
+	otoZ             time.Time
+	otoVar, tsOtoVar bool
+)
+
+func cpuYuzde() float64 {
+	cpuMu.Lock()
+	defer cpuMu.Unlock()
+	var idle, kern, usr filetime
+	pGetSystemTimes.Call(uintptr(unsafe.Pointer(&idle)), uintptr(unsafe.Pointer(&kern)), uintptr(unsafe.Pointer(&usr)))
+	i, k, u := idle.u(), kern.u(), usr.u()
+	di, dk, du := i-oncekiCPU[0], k-oncekiCPU[1], u-oncekiCPU[2]
+	oncekiCPU = [3]uint64{i, k, u}
+	toplam := dk + du // çekirdek süresi boşta süreyi de içerir
+	if toplam == 0 || di > toplam {
+		return 0
+	}
+	return float64(toplam-di) * 100 / float64(toplam)
+}
+
+type memStatus struct {
+	Length, MemoryLoad                               uint32
+	TotalPhys, AvailPhys, TotalPage, AvailPage       uint64
+	TotalVirtual, AvailVirtual, AvailExtendedVirtual uint64
+}
+
+func bellekDurumu() memStatus {
+	m := memStatus{Length: 64}
+	pGlobalMemoryStatusEx.Call(uintptr(unsafe.Pointer(&m)))
+	return m
+}
+
+func bellek() (yuzde float64, toplamGB float64) {
+	m := bellekDurumu()
+	return float64(m.MemoryLoad), float64(m.TotalPhys) / (1 << 30)
+}
+
+func bosBellekMB() float64 { return float64(bellekDurumu().AvailPhys) / (1 << 20) }
+
+func disk() (dolu float64, bosGB float64, toplamGB float64) {
+	yol, _ := syscall.UTF16PtrFromString(`C:\`)
+	var bos, toplam, toplamBos uint64
+	pGetDiskFreeSpaceExW.Call(uintptr(unsafe.Pointer(yol)), uintptr(unsafe.Pointer(&bos)), uintptr(unsafe.Pointer(&toplam)), uintptr(unsafe.Pointer(&toplamBos)))
+	if toplam == 0 {
+		return 0, 0, 0
+	}
+	return float64(toplam-toplamBos) * 100 / float64(toplam), float64(bos) / (1 << 30), float64(toplam) / (1 << 30)
+}
+
+func nvidiaYolu() string {
+	for _, y := range []string{`C:\Windows\System32\nvidia-smi.exe`, `C:\Program Files\NVIDIA Corporation\NVSMI\nvidia-smi.exe`} {
+		if _, err := os.Stat(y); err == nil {
+			return y
+		}
+	}
+	return ""
+}
+
+// Ekran kartı: önce NVML (sürücünün kendi kütüphanesi, program başlatmaz), olmazsa nvidia-smi
+func gpu() map[string]any {
+	if time.Since(sonGpuZ) < 1900*time.Millisecond && sonGpu != nil {
+		return sonGpu
+	}
+	sonGpuZ = time.Now()
+	if g := nvmlOku(); g != nil {
+		sonGpu = g
+		return sonGpu
+	}
+	y := nvidiaYolu()
+	if y == "" {
+		sonGpu = map[string]any{"var": false}
+		return sonGpu
+	}
+	c := exec.Command(y, "--query-gpu=utilization.gpu,temperature.gpu,clocks.gr,clocks.mem,power.draw,memory.used,memory.total,name", "--format=csv,noheader,nounits")
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: gizliPencere}
+	b, err := c.Output()
+	if err != nil {
+		sonGpu = map[string]any{"var": false}
+		return sonGpu
+	}
+	p := strings.Split(strings.TrimSpace(string(b)), ",")
+	if len(p) < 8 {
+		sonGpu = map[string]any{"var": false}
+		return sonGpu
+	}
+	sayi := func(i int) float64 {
+		f, _ := strconv.ParseFloat(strings.TrimSpace(p[i]), 64)
+		return f
+	}
+	sonGpu = map[string]any{"var": true, "kullanim": sayi(0), "isi": sayi(1), "saat": sayi(2), "vram": sayi(3), "guc": sayi(4),
+		"vramKul": sayi(5), "vramTop": sayi(6), "ad": strings.TrimSpace(strings.Join(p[7:], ",")), "kaynak": "smi"}
+	return sonGpu
+}
+
+func durum() map[string]any {
+	olcumMu.Lock()
+	defer olcumMu.Unlock()
+	if time.Since(sonDurumZ) < 900*time.Millisecond && sonDurum != nil {
+		return sonDurum
+	}
+	d := map[string]any{}
+	d["cpu"] = cpuYuzde()
+	d["ram"], d["ramGB"] = bellek()
+	d["disk"], d["diskBosGB"], d["diskGB"] = disk()
+	d["gpu"] = gpu()
+	d["cpuW"] = cpuGucW()
+	ec, err := yard.sor("durum")
+	if err != nil {
+		ec = map[string]any{"ok": false, "hata": err.Error()}
+	} else {
+		simdi := time.Now()
+		if al, ok := ec["netAl"].(float64); ok {
+			ver, _ := ec["netVer"].(float64)
+			if !oncekiZmn.IsZero() {
+				if sn := simdi.Sub(oncekiZmn).Seconds(); sn > 0 {
+					d["netAlHiz"] = (al - oncekiNet[0]) / sn
+					d["netVerHiz"] = (ver - oncekiNet[1]) / sn
+				}
+			}
+			oncekiNet, oncekiZmn = [2]float64{al, ver}, simdi
+		}
+	}
+	d["ec"] = ec
+	d["mod"] = modBul(ec)
+	ayarMu.Lock()
+	d["winKilit"] = ayar.WinKilit
+	ayarMu.Unlock()
+	// Zamanlanmış görev sorguları program çalıştırır: 5 sn'de bir yeter
+	otoMu.Lock()
+	if time.Since(otoZ) > 5*time.Second {
+		otoVar, tsOtoVar, otoZ = otomatikAcilisVar(), tsOtomatikVar(), time.Now()
+	}
+	d["otomatik"], d["tsOtomatik"] = otoVar, tsOtoVar
+	otoMu.Unlock()
+	d["throttlestop"] = tsCalisiyor()
+	d["tsYol"] = tsYolu()
+	d["sinir"] = sinirBilgi()
+	d["ozet"] = ozetAcikMi()
+	ayarMu.Lock()
+	d["ozetFps"] = ayar.OzetFPS
+	ayarMu.Unlock()
+	d["gucModu"] = gucModu()
+	aktif, sure := kayitAktif()
+	kyt.Lock()
+	d["kayit"] = map[string]any{"aktif": aktif, "sure": int(sure.Seconds()), "yeniRapor": kyt.sonRapor}
+	kyt.Unlock()
+	if wv.hazir {
+		d["pencereMotoru"] = "webview"
+	} else {
+		d["pencereMotoru"] = "edge"
+	}
+	sonDurum, sonDurumZ = d, time.Now()
+	return d
+}
+
+// ---------- Modlar: Feature Manager'ın kontrol çipine yazdığı değerler (26.11.2026'da ölçüldü) ----------
+type Mod struct {
+	Ad    string
+	Yazim [][2]int // adres, değer
+	Turbo int      // Windows'un işlemci turbo ayarı: 0 kapalı, 2 Aggressive (Windows varsayılanı)
+}
+
+func ecSayi(ec map[string]any, a string) int {
+	if ec == nil {
+		return -1
+	}
+	f, ok := ec[a].(float64)
+	if !ok {
+		return -1
+	}
+	return int(f)
+}
+
+var modlar = map[string]Mod{
+	"performans": {"Yüksek Performans", [][2]int{{0xD2, 0xC4}, {0xD3, 0x83}, {0xEB, 0x00}, {0xD4, 0x80}, {0xD6, 0x03}}, 2},
+	"dengeli":    {"Dengeli", [][2]int{{0xD2, 0xC1}, {0xD3, 0x83}, {0xEB, 0x00}, {0xD4, 0x00}, {0xD6, 0x05}}, 2},
+	// Silent: Dengeli güç + sessiz fan (D4=10) + işlemci turbosu kapalı (silenttesti2 ile seçildi)
+	"silent": {"Silent", [][2]int{{0xD2, 0xC1}, {0xD3, 0x83}, {0xEB, 0x00}, {0xD4, 0x10}, {0xD6, 0x05}}, 0},
+	"pil":    {"Süper Pil Ömrü", [][2]int{{0xD2, 0xC2}, {0xD3, 0x80}, {0xEB, 0x0F}, {0xD4, 0x00}, {0xD6, 0x05}}, 2},
+}
+
+func modBul(ec map[string]any) string {
+	switch ecSayi(ec, "d2") {
+	case 0xC4:
+		return "performans"
+	case 0xC1:
+		if ecSayi(ec, "d4") == 0x10 {
+			return "silent"
+		}
+		return "dengeli"
+	case 0xC2:
+		return "pil"
+	}
+	return ""
+}
+
+func ecYaz(ciftler [][2]int) (map[string]any, error) {
+	alanlar := []string{"yaz"}
+	for _, c := range ciftler {
+		alanlar = append(alanlar, fmt.Sprintf("%X", c[0]), fmt.Sprintf("%X", c[1]))
+	}
+	r, err := yard.sor(alanlar...)
+	olcumMu.Lock()
+	sonDurum = nil // bir sonraki ölçüm taze olsun
+	olcumMu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	if ok, _ := r["ok"].(bool); !ok {
+		return r, fmt.Errorf("çip yazılan değeri kabul etmedi: %v %v", r["sonuc"], r["hata"])
+	}
+	return r, nil
+}
+
+// Modu uygula: kontrol çipi + Windows turbo ayarı
+func modUygula(ad string) error {
+	m, ok := modlar[ad]
+	if !ok {
+		return errors.New("bilinmeyen mod")
+	}
+	if _, err := ecYaz(m.Yazim); err != nil {
+		return err
+	}
+	ayarMu.Lock()
+	eski := ayar.Silent
+	ayar.Silent = ad == "silent"
+	if eski != ayar.Silent {
+		ayarKaydet()
+	}
+	ayarMu.Unlock()
+	if err := turboAyarla(m.Turbo); err != nil {
+		return err
+	}
+	trayIpucu()
+	return nil
+}
+
+// İşlemci turbo modu (Windows güç planı, prizde ve pilde): 0 kapalı, 2 Aggressive
+func turboAyarla(deger int) error {
+	const turbo = "be337238-0d82-4146-a960-4f3749d470c7"
+	d := strconv.Itoa(deger)
+	for _, a := range [][]string{
+		{"/setacvalueindex", "SCHEME_CURRENT", islemciAlt, turbo, d},
+		{"/setdcvalueindex", "SCHEME_CURRENT", islemciAlt, turbo, d},
+		{"/setactive", "SCHEME_CURRENT"},
+	} {
+		if out, err := gizliCalistir("powercfg", a...); err != nil {
+			return fmt.Errorf("%s", out)
+		}
+	}
+	return nil
+}
+
+// ---------- ThrottleStop ----------
+func tsYolu() string {
+	adaylar := []string{filepath.Join(os.Getenv("USERPROFILE"), `Downloads\ThrottleStop_9.6\ThrottleStop.exe`)}
+	if m, _ := filepath.Glob(filepath.Join(os.Getenv("USERPROFILE"), `Downloads\ThrottleStop*\ThrottleStop.exe`)); len(m) > 0 {
+		adaylar = append(adaylar, m...)
+	}
+	for _, y := range adaylar {
+		if _, err := os.Stat(y); err == nil {
+			return y
+		}
+	}
+	return ""
+}
+
+// Süreç listesinden bakar (tasklist çalıştırmaktan çok daha ucuz)
+func tsCalisiyor() bool {
+	return surecVar("throttlestop.exe")
+}
+
+type processEntry32 struct {
+	Size            uint32
+	Usage           uint32
+	ProcessID       uint32
+	DefaultHeapID   uintptr
+	ModuleID        uint32
+	Threads         uint32
+	ParentProcessID uint32
+	PriClassBase    int32
+	Flags           uint32
+	ExeFile         [260]uint16
+}
+
+func surecVar(ad string) bool {
+	h, _, _ := pCreateToolhelp32.Call(2 /* TH32CS_SNAPPROCESS */, 0)
+	if h == ^uintptr(0) {
+		return false
+	}
+	defer pCloseHandle.Call(h)
+	var e processEntry32
+	e.Size = uint32(unsafe.Sizeof(e))
+	for r, _, _ := pProcess32FirstW.Call(h, uintptr(unsafe.Pointer(&e))); r != 0; r, _, _ = pProcess32NextW.Call(h, uintptr(unsafe.Pointer(&e))) {
+		if strings.EqualFold(syscall.UTF16ToString(e.ExeFile[:]), ad) {
+			return true
+		}
+	}
+	return false
+}
+
+// ---------- Windows tuşu kilidi (oyun sırasında yanlışlıkla masaüstüne düşmesin) ----------
+type kbdllhook struct {
+	VkCode, ScanCode, Flags, Time uint32
+	ExtraInfo                     uintptr
+}
+
+func klavyeKancasi() {
+	runtime.LockOSThread()
+	cb := syscall.NewCallback(func(kod int, wparam uintptr, lparam uintptr) uintptr {
+		if kod == 0 {
+			k := (*kbdllhook)(unsafe.Pointer(lparam))
+			if k.VkCode == 0x5B || k.VkCode == 0x5C {
+				ayarMu.Lock()
+				kilit := ayar.WinKilit
+				ayarMu.Unlock()
+				if kilit {
+					return 1
+				}
+			}
+		}
+		r, _, _ := pCallNextHookEx.Call(0, uintptr(kod), wparam, lparam)
+		return r
+	})
+	pSetWindowsHookExW.Call(13 /* WH_KEYBOARD_LL */, cb, 0, 0)
+	var msg [48]byte
+	for {
+		r, _, _ := pGetMessageW.Call(uintptr(unsafe.Pointer(&msg[0])), 0, 0, 0)
+		if int32(r) <= 0 {
+			return
+		}
+	}
+}
+
+// ---------- Web ----------
+var (
+	anahtar      string
+	pencereAdres string
+)
+
+func jsonYaz(w http.ResponseWriter, v any, kod int) {
+	w.Header().Set("content-type", "application/json; charset=utf-8")
+	w.Header().Set("cache-control", "no-store")
+	w.WriteHeader(kod)
+	json.NewEncoder(w).Encode(v)
+}
+
+// Sadece bizim pencere çağırabilsin: rastgele anahtar + yalnızca 127.0.0.1 (başka bir site tarayıcıdan buraya istek atamasın)
+func korumali(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("x-anahtar") != anahtar {
+			jsonYaz(w, map[string]any{"ok": false, "hata": "yetkisiz"}, 403)
+			return
+		}
+		sonIstekMu.Lock()
+		sonIstek = time.Now()
+		sonIstekMu.Unlock()
+		h(w, r)
+	}
+}
+
+func govde(r *http.Request) map[string]any {
+	var m map[string]any
+	json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&m)
+	if m == nil {
+		m = map[string]any{}
+	}
+	return m
+}
+
+func taze() {
+	olcumMu.Lock()
+	sonDurum = nil
+	olcumMu.Unlock()
+}
+
+func sunucu(dinleyici net.Listener) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("content-type", "text/html; charset=utf-8")
+		w.Header().Set("cache-control", "no-store")
+		w.Write(arayuz)
+	})
+	mux.HandleFunc("/api/durum", korumali(func(w http.ResponseWriter, r *http.Request) { jsonYaz(w, durum(), 200) }))
+	mux.HandleFunc("/api/mod", korumali(func(w http.ResponseWriter, r *http.Request) {
+		ad := fmt.Sprint(govde(r)["mod"])
+		m, ok := modlar[ad]
+		if !ok {
+			jsonYaz(w, map[string]any{"ok": false, "hata": "bilinmeyen mod"}, 400)
+			return
+		}
+		if err := modUygula(ad); err != nil {
+			jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
+			return
+		}
+		jsonYaz(w, map[string]any{"ok": true, "mod": m.Ad}, 200)
+	}))
+	mux.HandleFunc("/api/pil", korumali(func(w http.ResponseWriter, r *http.Request) {
+		y, _ := govde(r)["yuzde"].(float64)
+		if y != 60 && y != 80 && y != 100 {
+			jsonYaz(w, map[string]any{"ok": false, "hata": "60, 80 ya da 100 olmalı"}, 400)
+			return
+		}
+		if _, err := ecYaz([][2]int{{0xD7, 0x80 + int(y)}}); err != nil {
+			jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
+			return
+		}
+		jsonYaz(w, map[string]any{"ok": true}, 200)
+	}))
+	mux.HandleFunc("/api/fn", korumali(func(w http.ResponseWriter, r *http.Request) {
+		acik, _ := govde(r)["acik"].(bool)
+		ec, err := yard.sor("durum")
+		if err != nil {
+			jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
+			return
+		}
+		e8 := ecSayi(ec, "e8")
+		if e8 < 0 {
+			jsonYaz(w, map[string]any{"ok": false, "hata": "Fn durumu okunamadı"}, 500)
+			return
+		}
+		yeni := e8 &^ 0x10
+		if acik {
+			yeni = e8 | 0x10
+		}
+		if _, err := ecYaz([][2]int{{0xE8, yeni}}); err != nil {
+			jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
+			return
+		}
+		jsonYaz(w, map[string]any{"ok": true}, 200)
+	}))
+	mux.HandleFunc("/api/winkilit", korumali(func(w http.ResponseWriter, r *http.Request) {
+		k, _ := govde(r)["kilit"].(bool)
+		ayarMu.Lock()
+		ayar.WinKilit = k
+		ayarKaydet()
+		ayarMu.Unlock()
+		taze()
+		jsonYaz(w, map[string]any{"ok": true}, 200)
+	}))
+	mux.HandleFunc("/api/baslangic", korumali(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			g := govde(r)
+			k, _ := g["k"].(float64)
+			ad := fmt.Sprint(g["ad"])
+			acik, _ := g["acik"].(bool)
+			if strings.ContainsAny(ad, "\t\r\n") {
+				jsonYaz(w, map[string]any{"ok": false, "hata": "geçersiz ad"}, 400)
+				return
+			}
+			bir := "0"
+			if acik {
+				bir = "1"
+			}
+			res, err := yard.sor("baslangicAyarla", strconv.Itoa(int(k)), ad, bir)
+			if err != nil {
+				jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
+				return
+			}
+			jsonYaz(w, res, 200)
+			return
+		}
+		res, err := yard.sor("baslangic")
+		if err != nil {
+			jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
+			return
+		}
+		jsonYaz(w, res, 200)
+	}))
+	mux.HandleFunc("/api/throttlestop", korumali(func(w http.ResponseWriter, r *http.Request) {
+		ac, _ := govde(r)["ac"].(bool)
+		if ac {
+			y := tsYolu()
+			if y == "" {
+				jsonYaz(w, map[string]any{"ok": false, "hata": "ThrottleStop bulunamadı (İndirilenler\\ThrottleStop_9.6)"}, 404)
+				return
+			}
+			c := exec.Command(y)
+			c.Dir = filepath.Dir(y)
+			if err := c.Start(); err != nil {
+				jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
+				return
+			}
+			go c.Wait()
+		} else {
+			gizliCalistir("taskkill", "/IM", "ThrottleStop.exe")
+		}
+		taze()
+		jsonYaz(w, map[string]any{"ok": true}, 200)
+	}))
+	mux.HandleFunc("/api/ac", korumali(func(w http.ResponseWriter, r *http.Request) {
+		// Windows'un kendi araçlarını açar (sabit liste; dışarıdan komut almaz)
+		araclar := map[string][]string{
+			"temizlik":   {"cleanmgr.exe", "/d", "C:"},
+			"gorev":      {"taskmgr.exe"},
+			"guc":        {"control.exe", "powercfg.cpl"},
+			"featuremgr": {`C:\Program Files (x86)\Feature Manager\Feature_Manager.exe`},
+		}
+		a, ok := araclar[fmt.Sprint(govde(r)["arac"])]
+		if !ok {
+			jsonYaz(w, map[string]any{"ok": false, "hata": "bilinmeyen araç"}, 400)
+			return
+		}
+		c := exec.Command(a[0], a[1:]...)
+		if err := c.Start(); err != nil {
+			jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
+			return
+		}
+		go c.Wait()
+		jsonYaz(w, map[string]any{"ok": true}, 200)
+	}))
+	mux.HandleFunc("/api/gucmodu", korumali(func(w http.ResponseWriter, r *http.Request) {
+		g := govde(r)
+		kaynak, mod := fmt.Sprint(g["kaynak"]), fmt.Sprint(g["mod"])
+		if err := gucModuAyarla(kaynak, mod); err != nil {
+			jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
+			return
+		}
+		taze()
+		// Şu an diğer kaynaktaysak (ör. pildeyken prizde ayarı) kablo takılınca/çıkınca uygulanır
+		jsonYaz(w, map[string]any{"ok": true, "bekliyor": (kaynak == "prizde") != prizde(), "gucModu": gucModu()}, 200)
+	}))
+	mux.HandleFunc("/api/isisinir", korumali(func(w http.ResponseWriter, r *http.Request) {
+		h, _ := govde(r)["hedef"].(float64)
+		ayarMu.Lock()
+		if h <= 0 {
+			ayar.IsiSinirKapali = true
+		} else {
+			ayar.IsiSinirKapali, ayar.IsiHedef = false, int(h)
+		}
+		ayarKaydet()
+		ayarMu.Unlock()
+		taze()
+		jsonYaz(w, map[string]any{"ok": true}, 200)
+	}))
+	mux.HandleFunc("/api/ozet", korumali(func(w http.ResponseWriter, r *http.Request) {
+		g := govde(r)
+		if f, ok := g["fps"].(bool); ok {
+			ozetFPSAyarla(f)
+			jsonYaz(w, map[string]any{"ok": true}, 200)
+			return
+		}
+		ac, _ := g["ac"].(bool)
+		ozetAyarla(ac)
+		taze()
+		jsonYaz(w, map[string]any{"ok": true}, 200)
+	}))
+	mux.HandleFunc("/api/kayitlar", korumali(func(w http.ResponseWriter, r *http.Request) {
+		jsonYaz(w, map[string]any{"ok": true, "liste": kayitListesi()}, 200)
+	}))
+	mux.HandleFunc("/api/kayit", korumali(func(w http.ResponseWriter, r *http.Request) {
+		id := r.URL.Query().Get("id")
+		var g map[string]any
+		if r.Method == http.MethodPost {
+			g = govde(r)
+			id = fmt.Sprint(g["id"])
+		}
+		if id == "" || strings.Trim(id, "0123456789-") != "" {
+			jsonYaz(w, map[string]any{"ok": false, "hata": "geçersiz kayıt"}, 400)
+			return
+		}
+		yol := filepath.Join(kayitKlasoru(), id+".json")
+		if r.Method == http.MethodPost {
+			switch g["islem"] {
+			case "goruldu":
+				kyt.Lock()
+				if kyt.sonRapor == id {
+					kyt.sonRapor = ""
+				}
+				kyt.Unlock()
+				taze()
+			case "sil":
+				os.Remove(yol)
+			}
+			jsonYaz(w, map[string]any{"ok": true}, 200)
+			return
+		}
+		b, err := os.ReadFile(yol)
+		if err != nil {
+			jsonYaz(w, map[string]any{"ok": false, "hata": "kayıt bulunamadı"}, 404)
+			return
+		}
+		w.Header().Set("content-type", "application/json; charset=utf-8")
+		w.Header().Set("cache-control", "no-store")
+		fmt.Fprintf(w, `{"ok":true,"rapor":%s}`, b)
+	}))
+	mux.HandleFunc("/api/pencere", korumali(func(w http.ResponseWriter, r *http.Request) {
+		g := govde(r)
+		yon, _ := g["yon"].(float64)
+		pencereIstegi(fmt.Sprint(g["islem"]), int(yon))
+		jsonYaz(w, map[string]any{"ok": true}, 200)
+	}))
+	mux.HandleFunc("/api/goster", korumali(func(w http.ResponseWriter, r *http.Request) { // ikinci kez açılınca çalışan uygulamaya gelir
+		go pencereGoster()
+		jsonYaz(w, map[string]any{"ok": true}, 200)
+	}))
+	mux.HandleFunc("/api/cik", korumali(func(w http.ResponseWriter, r *http.Request) {
+		jsonYaz(w, map[string]any{"ok": true}, 200)
+		go func() { time.Sleep(300 * time.Millisecond); cikis() }()
+	}))
+	mux.HandleFunc("/api/ram", korumali(func(w http.ResponseWriter, r *http.Request) { jsonYaz(w, ramTemizle(), 200) }))
+	mux.HandleFunc("/api/tsotomatik", korumali(func(w http.ResponseWriter, r *http.Request) {
+		ac, _ := govde(r)["ac"].(bool)
+		if err := tsOtomatikAyarla(ac); err != nil {
+			jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
+			return
+		}
+		otoMu.Lock()
+		otoZ = time.Time{}
+		otoMu.Unlock()
+		taze()
+		jsonYaz(w, map[string]any{"ok": true}, 200)
+	}))
+	mux.HandleFunc("/api/otomatik", korumali(func(w http.ResponseWriter, r *http.Request) {
+		ac, _ := govde(r)["ac"].(bool)
+		if err := otomatikAcilisAyarla(ac); err != nil {
+			jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
+			return
+		}
+		otoMu.Lock()
+		otoZ = time.Time{}
+		otoMu.Unlock()
+		taze()
+		jsonYaz(w, map[string]any{"ok": true, "acik": otomatikAcilisVar()}, 200)
+	}))
+	http.Serve(dinleyici, mux)
+}
+
+func edgeYolu() string {
+	for _, y := range []string{`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`, `C:\Program Files\Microsoft\Edge\Application\msedge.exe`} {
+		if _, err := os.Stat(y); err == nil {
+			return y
+		}
+	}
+	return ""
+}
+
+func yoneticiMi() bool {
+	r, _, _ := pIsUserAnAdmin.Call()
+	return r != 0
+}
+
+func yoneticiOlarakYenidenAc() {
+	exe, _ := os.Executable()
+	fiil, _ := syscall.UTF16PtrFromString("runas")
+	dosya, _ := syscall.UTF16PtrFromString(exe)
+	var param *uint16
+	if len(os.Args) > 1 {
+		param, _ = syscall.UTF16PtrFromString(strings.Join(os.Args[1:], " "))
+	}
+	pShellExecuteW.Call(0, uintptr(unsafe.Pointer(fiil)), uintptr(unsafe.Pointer(dosya)), uintptr(unsafe.Pointer(param)), 0, 1)
+}
+
+func klasor() string { return filepath.Join(os.Getenv("LOCALAPPDATA"), "SlayerControlCenter") }
+
+// Edge'i uygulama penceresi olarak aç (WebView2 yoksa)
+func pencereAc() {
+	edge := edgeYolu()
+	if edge == "" {
+		mesaj("Slayer Control Center", "Microsoft Edge bulunamadı. Tarayıcında şu adresi aç:\n"+pencereAdres)
+		return
+	}
+	profil := filepath.Join(klasor(), "pencere")
+	g, y := pencereBoyutu(0)
+	c := exec.Command(edge, "--app="+pencereAdres, "--user-data-dir="+profil, fmt.Sprintf("--window-size=%d,%d", g, y), "--no-first-run", "--disable-features=Translate")
+	if err := c.Start(); err != nil {
+		mesaj("Slayer Control Center", "Pencere açılamadı: "+err.Error())
+		return
+	}
+	go c.Wait()
+	go boyutla()
+}
+
+func main() {
+	arkaplan := len(os.Args) > 1 && os.Args[1] == "--arkaplan" // Windows açılışında: pencere açmadan tepside başla
+	if !yoneticiMi() {
+		yoneticiOlarakYenidenAc()
+		return
+	}
+	dpiFarkinda()
+	ayarYukle()
+	oturum := filepath.Join(klasor(), "oturum")
+
+	dinleyici, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	if err != nil {
+		// Zaten çalışıyor: çalışanın penceresini öne getir
+		if arkaplan || calisanaGoster() {
+			return
+		}
+		time.Sleep(1500 * time.Millisecond) // kapanmakta olan bir kopya olabilir
+		if dinleyici, err = net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port)); err != nil {
+			mesaj("Slayer Control Center", "Uygulama zaten açık görünüyor.")
+			return
+		}
+	}
+	b := make([]byte, 16)
+	rand.Read(b)
+	anahtar = hex.EncodeToString(b)
+	os.WriteFile(oturum, []byte(anahtar), 0o600) // ikinci açılış çalışan kopyaya "pencereni göster" diyebilsin
+	pencereAdres = fmt.Sprintf("http://127.0.0.1:%d/#%s", port, anahtar)
+
+	// test klasöründeki denemeler Windows açılış görevlerine dokunmasın
+	testSurumu := func() bool {
+		exe, _ := os.Executable()
+		return strings.Contains(strings.ToLower(exe), `\test\`)
+	}
+	if !testSurumu() {
+		eskiGoreviTasi()
+		if otomatikAcilisVar() { // exe taşındıysa görevi yeni yere güncelle
+			otomatikAcilisAyarla(true)
+		}
+	}
+
+	go klavyeKancasi()
+	go sunucu(dinleyici)
+	go tray()
+	go ozetDongusu()
+	go isiSinirlayici()
+	go gucKaynagiIzle()
+	go yard.sor("durum") // yardımcıyı önceden ısıt
+	ayarMu.Lock()
+	fpsAcik := ayar.OzetFPS
+	ayarMu.Unlock()
+	if fpsAcik {
+		go fpsBaslat()
+	}
+	if err := webviewBaslat(); err != nil {
+		// WebView2 yok/bozuk: Edge'e düşeriz; sebebi bir kenara yaz
+		yol := filepath.Join(klasor(), "pencere-hata.txt")
+		os.WriteFile(yol, []byte(time.Now().Format("2006-01-02 15:04:05")+" "+err.Error()+"\r\n"), 0o644)
+	}
+	if !arkaplan {
+		pencereGoster()
+	}
+
+	// PowerShell yardımcısı sadece gerektiğinde çalışsın: pencere, özet ekranı, ısı sınırı ve kayıt kapalıyken
+	// 30 sn kimse sormazsa kapat (bir sonraki istekte kendiliğinden açılır).
+	for {
+		time.Sleep(15 * time.Second)
+		sonIstekMu.Lock()
+		sessiz := time.Since(sonIstek)
+		sonIstekMu.Unlock()
+		sinirMu.Lock()
+		canli := sinirCanli
+		sinirMu.Unlock()
+		kayitta, _ := kayitAktif()
+		if sessiz > 30*time.Second && !canli && !ozetAcikMi() && !kayitta && yard.calisiyor() {
+			yard.kapat()
+		}
+	}
+}
+
+// Tamamen kapat: sınırları geri al, simgeyi kaldır
+func cikis() {
+	frekansSiniri(0)
+	fpsDurdur()
+	trayKaldir()
+	yard.kapat()
+	os.Remove(filepath.Join(klasor(), "oturum"))
+	os.Exit(0)
+}
+
+// Eski adla (GG Feature Manager) kurulmuş açılış görevini kaldır
+func eskiGoreviTasi() {
+	if _, err := gizliCalistir("schtasks", "/Query", "/TN", "GG Feature Manager"); err == nil {
+		gizliCalistir("schtasks", "/Delete", "/TN", "GG Feature Manager", "/F")
+	}
+}
+
+func gizliCalistir(ad string, arg ...string) (string, error) {
+	c := exec.Command(ad, arg...)
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: gizliPencere}
+	b, err := c.CombinedOutput()
+	return strings.TrimSpace(string(b)), err
+}
+
+// ---------- Windows açılınca başlama (Görev Zamanlayıcı: yönetici olarak, UAC sormadan) ----------
+const gorevAdi = "Slayer Control Center"
+
+func otomatikAcilisVar() bool {
+	_, err := gizliCalistir("schtasks", "/Query", "/TN", gorevAdi)
+	return err == nil
+}
+
+func otomatikAcilisAyarla(ac bool) error {
+	if !ac {
+		if out, err := gizliCalistir("schtasks", "/Delete", "/TN", gorevAdi, "/F"); err != nil && otomatikAcilisVar() {
+			return fmt.Errorf("%s", out)
+		}
+		return nil
+	}
+	exe, _ := os.Executable()
+	if out, err := gizliCalistir("schtasks", "/Create", "/TN", gorevAdi, "/TR", fmt.Sprintf(`"%s" --arkaplan`, exe), "/SC", "ONLOGON", "/RL", "HIGHEST", "/F"); err != nil {
+		return fmt.Errorf("%s", out)
+	}
+	return nil
+}
+
+// ThrottleStop'u girişten 20 sn sonra yönetici olarak başlatan görev (30 W güç sınırı ancak açıkken geçerli)
+const tsGorevAdi = "ThrottleStop (Slayer)"
+
+func tsOtomatikVar() bool {
+	_, err := gizliCalistir("schtasks", "/Query", "/TN", tsGorevAdi)
+	return err == nil
+}
+
+func tsOtomatikAyarla(ac bool) error {
+	if !ac {
+		if out, err := gizliCalistir("schtasks", "/Delete", "/TN", tsGorevAdi, "/F"); err != nil && tsOtomatikVar() {
+			return fmt.Errorf("%s", out)
+		}
+		return nil
+	}
+	y := tsYolu()
+	if y == "" {
+		return errors.New("ThrottleStop bulunamadı")
+	}
+	if out, err := gizliCalistir("schtasks", "/Create", "/TN", tsGorevAdi, "/TR", fmt.Sprintf(`"%s"`, y), "/SC", "ONLOGON", "/DELAY", "0000:20", "/RL", "HIGHEST", "/F"); err != nil {
+		return fmt.Errorf("%s", out)
+	}
+	return nil
+}
+
+// ---------- RAM temizleme ----------
+type luidAndAttr struct {
+	Luid [2]uint32
+	Attr uint32
+}
+
+func ayricalikAc(ad string) bool {
+	var token uintptr
+	cur, _, _ := pGetCurrentProcess.Call()
+	if r, _, _ := pOpenProcessToken.Call(cur, 0x28 /* ADJUST_PRIVILEGES | QUERY */, uintptr(unsafe.Pointer(&token))); r == 0 {
+		return false
+	}
+	defer pCloseHandle.Call(token)
+	var tp struct {
+		Say uint32
+		L   luidAndAttr
+	}
+	a, _ := syscall.UTF16PtrFromString(ad)
+	if r, _, _ := pLookupPrivilegeValueW.Call(0, uintptr(unsafe.Pointer(a)), uintptr(unsafe.Pointer(&tp.L.Luid))); r == 0 {
+		return false
+	}
+	tp.Say, tp.L.Attr = 1, 2 // SE_PRIVILEGE_ENABLED
+	r, _, e := pAdjustTokenPrivileges.Call(token, 0, uintptr(unsafe.Pointer(&tp)), 0, 0, 0)
+	return r != 0 && e == syscall.Errno(0)
+}
+
+// Programların kullanmadığı belleği boşaltır (hiçbiri kapanmaz) + Windows'un bekleme önbelleğini temizler
+func ramTemizle() map[string]any {
+	ayricalikAc("SeIncreaseQuotaPrivilege")
+	onbellekIzni := ayricalikAc("SeProfileSingleProcessPrivilege")
+	once := bosBellekMB()
+	pidler := make([]uint32, 4096)
+	var donen uint32
+	pEnumProcesses.Call(uintptr(unsafe.Pointer(&pidler[0])), uintptr(len(pidler)*4), uintptr(unsafe.Pointer(&donen)))
+	say := 0
+	for _, pid := range pidler[:donen/4] {
+		if pid <= 4 {
+			continue
+		}
+		h, _, _ := pOpenProcess.Call(0x0500 /* QUERY_INFORMATION | SET_QUOTA */, 0, uintptr(pid))
+		if h == 0 {
+			continue
+		}
+		if r, _, _ := pEmptyWorkingSet.Call(h); r != 0 {
+			say++
+		}
+		pCloseHandle.Call(h)
+	}
+	onbellek := false
+	if onbellekIzni {
+		// SystemMemoryListInformation (0x50): 3 = değiştirilmiş sayfaları yaz, 4 = bekleme listesini boşalt
+		for _, komut := range []uint32{3, 4} {
+			k := komut
+			r, _, _ := pNtSetSystemInformation.Call(0x50, uintptr(unsafe.Pointer(&k)), 4)
+			if r == 0 && komut == 4 {
+				onbellek = true
+			}
+		}
+	}
+	time.Sleep(600 * time.Millisecond)
+	sonra := bosBellekMB()
+	return map[string]any{"ok": true, "onceMB": once, "sonraMB": sonra, "kazancMB": sonra - once, "program": say, "onbellek": onbellek}
+}
