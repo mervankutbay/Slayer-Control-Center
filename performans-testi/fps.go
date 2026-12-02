@@ -168,7 +168,7 @@ var oyunOlmayanlar = map[string]bool{
 	"shellexperiencehost": true, "startmenuexperiencehost": true, "textinputhost": true, "nvidia overlay": true,
 	"nvcontainer": true, "gamebar": true, "widgets": true, "lockapp": true, "systemsettings": true, "battle.net": true,
 	"eadesktop": true, "ubisoftconnect": true, "upc": true, "galaxyclient": true, "medal": true, "overwolf": true,
-	"wallpaper64": true, "wallpaper32": true,
+	"wallpaper64": true, "wallpaper32": true, "wallpaperui": true, "lively": true, "livelywpf": true,
 }
 
 var adOnbellek = map[uint32]string{} // pid → küçük harf ad (fpsMu altında)

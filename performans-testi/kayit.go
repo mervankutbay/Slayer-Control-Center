@@ -402,10 +402,15 @@ var programAdlari = map[string]string{
 
 // Sorunlu aygıt kodlarının anlamı (Aygıt Yöneticisi)
 func aygitKodu(k int) string {
-	return map[int]string{1: "yanlış yapılandırılmış", 3: "sürücü bozuk", 10: "başlatılamıyor", 12: "kaynak yetersiz", 14: "yeniden başlatma gerekli",
-		18: "yeniden kurulmalı", 19: "kayıt defteri hatası", 21: "kaldırılıyor", 24: "yok ya da çalışmıyor", 28: "sürücü kurulu değil",
-		31: "sürücü yüklenemedi", 32: "sürücü devre dışı", 37: "sürücü başlatılamadı", 39: "sürücü bozuk ya da eksik", 43: "aygıt hata bildirdi", 52: "imzasız sürücü"}[k]
+	if a, ok := aciklama[k]; ok {
+		return a
+	}
+	return "bilinmeyen sorun"
 }
+
+var aciklama = map[int]string{1: "yanlış yapılandırılmış", 3: "sürücü bozuk", 10: "başlatılamıyor", 12: "kaynak yetersiz", 14: "yeniden başlatma gerekli",
+	18: "yeniden kurulmalı", 19: "kayıt defteri hatası", 21: "kaldırılıyor", 24: "yok ya da çalışmıyor", 28: "sürücü kurulu değil",
+	31: "sürücü yüklenemedi", 32: "sürücü devre dışı", 37: "sürücü başlatılamadı", 39: "sürücü bozuk ya da eksik", 22: "devre dışı bırakılmış", 43: "aygıt hata bildirdi", 45: "bağlı değil", 51: "başka bir aygıtı bekliyor (genelde eksik yonga seti sürücüsü)", 52: "imzasız sürücü"}
 
 // ---------- Analiz ----------
 func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]float64) rapor {
@@ -666,7 +671,7 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 	}
 	// Resizable BAR
 	if b1, vr := sayi(s["bar1MB"]), sayi(s["vramMB"]); b1 > 0 && b1 < 1024 && vr > 2048 {
-		bul("rebar", "uyari", "Resizable BAR kapalı", "İşlemci ekran kartı belleğine 256 MB'lık pencereden erişiyor. RTX 30/40/50 serisinde birçok oyunda birkaç % FPS kaybettirir. BIOS'ta 'Above 4G Decoding' ve 'Re-Size BAR Support' açılmalı (AMD'de bazen 'Smart Access Memory' adıyla). CSM kapalı olmalı.")
+		bul("rebar", "uyari", "Resizable BAR kapalı", "İşlemci ekran kartı belleğine 256 MB'lık pencereden erişiyor. RTX 30/40/50 serisinde birçok oyunda birkaç %% FPS kaybettirir. BIOS'ta 'Above 4G Decoding' ve 'Re-Size BAR Support' açılmalı (AMD'de bazen 'Smart Access Memory' adıyla). CSM kapalı olmalı.")
 	}
 	// Güç planındaki gizli işlemci ayarları (ilk değer: prizde; yoksa -1)
 	ilk := func(a string) float64 {
