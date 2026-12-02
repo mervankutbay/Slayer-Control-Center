@@ -24,7 +24,9 @@ $r.sorunluAygitlar=@(Get-CimInstance Win32_PnPEntity | Where-Object { $_.ConfigM
 function pcq($g){$q=(powercfg /qh SCHEME_CURRENT 54533251-82be-4824-96c1-47b60b740d00 $g) -join [Environment]::NewLine;$h=[regex]::Matches($q,':\s*0x([0-9a-fA-F]{8})\s*$','Multiline')|ForEach-Object{[Convert]::ToInt64($_.Groups[1].Value,16)};if($h.Count -ge 2){@($h[-2],$h[-1])}}
 $r.islemciDurumu=@(pcq 'bc5038f7-23e0-4960-96da-33abaf5935ec');$r.islemciDurumuE=@(pcq 'bc5038f7-23e0-4960-96da-33abaf5935ed');$r.turboModu=@(pcq 'be337238-0d82-4146-a960-4f3749d470c7');$r.mhzSiniri=@(pcq '75b0ae3f-bce0-45a7-8c89-c9611c25e100')
 $mc=(Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\CentralProcessor\0').'Update Revision';if($mc){$r.mikrokod=[BitConverter]::ToUInt32([byte[]]$mc,4)}
-$r.anikapanma=@(Get-WinEvent -FilterHashtable @{LogName='System';ProviderName='Microsoft-Windows-Kernel-Power';Id=41;StartTime=$t} -MaxEvents 200).Count
+$kp=@(Get-WinEvent -FilterHashtable @{LogName='System';ProviderName='Microsoft-Windows-Kernel-Power';Id=41;StartTime=$t} -MaxEvents 200)
+$r.anikapanma=$kp.Count;$r.anikapanmaMavi=0;$r.anikapanmaTus=0
+foreach($e in $kp){$d=@{};foreach($x in ([xml]$e.ToXml()).Event.EventData.Data){$d[$x.Name]="$($x.'#text')"};if($d.BugcheckCode -and [uint64]$d.BugcheckCode -ne 0){$r.anikapanmaMavi++}elseif($d.PowerButtonTimestamp -and [uint64]$d.PowerButtonTimestamp -ne 0){$r.anikapanmaTus++}}
 $g=Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' -Name HwSchMode;$r.hags=($g.HwSchMode -eq 2)
 $m=Get-ItemProperty 'HKCU:\Software\Microsoft\GameBar' -Name AutoGameModeEnabled;$r.oyunModu=($m.AutoGameModeEnabled -ne 0)
 $r|ConvertTo-Json -Depth 4 -Compress

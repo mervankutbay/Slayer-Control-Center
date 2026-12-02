@@ -180,10 +180,10 @@ func sistemPuanla(r *rapor, s map[string]any, darbogaz string, tekKanal bool) {
 	pikselOran := gen * yuk / 2073600
 	taban := 1
 	switch {
-	case pikselOran > 3:
-		taban = 5
-	case pikselOran > 1.5:
-		taban = 3
+	case pikselOran > 3: // 4K: 5080 rahat, 5070 Ti/4080 sınırda, 5070 DLSS ile
+		taban = 4
+	case pikselOran > 1.5: // 1440p: 5070/4070 rahat
+		taban = 2
 	}
 	istenen := taban + 1
 	cozPuan := map[bool]int{true: 100, false: 0}[gs >= istenen]
