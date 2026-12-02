@@ -14,7 +14,7 @@ $c2=Get-Volume -DriveLetter C;$r.cBosGB=[math]::Round($c2.SizeRemaining/1GB);$r.
 $r.diskler=@(Get-PhysicalDisk|ForEach-Object{$g=$_|Get-StorageReliabilityCounter;[ordered]@{ad=$_.FriendlyName;tur="$($_.MediaType)";baglanti="$($_.BusType)";gb=[math]::Round($_.Size/1GB);saglik="$($_.HealthStatus)";yipranma=$g.Wear;isi=$g.Temperature;isiMax=$g.TemperatureMax;okumaHatasi=$g.ReadErrorsUncorrected}})
 $t=(Get-Date).AddDays(-30)
 $w=@(Get-WinEvent -FilterHashtable @{LogName='System';ProviderName='Microsoft-Windows-WHEA-Logger';StartTime=$t} -MaxEvents 500)
-$r.whea=$w.Count;$r.wheaCpu=@($w|Where-Object{$_.Id -in 18,19,20}).Count;$r.wheaPcie=@($w|Where-Object{$_.Id -eq 17}).Count;$r.wheaBellek=@($w|Where-Object{$_.Id -in 46,47}).Count
+$r.whea=$w.Count;$r.wheaCpu=@($w|Where-Object{$_.Id -in 18,19,20}).Count;$r.wheaCpuOlumcul=@($w|Where-Object{$_.Id -eq 18}).Count;$r.wheaPcie=@($w|Where-Object{$_.Id -eq 17}).Count;$r.wheaBellek=@($w|Where-Object{$_.Id -in 46,47}).Count
 $r.tdr=@(Get-WinEvent -FilterHashtable @{LogName='System';Id=4101;StartTime=$t} -MaxEvents 200).Count
 $r.nvHata=@(Get-WinEvent -FilterHashtable @{LogName='System';ProviderName='nvlddmkm';StartTime=$t} -MaxEvents 200).Count
 $sd=@(Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceName })

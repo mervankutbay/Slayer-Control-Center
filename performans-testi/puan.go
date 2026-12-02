@@ -12,51 +12,97 @@ import (
 	"strings"
 )
 
-// İşlemci sınıfı 1 (eski) - 5 (X3D)
+// İşlemci sınıfı 1 (eski) - 5 (X3D); oyun performansına göre kaba sınıf
 func cpuSinifi(ad string) int {
 	a := strings.ToUpper(ad)
 	m := func(d string) bool { return regexp.MustCompile(d).MatchString(a) }
-	if m(`X3D`) && !m(`5[0-9]{3}X3D`) {
-		return 5
-	}
-	if m(`RYZEN.*\b(7|9)[0-9]{3}`) || m(`I[3579]-1[34][0-9]{3}`) || m(`ULTRA [579] 2[0-9]{2}`) || m(`5[0-9]{3}X3D`) {
-		if m(`I3-|I5-1[34]400|I5-1[34]500|1[34][0-9]{3}H\b|\bU\b|[0-9]U\b`) {
-			return 3
+	s := 1
+	switch {
+	case m(`X3D`):
+		s = 5
+		if m(`5\d{3}X3D`) {
+			s = 4
 		}
-		return 4
+	case m(`RYZEN AI`): // Ryzen AI 300 / AI Max (Zen 5 dizüstü)
+		s = 4
+	case m(`RYZEN Z[12]`), m(`THREADRIPPER`):
+		s = 3
+	case m(`I[3579]-1[234]\d{2}[UP]\b`): // 12-14. nesil ince dizüstü (1255U, 1360P...)
+		s = 3
+	case m(`I[3579]-1[34]\d{3}`):
+		s = 4
+		if m(`I3-|I5-1[34][45]00|1[34]\d{3}H\b`) {
+			s = 3
+		}
+	case m(`ULTRA [579] 2\d{2}`):
+		s = 4
+	case m(`I[79]-12\d{3}(K|KF|KS|HX)\b`):
+		s = 4
+	case m(`I[3579]-12\d{3}`), m(`ULTRA [579] 1\d{2}`):
+		s = 3
+	case m(`I[3579]-1[01]\d{3}`), m(`I[579]-[89]\d{3}`):
+		s = 2
+	default:
+		// Ryzen: 1. hane seri; dizüstü 7000/8000'de 3. hane mimari (4 = Zen 4, 3 = Zen 3+, 2 = Zen 2)
+		if g := regexp.MustCompile(`RYZEN\s+\d\s+(?:PRO\s+)?(\d)\d(\d)\d`).FindStringSubmatch(a); g != nil {
+			seri, mimari := g[1], g[2]
+			mobil := m(`RYZEN.*\d{4}(HX|HS|H|U)\b`)
+			switch {
+			case seri == "9":
+				s = 4
+			case (seri == "7" || seri == "8") && mobil:
+				s = map[string]int{"4": 4, "5": 4, "3": 3, "2": 2}[mimari]
+				if s == 0 {
+					s = 3
+				}
+			case seri == "7":
+				s = 4
+			case seri == "8", seri == "5", seri == "6":
+				s = 3
+			case seri == "4", seri == "3":
+				s = 2
+			}
+		}
 	}
-	if m(`RYZEN.*\b5[0-9]{3}`) || m(`I[3579]-12[0-9]{3}`) || m(`ULTRA [579] 1[0-9]{2}`) {
-		return 3
+	// Düşük güçlü (U / V) dizüstü işlemciler bir alt sınıf
+	if s > 1 && (m(`\d{3,4}[UP]\b`) || m(`ULTRA [579] \d{3}V\b`)) {
+		s--
 	}
-	if m(`RYZEN.*\b3[0-9]{3}`) || m(`I[3579]-1[01][0-9]{3}`) {
-		return 2
-	}
-	return 1
+	return s
 }
 
-// Ekran kartı sınıfı 1 (zayıf/bilinmiyor) - 6 (RTX 5090/4090); dizüstü kartlar bir alt sınıf
+// Ekran kartı sınıfı 1 (zayıf/bilinmiyor) - 6 (RTX 5090/4090). Dizüstü kartlar kendi tablosundan
+// (aynı adlı masaüstü kartın 1-2 sınıf altı: güç sınırı çok daha düşük)
 func gpuSinifi(ad string) int {
 	a := strings.ToUpper(ad)
-	s := 1
-	for _, x := range []struct {
+	dizustu := strings.Contains(a, "LAPTOP") || strings.Contains(a, "MOBILE") || strings.Contains(a, "MAX-Q")
+	tablo := []struct {
 		desen string
 		sinif int
 	}{
 		{`RTX ?(5090|4090)`, 6},
 		{`RTX ?(5080|4080)|RX ?7900 ?XTX`, 5},
-		{`RTX ?(5070 ?TI|4070 ?TI|3090)|RX ?(7900 ?XT|9070 ?XT)`, 4},
-		{`RTX ?(5070|4070|3080|3070 ?TI|5060 ?TI|4060 ?TI)|RX ?(7800|9070|6800|7700)`, 3},
-		{`RTX ?(5060|4060|3070|3060|2080|2070)|RX ?(7600|6700|6650|6600)`, 2},
-	} {
-		if regexp.MustCompile(x.desen).MatchString(a) {
-			s = x.sinif
-			break
+		{`RTX ?(5070 ?TI|4070 ?(TI|SUPER)|3090|3080 ?TI)|RX ?(7900 ?(XT|GRE)|9070|69[05]0)`, 4},
+		{`RTX ?(5070|4070|3080|3070 ?TI|5060 ?TI|4060 ?TI)|RX ?(7800|7700|9060|6800|6750)`, 3},
+		{`RTX ?(5060|4060|3070|3060|20[678]0)|GTX ?1080 ?TI|RX ?(7600|6700|6650|6600|5700)|ARC.*(B5[78]0|A7[57]0)`, 2},
+	}
+	if dizustu {
+		tablo = []struct {
+			desen string
+			sinif int
+		}{
+			{`RTX ?5090`, 5},
+			{`RTX ?(5080|4090)`, 4},
+			{`RTX ?(5070 ?TI|4080|3080 ?TI)`, 3},
+			{`RTX ?(5070|4070|5060|4060|3080|3070|3060)`, 2},
 		}
 	}
-	if strings.Contains(a, "LAPTOP") || strings.Contains(a, "MOBILE") {
-		s = max(s-1, 1)
+	for _, x := range tablo {
+		if regexp.MustCompile(x.desen).MatchString(a) {
+			return x.sinif
+		}
 	}
-	return s
+	return 1
 }
 
 // Oyunlar: 1080p orta ayarda işlemci sınıfına (1-5) ve ekran kartı sınıfına (1-6) göre kaba ortalama FPS
@@ -241,7 +287,7 @@ var kurallar = map[string]kural{
 	"oyun_usb":              {"Sistem", map[string]int{"uyari": 8}, sabitOneri("Oyunu dahili diske taşı", []string{"Oyunu bilgisayarın içindeki SSD'ye kur."}, "Yükleme takılmaları azalır.")},
 	"pil":                   {"Sistem", map[string]int{"uyari": 10}, sabitOneri("Prize takılıyken oyna", []string{"Şarj aletini tak; pilde Windows işlemci ve ekran kartını kısar."}, "Dizüstünde FPS genelde %30-50 artar.")},
 	"bios_eski":             {"Sistem", map[string]int{"sorun": 15, "uyari": 6, "bilgi": 1}, sabitOneri("BIOS'u güncelle", []string{"Anakartın tam modelini bul (raporun Sistem sekmesinde yazıyor).", "Üreticinin sitesinden (ASUS/MSI/Gigabyte/ASRock) en son BIOS'u indir, kılavuzdaki USB ile güncelleme (Q-Flash / EZ Flash / M-Flash) adımlarını izle. Güncelleme sırasında elektrik kesilmemeli.", "Güncelleme sonrası BIOS ayarları sıfırlanır: EXPO/XMP'yi tekrar aç."}, "AMD'de fTPM donmalarını giderir, RAM uyumu ve kararlılık artar.")},
-	"rebar":                 {"Ekran kartı", map[string]int{"uyari": 8}, sabitOneri("Resizable BAR'ı aç", []string{"BIOS'ta 'Above 4G Decoding' → Enabled, 'Re-Size BAR Support' → Enabled (AMD'de 'Smart Access Memory'). CSM kapalı olmalı.", "NVIDIA Uygulaması/Denetim Masası → Sistem Bilgisi'nde 'Resizable BAR: Evet' görünmeli."}, "Birçok oyunda %0-10 FPS.")},
+	"rebar":                 {"Ekran kartı", map[string]int{"uyari": 8, "sorun": 25}, sabitOneri("Resizable BAR'ı aç", []string{"BIOS'ta 'Above 4G Decoding' → Enabled, 'Re-Size BAR Support' → Enabled (AMD'de 'Smart Access Memory'). CSM kapalı olmalı.", "NVIDIA Uygulaması/Denetim Masası → Sistem Bilgisi'nde 'Resizable BAR: Evet' görünmeli."}, "Birçok oyunda %0-10 FPS.")},
 	"hags":                  {"Sistem", map[string]int{"bilgi": 2}, sabitOneri("Donanım hızlandırmalı GPU zamanlamasını aç", []string{"Ayarlar → Sistem → Ekran → Grafik → Varsayılan grafik ayarlarını değiştir → aç, yeniden başlat."}, "Küçük; bazı oyunlarda gecikme azalır.")},
 	"oyun_modu":             {"Sistem", map[string]int{"bilgi": 2}, sabitOneri("Windows Oyun Modu'nu aç", []string{"Ayarlar → Oyun → Oyun Modu → Açık."}, "Küçük; arka plan işleri oyunda kısılır.")},
 	"arka_plan":             {"Sistem", map[string]int{"uyari": 10}, sabitOneri("Oyun öncesi arka plan programlarını kapat", []string{"Raporun 'arka planda en çok işlemci kullananlar' listesindekileri oyun öncesi kapat (sağ alttaki simgelerden çık).", "Görev Yöneticisi → Başlangıç uygulamaları'ndan gereksizleri devre dışı bırak."}, "İşlemci yükü azalır, %1 düşük FPS iyileşir.")},
@@ -265,10 +311,10 @@ var kurallar = map[string]kural{
 	"oyun_disk_dolu":        {"Sistem", map[string]int{"uyari": 8}, sabitOneri("Oyunun diskinde yer aç", []string{"Kullanılmayan oyunları kaldır; diskin en az %10-15'i boş kalsın."}, "SSD hızı geri gelir.")},
 	"whea":                  {"Sistem", map[string]int{"uyari": 12}, sabitOneri("Kararsız donanım ayarını bul", []string{"BIOS'ta EXPO/XMP açıksa bir alt hız profiliyle (ör. 6000 yerine 5600) dene.", "İşlemci/ekran kartı hız aşırtması veya düşük voltaj (undervolt) varsa kapat.", "BIOS'u güncelle."}, "Ani donma/çökme ve görünmeyen hatalar gider.")},
 	"ani_kapanma":           {"Sistem", map[string]int{"uyari": 10}, sabitOneri("Beklenmedik kapanmaların sebebini araştır", []string{"Oyunda kapanıyorsa güç kaynağını ve ısınmayı kontrol et.", "Hız aşırtma ve EXPO/XMP'yi geçici olarak kapatıp dene."}, "Kararlılık.")},
-	"whea_cpu":              {"İşlemci", map[string]int{"sorun": 20}, sabitOneri("İşlemci hatalarının sebebini bul", []string{"BIOS'ta EXPO/XMP açıksa bir alt hız profiliyle dene (ör. 6000 → 5600).", "Hız aşırtma, PBO/Curve Optimizer ya da undervolt ayarı varsa varsayılana döndür.", "BIOS'u güncelle. Varsayılan ayarlarda da hata sürüyorsa işlemci garantiye."}, "Ani çökme ve donmalar gider, işlemci korunur.")},
+	"whea_cpu":              {"İşlemci", map[string]int{"sorun": 20, "uyari": 8}, sabitOneri("İşlemci hatalarının sebebini bul", []string{"BIOS'ta EXPO/XMP açıksa bir alt hız profiliyle dene (ör. 6000 → 5600).", "Hız aşırtma, PBO/Curve Optimizer ya da undervolt ayarı varsa varsayılana döndür.", "BIOS'u güncelle. Varsayılan ayarlarda da hata sürüyorsa işlemci garantiye."}, "Ani çökme ve donmalar gider, işlemci korunur.")},
 	"whea_pcie":             {"Ekran kartı", map[string]int{"uyari": 10}, sabitOneri("Ekran kartı ve SSD bağlantısını kontrol et", []string{"Ekran kartını çıkarıp yuvayı temizle, tam oturt (kilit tık diye kapanmalı).", "Riser kablo varsa çıkarıp doğrudan tak; BIOS'ta PCIe hızını 'Auto' yap."}, "Takılma ve siyah ekranlar azalır.")},
-	"whea_bellek":           {"RAM", map[string]int{"sorun": 25}, sabitOneri("RAM'i test et", []string{"BIOS'ta EXPO/XMP'yi kapat; Windows'ta 'Windows Bellek Tanılama' (mdsched) aracını çalıştır.", "Hata çıkarsa modülleri tek tek deneyerek arızalı olanı bul."}, "Çökme ve veri bozulması önlenir.")},
-	"gpu_surucu_cokme":      {"Ekran kartı", map[string]int{"sorun": 25}, sabitOneri("Ekran kartı çökmelerinin sebebini bul", []string{"Ekran kartında hız aşırtma (Afterburner vb.) varsa sıfırla.", "Sürücüyü DDU ile temizleyip NVIDIA'nın son sürücüsünü temiz kur.", "Güç kablosunu kontrol et (12V konnektör tam oturmalı); sürerse güç kaynağını, en son kartı test ettir."}, "Oyun içi donma/kapanma ve siyah ekranlar gider.")},
+	"whea_bellek":           {"RAM", map[string]int{"sorun": 25, "uyari": 10}, sabitOneri("RAM'i test et", []string{"BIOS'ta EXPO/XMP'yi kapat; Windows'ta 'Windows Bellek Tanılama' (mdsched) aracını çalıştır.", "Hata çıkarsa modülleri tek tek deneyerek arızalı olanı bul."}, "Çökme ve veri bozulması önlenir.")},
+	"gpu_surucu_cokme":      {"Ekran kartı", map[string]int{"sorun": 25, "uyari": 8}, sabitOneri("Ekran kartı çökmelerinin sebebini bul", []string{"Ekran kartında hız aşırtma (Afterburner vb.) varsa sıfırla.", "Sürücüyü DDU ile temizleyip NVIDIA'nın son sürücüsünü temiz kur.", "Güç kablosunu kontrol et (12V konnektör tam oturmalı); sürerse güç kaynağını, en son kartı test ettir."}, "Oyun içi donma/kapanma ve siyah ekranlar gider.")},
 	"intel_mikrokod":        {"İşlemci", map[string]int{"sorun": 35}, sabitOneri("BIOS'u hemen güncelle (Intel mikrokod düzeltmesi)", []string{"Anakart üreticisinin sitesinden Intel 0x12B (veya sonrası) mikrokodlu son BIOS'u yükle.", "Oyunlarda çökme zaten başladıysa Intel destekle iletişime geç (uzatılmış garanti)."}, "İşlemcinin kalıcı hasar görmesi önlenir.")},
 	"turbo_yok":             {"İşlemci", map[string]int{"uyari": 12}, sabitOneri("İşlemcinin turbo hızını aç", []string{"Denetim Masası → Güç Seçenekleri → Plan ayarları → Gelişmiş → İşlemci güç yönetimi → En yüksek işlemci durumu: %100.", "BIOS'ta Turbo Boost (Intel) / Core Performance Boost (AMD) açık olsun; ThrottleStop gibi sınırlayıcılar kapalı olsun."}, "Tek çekirdek gücü %20-40 artar.")},
 	"gpu_saat_dusuk":        {"Ekran kartı", map[string]int{"uyari": 12}, sabitOneri("Ekran kartının tam hızına çıkmasını sağla", []string{"Afterburner vb. programlardaki güç/saat ayarlarını sıfırla.", "Kartta BIOS anahtarı varsa 'Performance/OC' konumunda olsun; güç kablolarını kontrol et."}, "Ekran kartının sınırladığı oyunlarda belirgin FPS.")},
@@ -277,7 +323,7 @@ var kurallar = map[string]kural{
 	"islemci_durumu":        {"İşlemci", map[string]int{"sorun": 30}, sabitOneri("Windows'un işlemci sınırını kaldır", []string{"Denetim Masası → Güç Seçenekleri → seçili planın yanında 'Plan ayarlarını değiştir' → 'Gelişmiş güç ayarlarını değiştir'.", "İşlemci güç yönetimi → En yüksek işlemci durumu → Pilde ve Prize takılı: %100 → Tamam.", "İşlemci daha çok güç çekeceği için sıcaklık artar; normaldir."}, "Turbo açılır: işlemcinin sınırladığı oyunlarda genelde +%15-30 FPS ve belirgin daha iyi %1 düşük (bir test sisteminde 172 → 211 FPS).")},
 	"turbo_kapali":          {"İşlemci", map[string]int{"sorun": 30}, sabitOneri("İşlemci turbo modunu aç", []string{"Yönetici olarak açılan Komut İstemi'nde: powercfg /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR PERFBOOSTMODE 2 ve ardından powercfg /setactive SCHEME_CURRENT"}, "Tek çekirdek hızı %30-60 artar.")},
 	"mhz_siniri":            {"İşlemci", map[string]int{"uyari": 15}, sabitOneri("Gizli işlemci hız sınırını kaldır", []string{"Yönetici Komut İstemi'nde: powercfg /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR PROCFREQMAX 0 ve powercfg /setactive SCHEME_CURRENT", "Sınırı koyan programı (ısı sınırlayıcı, ayar aracı) kapat."}, "İşlemci tam hızına çıkar.")},
-	"sorunlu_aygit":         {"Sistem", map[string]int{"sorun": 15}, sabitOneri("Sorunlu aygıtların sürücüsünü kur", []string{"Başlat'a sağ tık → Aygıt Yöneticisi; sarı ünlemli aygıtlara sağ tık → Sürücüyü güncelleştir.", "Bulunamazsa anakart (masaüstü) ya da dizüstü üreticisinin destek sayfasından o aygıtın sürücüsünü indir."}, "Eksik/hatalı sürücü takılma, ses/ağ sorunu ve kararsızlık yapabilir.")},
+	"sorunlu_aygit":         {"Sistem", map[string]int{"sorun": 15, "uyari": 6}, sabitOneri("Sorunlu aygıtların sürücüsünü kur", []string{"Başlat'a sağ tık → Aygıt Yöneticisi; sarı ünlemli aygıtlara sağ tık → Sürücüyü güncelleştir.", "Bulunamazsa anakart (masaüstü) ya da dizüstü üreticisinin destek sayfasından o aygıtın sürücüsünü indir."}, "Eksik/hatalı sürücü takılma, ses/ağ sorunu ve kararsızlık yapabilir.")},
 	"amd_yonga_yok":         {"Sistem", map[string]int{"uyari": 12}, sabitOneri("AMD yonga seti sürücüsünü kur", []string{"amd.com → Destek → Sürücüler → Yonga Setleri → anakartın yonga seti (ör. AM5 için B650/X670/A620) → indir ve kur.", "Bilgisayarı yeniden başlat."}, "Ryzen'de daha düzgün çekirdek yönetimi, daha az FPS dalgalanması.")},
 	"surucu_gpu_eski":       {"Ekran kartı", map[string]int{"uyari": 8}, sabitOneri("Ekran kartı sürücüsünü güncelle", []string{"NVIDIA Uygulaması (ya da AMD Adrenalin) → Sürücüler → güncelle; sorun yaşanıyorsa 'Temiz kurulum' seç."}, "Yeni oyunlarda performans ve kararlılık.")},
 	"surucu_eski":           {"Sistem", map[string]int{"bilgi": 2}, nil},
