@@ -235,6 +235,7 @@ func veriDongusu() {
 	for {
 		time.Sleep(time.Second)
 		sayac++
+		fpsBaslat() // oturum kopmuşsa yeniden aç (açıksa hiçbir şey yapmaz)
 		f, fv := fpsOlc()
 		var pid uint32
 		if fv {
