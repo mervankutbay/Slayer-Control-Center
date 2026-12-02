@@ -187,7 +187,11 @@ func kayitDegistir() {
 		pBeep.Call(440, 150)
 		bildir("Kayıt iptal edildi")
 	case kKayit:
-		go kayitBitir()
+		go func() {
+			if yol := kayitBitir(); yol != "" {
+				ac(yol)
+			}
+		}()
 	default:
 		go kayitBaslat()
 	}
@@ -221,7 +225,7 @@ func menu(hwnd uintptr) {
 // Saniyelik ölçüm döngüsü
 func veriDongusu() {
 	if err := fpsBaslat(); err != nil {
-		bildir("FPS ölçümü başlatılamadı (" + err.Error() + "). Diğer değerler yine de kaydedilir.")
+		go mesaj("FPS ölçümü başlatılamadı (" + err.Error() + "). Diğer değerler yine de kaydedilir.")
 	}
 	cpuToplam()
 	pdhOku()

@@ -60,7 +60,6 @@ var kyt = struct {
 	mod      string
 	ornek    []ornek
 	sonRapor string // görülmemiş yeni rapor
-	fpsBiz   bool   // FPS ölçümünü kayıt için biz açtık (bitince kapat)
 }{}
 
 func kayitKlasoru() string { d := filepath.Join(klasor(), "kayitlar"); os.MkdirAll(d, 0o755); return d }
@@ -76,14 +75,9 @@ func kayitAktif() (bool, time.Duration) {
 }
 
 func kayitBaslat() {
-	fpsBiz := false
-	if !fpsAcikMi() { // FPS'siz rapor eksik kalır: kayıt boyunca ölç
-		if fpsBaslat() == nil {
-			fpsBiz = true
-		}
-	}
+	// FPS ölçümünü kayıt boyunca ozetVeriDongusu açık tutar
 	kyt.Lock()
-	kyt.aktif, kyt.bas, kyt.ornek, kyt.mod, kyt.fpsBiz = true, time.Now().Add(3*time.Second), nil, "", fpsBiz
+	kyt.aktif, kyt.bas, kyt.ornek, kyt.mod = true, time.Now().Add(3*time.Second), nil, ""
 	kyt.Unlock()
 }
 
@@ -115,15 +109,9 @@ func kayitSinirMHz() int {
 // Kaydı bitir, analiz et, kaydet. Rapor kimliğini döndürür ("" = yeterli veri yok)
 func kayitBitir() string {
 	kyt.Lock()
-	o, bas, mod, fpsBiz := kyt.ornek, kyt.bas, kyt.mod, kyt.fpsBiz
-	kyt.aktif, kyt.ornek, kyt.fpsBiz = false, nil, false
+	o, bas, mod := kyt.ornek, kyt.bas, kyt.mod
+	kyt.aktif, kyt.ornek = false, nil
 	kyt.Unlock()
-	ayarMu.Lock()
-	fpsAyar := ayar.OzetFPS
-	ayarMu.Unlock()
-	if fpsBiz && !fpsAyar {
-		fpsDurdur()
-	}
 	if len(o) < 10 {
 		return ""
 	}

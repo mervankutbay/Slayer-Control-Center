@@ -115,6 +115,15 @@ func ozetVeriDongusu() {
 		acik := ozetHwnd != 0
 		ozetMu.Unlock()
 		kayitta, _ := kayitAktif()
+		// FPS ölçümü (ETW) sadece gerektiğinde açık: özet ekranında FPS satırı görünürken ya da kayıtta
+		ayarMu.Lock()
+		fpsGerek := (acik && ayar.OzetFPS) || kayitta
+		ayarMu.Unlock()
+		if fpsGerek && !fpsAcikMi() {
+			fpsBaslat()
+		} else if !fpsGerek && fpsAcikMi() {
+			fpsDurdur()
+		}
 		if !acik && !kayitta {
 			time.Sleep(time.Second)
 			continue
@@ -345,9 +354,17 @@ func ozetMenu(hwnd uintptr) {
 	for _, x := range []struct {
 		id uintptr
 		t  string
-	}{{1, "Slayer Control Center'ı aç"}, {2, "Özet ekranını gizle"}} {
+	}{{1, "Slayer Control Center'ı aç"}, {2, "Özet ekranını gizle"}, {3, "FPS"}} {
 		p, _ := syscall.UTF16PtrFromString(x.t)
-		pAppendMenuW.Call(m, 0, x.id, uintptr(unsafe.Pointer(p)))
+		bayrak := uintptr(0)
+		if x.id == 3 {
+			ayarMu.Lock()
+			if ayar.OzetFPS {
+				bayrak = mfIsaretli
+			}
+			ayarMu.Unlock()
+		}
+		pAppendMenuW.Call(m, bayrak, x.id, uintptr(unsafe.Pointer(p)))
 	}
 	var n struct{ X, Y int32 }
 	pGetCursorPos.Call(uintptr(unsafe.Pointer(&n)))
@@ -359,6 +376,11 @@ func ozetMenu(hwnd uintptr) {
 		go pencereGoster()
 	case 2:
 		go ozetAyarla(false)
+	case 3:
+		ayarMu.Lock()
+		ac := !ayar.OzetFPS
+		ayarMu.Unlock()
+		go ozetFPSAyarla(ac)
 	}
 }
 
@@ -538,11 +560,6 @@ func ozetFPSAyarla(ac bool) {
 	ayar.OzetFPS = ac
 	ayarKaydet()
 	ayarMu.Unlock()
-	if ac {
-		fpsBaslat()
-	} else if k, _ := kayitAktif(); !k {
-		fpsDurdur()
-	}
 	ozetMu.Lock()
 	h := ozetHwnd
 	ozetMu.Unlock()

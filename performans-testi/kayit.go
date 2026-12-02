@@ -213,8 +213,8 @@ func kayitSurecEkle(l []surec, kendi float64) {
 	}
 }
 
-// Kaydı bitir; rapor arka planda hazırlanır ve tarayıcıda açılır
-func kayitBitir() {
+// Kaydı bitir ve raporu yaz; .html raporun yolunu döndürür (rapor çıkmadıysa "")
+func kayitBitir() string {
 	kyt.Lock()
 	o, s, bas := kyt.ornek, kyt.sistem, kyt.bas
 	sTop, sSay, kendi, yollar := kyt.surecTop, kyt.surecSay, kyt.kendi, kyt.oyunYolu
@@ -229,10 +229,10 @@ func kayitBitir() {
 	}
 	if len(o) < 60 && fpsSay < 60 {
 		bildir("Kayıt çok kısa, rapor çıkmadı (en az 2-3 dk oyna)")
-		return
+		return ""
 	}
 	bildir("Rapor hazırlanıyor…")
-	go func() {
+	{
 		r := analiz(o, bas, s, sTop, sSay, kendi, yollar)
 		temiz := func(a string) string { // dosya adında olamayacak karakterler
 			return strings.Map(func(c rune) rune {
@@ -253,11 +253,11 @@ func kayitBitir() {
 		yol := filepath.Join(d, ad+".html")
 		if err := os.WriteFile(yol, []byte(html), 0o644); err != nil {
 			bildir("Rapor yazılamadı: " + err.Error())
-			return
+			return ""
 		}
 		bildir("Rapor hazır: Raporlar\\" + ad + ".html")
-		ac(yol)
-	}()
+		return yol
+	}
 }
 
 // ---------- Yardımcılar ----------
