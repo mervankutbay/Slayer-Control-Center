@@ -224,6 +224,8 @@ func ikinciRAMOnerisi(r *rapor, s map[string]any) oneri {
 var kurallar = map[string]kural{
 	"ram_tek_kanal":         {"RAM", map[string]int{"sorun": 30}, ikinciRAMOnerisi},
 	"ram_tek_kanal_yuvasiz": {"RAM", map[string]int{"uyari": 15}, nil},
+	"bosta_cpu":             {"Sistem", map[string]int{"uyari": 10}, sabitOneri("Boştaki işlemci yükünün kaynağını bul", []string{"Görev Yöneticisi (Ctrl+Shift+Esc) → İşlemler → CPU sütununa göre sırala: en üsttekine bak.", "Tanımadığın ya da gereksiz bir programsa kapat / kaldır; Windows Update ya da antivirüs ise bitmesini bekle."}, "Oyunda işlemciye daha çok yer kalır, %1 düşük FPS iyileşir.")},
+	"bosta_gpu":             {"Ekran kartı", map[string]int{"uyari": 8}, sabitOneri("Boşta ekran kartını kullanan programı bul", []string{"Görev Yöneticisi → İşlemler → GPU sütununa göre sırala.", "Canlı duvar kâğıdı, tarayıcıda açık video ya da tanımadığın bir program varsa kapat."}, "Oyunda ekran kartının tamamı oyuna kalır.")},
 	"ram_bant_dusuk":        {"RAM", map[string]int{"uyari": 10}, nil},
 	"ram_ayni_kanal":        {"RAM", map[string]int{"sorun": 25}, sabitOneri("RAM'leri doğru yuvalara taşı", []string{"Anakart kılavuzunda 'iki modül takılacaksa' yazan yuvaları bul (genelde A2 + B2).", "Modülleri o yuvalara taşı, BIOS'ta EXPO/XMP'yi kontrol et."}, "Tek kanaldan çift kanala geçiş: %10-25 FPS ve belirgin akıcılık.")},
 	"ram_karisik":           {"RAM", map[string]int{"uyari": 8}, sabitOneri("RAM'leri eşleşen setle değiştir", []string{"Farklı modüller birlikte en yavaşın hızına iner ve EXPO/XMP'de kararsız olabilir. İleride aynı model iki modüllü set tercih et."}, "Kararlılık ve EXPO/XMP hızına çıkabilme.")},
