@@ -159,37 +159,43 @@ func surecYolu(pid uint32) string {
 }
 
 // Kare basan ama oyun olmayan programlar
-var oyunOlmayanlar = map[string]bool{}
-
-func init() {
-	for _, a := range strings.Fields(`claude chrome msedge msedgewebview2 firefox opera brave discord spotify teams ms-teams whatsapp telegram
-		gamebar gamebarftserver widgets lockapp explorer searchhost textinputhost shellexperiencehost startmenuexperiencehost
-		applicationframehost systemsettings steamwebhelper leagueclientux leagueclientuxrender riotclientux riotclientservices
-		epicgameslauncher epicwebhelper galaxyclient ubisoftconnect battle.net overwolf outplayed medal obs64 nvcontainer
-		wallpaper32 wallpaper64 dwm slayercontrolcenter performanstesti`) {
-		oyunOlmayanlar[a] = true
-	}
-	oyunOlmayanlar["nvidia overlay"] = true
+var oyunOlmayanlar = map[string]bool{
+	"dwm": true, "claude": true, "chrome": true, "msedge": true, "msedgewebview2": true, "firefox": true, "opera": true,
+	"brave": true, "discord": true, "explorer": true, "spotify": true, "steamwebhelper": true, "epicwebhelper": true,
+	"epicgameslauncher": true, "obs64": true, "performanstesti": true, "slayercontrolcenter": true,
+	"leagueclientuxrender": true, "leagueclientux": true, "riotclientux": true, "riotclientservices": true, "code": true,
+	"teams": true, "ms-teams": true, "whatsapp": true, "telegram": true, "applicationframehost": true, "searchhost": true,
+	"shellexperiencehost": true, "startmenuexperiencehost": true, "textinputhost": true, "nvidia overlay": true,
+	"nvcontainer": true, "gamebar": true, "widgets": true, "lockapp": true, "systemsettings": true, "battle.net": true,
+	"eadesktop": true, "ubisoftconnect": true, "upc": true, "galaxyclient": true, "medal": true, "overwolf": true,
+	"wallpaper64": true, "wallpaper32": true,
 }
 
-func oyunDegil(ad string) bool { return ad == "" || oyunOlmayanlar[strings.ToLower(ad)] }
+var adOnbellek = map[uint32]string{} // pid → küçük harf ad (fpsMu altında)
 
+func oyunDegil(pid uint32) bool {
+	ad, ok := adOnbellek[pid]
+	if !ok {
+		ad = strings.ToLower(surecAdi(pid))
+		adOnbellek[pid] = ad
+		if len(adOnbellek) > 500 {
+			adOnbellek = map[uint32]string{}
+		}
+	}
+	return oyunOlmayanlar[ad]
+}
+
+// Sürecin .exe'siz adı
 func surecAdi(pid uint32) string {
-	return strings.TrimSuffix(filepath.Base(surecYolu(pid)), ".exe")
-}
-
-var adlar = map[uint32]string{}
-
-func surecAdiOnbellek(pid uint32) string {
-	if a, ok := adlar[pid]; ok {
-		return a
+	h, _, _ := pOpenProcess.Call(0x1000 /* QUERY_LIMITED_INFORMATION */, 0, uintptr(pid))
+	if h == 0 {
+		return ""
 	}
-	a := surecAdi(pid)
-	if len(adlar) > 200 {
-		adlar = map[uint32]string{}
-	}
-	adlar[pid] = a
-	return a
+	defer pCloseHandle.Call(h)
+	buf := make([]uint16, 512)
+	n := uint32(512)
+	pQueryFullName.Call(h, 0, uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&n)))
+	return strings.TrimSuffix(filepath.Base(syscall.UTF16ToString(buf[:n])), ".exe")
 }
 
 type fpsSonuc struct {
@@ -200,9 +206,11 @@ type fpsSonuc struct {
 
 // Öndeki oyunun FPS'i (öndeki pencere kare basmıyorsa en çok kare basan oyun). ETW olayları ~1-2 sn gecikmeli
 // geldiği için pencere sürecin son karesine göre alınır (yoksa FPS olduğundan düşük çıkar).
-func fpsOlc() (fpsSonuc, bool) {
+// fps: son karenin 1 sn öncesinden sonraki kare sayısı; ms: o karelerin ortalama süresi; maxMs: en uzunu;
+// dusuk: son 12 sn'deki en uzun %1 karenin ortalamasına karşılık gelen FPS.
+func fpsOlc() (r fpsSonuc, ok bool) {
 	if fpsFrek == 0 {
-		return fpsSonuc{}, false
+		return
 	}
 	var simdi int64
 	pQPC.Call(uintptr(unsafe.Pointer(&simdi)))
@@ -211,53 +219,67 @@ func fpsOlc() (fpsSonuc, bool) {
 	pGetWindowThreadPid.Call(hw, uintptr(unsafe.Pointer(&on)))
 	fpsMu.Lock()
 	defer fpsMu.Unlock()
-	on10, eski := simdi-12*fpsFrek, simdi-4*fpsFrek
+	pencere, eski := simdi-12*fpsFrek, simdi-5*fpsFrek
 	enIyi, enSay := uint32(0), 0
 	for pid, l := range fpsKare {
-		i := sort.Search(len(l), func(i int) bool { return l[i] >= on10 })
-		l = l[i:]
+		if !sort.SliceIsSorted(l, func(i, j int) bool { return l[i] < l[j] }) {
+			sort.Slice(l, func(i, j int) bool { return l[i] < l[j] })
+		}
+		t := l[:0] // aynı zamanlı olanları at
+		for i, v := range l {
+			if i > 0 && l[i-1] == v {
+				continue
+			}
+			t = append(t, v)
+		}
+		l = t
+		l = l[sort.Search(len(l), func(i int) bool { return l[i] >= pencere }):]
 		if len(l) == 0 {
 			delete(fpsKare, pid)
 			continue
 		}
 		fpsKare[pid] = l
 		son := l[len(l)-1]
-		if son < eski || oyunDegil(surecAdiOnbellek(pid)) {
+		if son < eski && son > simdi-3600*fpsFrek {
 			continue
 		}
 		say := len(l) - sort.Search(len(l), func(i int) bool { return l[i] >= son-fpsFrek })
+		if oyunDegil(pid) {
+			continue
+		}
 		if pid == on && say > 0 {
 			enIyi, enSay = pid, 1<<30
-		} else if say > enSay {
+			continue
+		}
+		if say > enSay {
 			enIyi, enSay = pid, say
 		}
 	}
 	l := fpsKare[enIyi]
 	if enIyi == 0 || len(l) < 3 {
-		return fpsSonuc{}, false
+		return
 	}
 	son := l[len(l)-1]
-	bir := l[sort.Search(len(l), func(i int) bool { return l[i] >= son-fpsFrek }):]
+	bir := l[sort.Search(len(l), func(i int) bool { return l[i] > son-fpsFrek }):]
 	if len(bir) < 2 {
-		return fpsSonuc{}, false
+		return
 	}
-	r := fpsSonuc{pid: enIyi}
+	r.fps = float64(len(bir))
 	r.ms = float64(bir[len(bir)-1]-bir[0]) / float64(len(bir)-1) / float64(fpsFrek) * 1000
-	if r.ms > 0 {
-		r.fps = 1000 / r.ms
-	}
 	for i := 1; i < len(bir); i++ {
 		if m := float64(bir[i]-bir[i-1]) / float64(fpsFrek) * 1000; m > r.maxMs {
 			r.maxMs = m
 		}
 	}
-	// %1 düşük: son 10 sn'deki en uzun %1 kare sürelerinin ortalamasına karşılık gelen FPS
 	sure := make([]float64, 0, len(l))
 	for i := 1; i < len(l); i++ {
 		sure = append(sure, float64(l[i]-l[i-1])/float64(fpsFrek))
 	}
 	sort.Float64s(sure)
-	n := max(1, len(sure)/100)
+	n := len(sure) / 100
+	if n <= 0 {
+		n = 1
+	}
 	top := 0.0
 	for _, s := range sure[len(sure)-n:] {
 		top += s
@@ -265,6 +287,6 @@ func fpsOlc() (fpsSonuc, bool) {
 	if top > 0 {
 		r.dusuk = float64(n) / top
 	}
-	r.ad = surecAdiOnbellek(enIyi)
+	r.ad, r.pid = surecAdi(enIyi), enIyi
 	return r, true
 }

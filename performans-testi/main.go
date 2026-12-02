@@ -36,6 +36,10 @@ func main() {
 	if pSetProcessDpiAwareCt.Find() == nil {
 		pSetProcessDpiAwareCt.Call(^uintptr(3)) // PER_MONITOR_AWARE_V2: yazılar bulanık olmasın
 	}
+	// Ölçüm aracı oyundan işlemci çalmasın
+	h, _, _ := pGetCurrentProcess.Call()
+	pSetPriorityClass.Call(h, 0x4000 /* BELOW_NORMAL_PRIORITY_CLASS */)
+	go sistemTopla() // ağır sistem okumaları: kayıt başlamadan bitmiş olsun
 	pencereDongusu()
 	// Kayıt sürerken kapatıldıysa (sağ tık → Kapat) kaydı boşa gitmesin: raporu yazıp aç
 	if aktif, _ := kayitAktif(); aktif {

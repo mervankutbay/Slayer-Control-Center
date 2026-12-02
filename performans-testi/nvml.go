@@ -13,6 +13,8 @@ import (
 	"unsafe"
 )
 
+var nvOnce sync.Once
+
 var nv struct {
 	sync.Mutex
 	denendi, hazir bool
@@ -93,37 +95,25 @@ func nvU32(ad string, ek ...uintptr) (uint32, bool) {
 }
 
 type gpuOlcum struct {
-	var_                              bool
-	kullanim, isi, saat, saatMax      float64
-	guc, gucSinir, gucVarsayilan      float64 // W
-	vramKul, vramTop                  float64 // MB
-	fan                               float64 // %, okunamazsa -1
-	isiFreni, gucFreni                bool    // kısılma sebepleri
-	nesil, genislik, nesilMax, genMax int     // PCIe
-	ad                                string
+	var_                               bool
+	kullanim, isi, saat, guc, gucSinir float64 // %, °C, MHz, W, W
+	vramKul, vramTop                   float64 // MB
+	kisma                              uint64  // kısılma sebepleri (nvmlClocksThrottleReasons)
+	nesil, genislik, nesilMax, genMax  int     // PCIe
+	fan, saatMax, gucVarsayilan        float64 // fan %, okunamazsa -1
 }
 
-// Kısılma sebepleri (nvmlClocksThrottleReasons)
-const (
-	kisitGucSiniri = 0x04 // SW Power Cap
-	kisitDonanim   = 0x08 // HW Slowdown (güç freni / ısı)
-	kisitYaziIsi   = 0x20 // SW Thermal
-	kisitDonIsi    = 0x40 // HW Thermal
-	kisitGucFreni  = 0x80 // HW Power Brake
-)
-
 func gpuOku() gpuOlcum {
-	nv.Lock()
-	defer nv.Unlock()
 	g := gpuOlcum{fan: -1}
-	if !nvmlHazirla() {
+	nvOnce.Do(func() { nvmlHazirla() })
+	if !nv.hazir {
 		return g
 	}
 	var kul struct{ GPU, Bellek uint32 }
 	if r, _, _ := nv.dll.NewProc("nvmlDeviceGetUtilizationRates").Call(nv.cihaz, uintptr(unsafe.Pointer(&kul))); r != 0 {
 		return g // kart uykuda ya da okunamadı
 	}
-	g.var_, g.ad, g.kullanim = true, nv.ad, float64(kul.GPU)
+	g.var_, g.kullanim = true, float64(kul.GPU)
 	if v, ok := nvU32("nvmlDeviceGetFanSpeed"); ok {
 		g.fan = float64(v)
 	}
@@ -145,15 +135,16 @@ func gpuOku() gpuOlcum {
 	if v, ok := nvU32("nvmlDeviceGetEnforcedPowerLimit"); ok {
 		g.gucSinir = float64(v) / 1000
 	}
-	var mem struct{ Toplam, Bos, Kullanilan uint64 }
-	if r, _, _ := nv.dll.NewProc("nvmlDeviceGetMemoryInfo").Call(nv.cihaz, uintptr(unsafe.Pointer(&mem))); r == 0 {
-		g.vramKul, g.vramTop = float64(mem.Kullanilan)/(1<<20), float64(mem.Toplam)/(1<<20)
+	if p := nv.dll.NewProc("nvmlDeviceGetMemoryInfo"); p.Find() == nil {
+		var mem struct{ Toplam, Bos, Kullanilan uint64 }
+		if r, _, _ := p.Call(nv.cihaz, uintptr(unsafe.Pointer(&mem))); r == 0 {
+			g.vramKul, g.vramTop = float64(mem.Kullanilan>>20), float64(mem.Toplam>>20)
+		}
 	}
-	var kisit uint64
 	if p := nv.dll.NewProc("nvmlDeviceGetCurrentClocksThrottleReasons"); p.Find() == nil {
-		if r, _, _ := p.Call(nv.cihaz, uintptr(unsafe.Pointer(&kisit))); r == 0 {
-			g.isiFreni = kisit&(kisitYaziIsi|kisitDonIsi) != 0
-			g.gucFreni = kisit&(kisitGucFreni|kisitDonanim) != 0 && kisit&kisitDonIsi == 0
+		var k uint64
+		if r, _, _ := p.Call(nv.cihaz, uintptr(unsafe.Pointer(&k))); r == 0 {
+			g.kisma = k
 		}
 	}
 	if v, ok := nvU32("nvmlDeviceGetCurrPcieLinkGeneration"); ok {
@@ -173,9 +164,8 @@ func gpuOku() gpuOlcum {
 
 // Resizable BAR: işlemcinin ekran kartı belleğine eriştiği pencere (256 MB = kapalı). MB, okunamazsa 0.
 func nvBAR1() float64 {
-	nv.Lock()
-	defer nv.Unlock()
-	if !nvmlHazirla() {
+	nvOnce.Do(func() { nvmlHazirla() })
+	if !nv.hazir {
 		return 0
 	}
 	p := nv.dll.NewProc("nvmlDeviceGetBAR1MemoryInfo")
@@ -186,5 +176,5 @@ func nvBAR1() float64 {
 	if r, _, _ := p.Call(nv.cihaz, uintptr(unsafe.Pointer(&b))); r != 0 {
 		return 0
 	}
-	return float64(b.Toplam) / (1 << 20)
+	return float64(b.Toplam >> 20)
 }

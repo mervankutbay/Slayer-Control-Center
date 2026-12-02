@@ -15,60 +15,55 @@ import (
 
 type bilesen struct {
 	Ad       string `json:"ad"`
+	Parca    string `json:"parca"`
 	Puan     int    `json:"puan"`
-	Zayif    bool   `json:"zayif,omitempty"`
-	Parca    string `json:"parca,omitempty"`
-	Aciklama string `json:"aciklama,omitempty"`
+	Aciklama string `json:"aciklama"`
+	Zayif    bool   `json:"zayif"`
 }
 
 type yukseltme struct {
-	Baslik  string `json:"baslik"`
-	Neden   string `json:"neden"`
-	Kazanc  string `json:"kazanc"`
-	Etki    int    `json:"etki"`   // 0-100
-	EtkiAd  string `json:"etkiAd"` // Çok büyük, Büyük, Orta, Küçük
-	Maliyet string `json:"maliyet"`
+	Baslik  string  `json:"baslik"`
+	Neden   string  `json:"neden"`
+	Kazanc  string  `json:"kazanc"`
+	Etki    int     `json:"etki"`   // 0-100
+	EtkiAd  string  `json:"etkiAd"` // Çok büyük, Büyük, Orta, Küçük
+	Maliyet string  `json:"maliyet"`
+	fp      float64 // fiyat/performans: sıralama için
 }
 
 type sistemPuani struct {
 	Puan         int         `json:"puan"`
 	Ozet         string      `json:"ozet"`
-	Platform     string      `json:"platform,omitempty"`
+	Platform     string      `json:"platform"`
 	Bilesenler   []bilesen   `json:"bilesenler"`
 	Yukseltmeler []yukseltme `json:"yukseltmeler"`
 }
 
-// İşlemcinin platformu ve aynı anakarta takılabilecek en iyi oyun işlemcisi ("" = yok)
-func platformBul(cpu string) (string, string) {
+// Sınıfa göre parça puanları
+var (
+	cpuSinifPuani = map[int]int{1: 25, 2: 45, 3: 65, 4: 82, 5: 97}
+	gpuSinifPuani = map[int]int{1: 25, 2: 45, 3: 62, 4: 78, 5: 90, 6: 100}
+)
+
+// İşlemcinin platformu, aynı anakarta takılabilecek en iyi oyun işlemcisi ("" = yok) ve onun sınıfı; dizüstü mü
+func platformBul(cpu string) (string, string, int, bool) {
 	a := strings.ToUpper(cpu)
 	m := func(d string) bool { return regexp.MustCompile(d).MatchString(a) }
 	switch {
 	case m(`\d{4,5}(HX|HS|H|U|P)\b`) || m(`RYZEN.*\d{4}(HS|H|U)\b`) || m(`ULTRA [579] \d{3}(H|U|V)\b`):
-		return "Dizüstü", ""
+		return "Dizüstü", "", 0, true
 	case m(`RYZEN.*\b[79]\d{3}`):
-		if strings.Contains(a, "X3D") {
-			return "AMD AM5", ""
-		}
-		return "AMD AM5", "Ryzen 7 9800X3D (oyunlarda en hızlısı) ya da daha uygun Ryzen 7 7800X3D"
+		return "AMD AM5", "Ryzen 7 9800X3D (oyunlarda en hızlısı) ya da daha uygun Ryzen 7 7800X3D", 5, false
 	case m(`RYZEN.*\b[1-5]\d{3}`):
-		if strings.Contains(a, "X3D") {
-			return "AMD AM4", ""
-		}
-		return "AMD AM4", "Ryzen 7 5700X3D / 5800X3D (BIOS güncellemesiyle aynı anakarta takılır)"
+		return "AMD AM4", "Ryzen 7 5700X3D / 5800X3D (BIOS güncellemesiyle aynı anakarta takılır)", 4, false
 	case m(`I[3579]-1[234]\d{3}`):
-		if m(`I[79]-14\d{3}`) {
-			return "Intel LGA1700", ""
-		}
-		return "Intel LGA1700", "Core i5-14600K / i7-14700K (önce 0x12B mikrokodlu BIOS şart)"
+		return "Intel LGA1700", "Core i5-14600K / i7-14700K (önce 0x12B mikrokodlu BIOS şart)", 4, false
 	case m(`ULTRA [579] 2\d{2}`):
-		if m(`ULTRA [79] 2\d{2}`) {
-			return "Intel LGA1851", ""
-		}
-		return "Intel LGA1851", "Core Ultra 7 265K"
+		return "Intel LGA1851", "Core Ultra 7 265K", 4, false
 	case m(`I[3579]-1[01]\d{3}`) || m(`I[3579]-[89]\d{3}`):
-		return "Intel LGA1200/1151 (eski)", ""
+		return "Intel LGA1200/1151 (eski)", "", 0, false
 	}
-	return "Eski platform", ""
+	return "Eski platform", "", 0, false
 }
 
 func etkiAdi(e int) string {
@@ -83,86 +78,93 @@ func etkiAdi(e int) string {
 	return "Küçük"
 }
 
-var gpuOnerileri = []string{"RTX 5060 / RX 9060 XT", "RTX 5060 Ti 16 GB / RTX 5070 / RX 9070", "RTX 5070 Ti / RX 9070 XT", "RTX 5080", "RTX 5090"}
-
-func sistemPuanla(r *rapor, s map[string]any) *sistemPuani {
-	gpuAd := dizi(s["gpu"])
-	if gpuAd == "" {
-		for _, g := range liste(s["ekranKartlari"]) {
-			a := strings.ToUpper(dizi(g["ad"]))
-			if strings.Contains(a, "MICROSOFT") || strings.Contains(a, "UHD") || strings.Contains(a, "IRIS") || strings.Contains(a, "RADEON(TM) GRAPHICS") {
-				continue // tümleşik grafik
-			}
-			gpuAd = dizi(g["ad"])
-		}
-	}
+// darbogaz: bu oyunda ölçülen darboğaz ("işlemci", "ekran kartı" ya da ""); tekKanal: RAM tek kanalda
+func sistemPuanla(r *rapor, s map[string]any, darbogaz string, tekKanal bool) {
+	sp := &sistemPuani{}
+	r.Sistem2 = sp
+	gpuAd, _ := s["gpu"].(string)
 	cpuAd := ""
 	if c, ok := s["cpu"].(map[string]any); ok {
-		cpuAd = dizi(c["ad"])
+		cpuAd, _ = c["ad"].(string)
 	}
-	if cpuAd == "" && gpuAd == "" {
-		return &sistemPuani{Ozet: "Parçalar okunamadığı için sistem puanı çıkarılamadı."}
-	}
-	sp := &sistemPuani{}
-	platform, cpuOneri := platformBul(cpuAd)
-	sp.Platform = platform
-	sinifPuan := []int{30, 45, 60, 75, 88, 100}
-	cs, gs := cpuSinifi(cpuAd), gpuSinifi(gpuAd)
-	laptop := strings.Contains(strings.ToUpper(gpuAd), "LAPTOP")
-	cpuP, gpuP := sinifPuan[cs], sinifPuan[gs]
-	sp.Bilesenler = append(sp.Bilesenler, bilesen{Ad: "İşlemci", Puan: cpuP, Parca: kisalt(cpuAd), Aciklama: platform})
-	sp.Bilesenler = append(sp.Bilesenler, bilesen{Ad: "Ekran kartı", Puan: gpuP, Parca: kisalt(gpuAd)})
-
-	// RAM
-	ram := liste(s["ram"])
-	topGB, hiz := 0.0, 0.0
-	for _, m := range ram {
-		topGB += sayi(m["gb"])
-		if a := sayi(m["ayarli"]); a > 0 && (hiz == 0 || a < hiz) {
-			hiz = a
+	if gpuAd == "" {
+		if l, ok := s["ekranKartlari"].([]any); ok {
+			for _, x := range l {
+				g := x.(map[string]any)
+				ad, _ := g["ad"].(string)
+				if strings.Contains(strings.ToUpper(ad), "UHD") || strings.Contains(strings.ToUpper(ad), "IRIS") ||
+					strings.Contains(strings.ToUpper(ad), "RADEON(TM) GRAPHICS") || strings.Contains(ad, "Microsoft") {
+					continue // tümleşik grafik
+				}
+				gpuAd = ad
+			}
 		}
 	}
-	tekKanal := len(ram) == 1 || bulguVar(r, "ram_ayni_kanal")
-	ramP := 100
-	ramParca := fmt.Sprintf("%.0f GB, %d modül, %.0f MT/s", topGB, len(ram), hiz)
-	if tekKanal {
-		ramP -= 40
-		ramParca += ", tek kanal"
+	if cpuAd == "" || gpuAd == "" {
+		sp.Ozet = "Parçalar okunamadığı için sistem puanı çıkarılamadı."
+		return
 	}
+	cs, gs := cpuSinifi(cpuAd), gpuSinifi(gpuAd)
+	anakart, _ := s["anakart"].(string)
+	_ = anakart
+	platform, enIyi, enIyiSinif, dizustu := platformBul(cpuAd)
+	sp.Platform = platform
+	laptopGPU := strings.Contains(strings.ToUpper(gpuAd), "LAPTOP")
+
+	// RAM
+	gb, hiz, ramAd := 0.0, 0.0, ""
+	modul := 0
+	if l, ok := s["ram"].([]any); ok {
+		modul = len(l)
+		for _, x := range l {
+			m, _ := x.(map[string]any)
+			gb += sayi(m["gb"])
+			hiz = sayi(m["ayarli"])
+			u, _ := m["uretici"].(string)
+			md, _ := m["model"].(string)
+			ramAd = strings.TrimSpace(u + " " + md)
+		}
+	}
+	ramPuan := 35
 	switch {
-	case topGB > 0 && topGB < 15:
-		ramP -= 30
-	case topGB > 0 && topGB < 31:
-		ramP -= 5
+	case gb >= 60:
+		ramPuan = 100
+	case gb >= 30:
+		ramPuan = 92
+	case gb >= 15:
+		ramPuan = 75
 	}
-	ddr5 := hiz >= 4000
-	if (ddr5 && hiz < 5200) || (!ddr5 && hiz > 0 && hiz < 3000) {
-		ramP -= 10
-		ramParca += ", yavaş"
+	ramAciklama := fmt.Sprintf("%.0f GB, %d modül, %.0f MT/s", gb, modul, hiz)
+	if tekKanal {
+		ramAciklama += ", tek kanal"
+		ramPuan -= 30
 	}
-	if len(ram) > 0 {
-		sp.Bilesenler = append(sp.Bilesenler, bilesen{Ad: "RAM", Puan: max(10, ramP), Parca: ramParca})
+	if hiz > 0 && (hiz < 3000 || (hiz >= 4000 && hiz < 5200)) {
+		ramAciklama += ", yavaş"
+		ramPuan -= 10
 	}
 
 	// Depolama (oyunun diski)
-	depP, depParca := 70, "bilinmiyor"
+	diskAd, diskPuan := "bilinmiyor", 80
 	if d, ok := s["oyunDiski"].(map[string]any); ok {
-		tur, bag := strings.ToUpper(dizi(d["tur"])), strings.ToUpper(dizi(d["baglanti"]))
-		depParca = strings.Join([]string{dizi(d["ad"]), dizi(d["tur"]), dizi(d["baglanti"])}, " · ")
+		t, _ := d["tur"].(string)
+		bg, _ := d["baglanti"].(string)
+		tur, bag := strings.ToUpper(t), strings.ToUpper(bg)
+		ad, _ := d["ad"].(string)
+		diskAd = ad + " · " + t + " · " + bg
 		switch {
-		case tur == "HDD" || tur == "3":
-			depP = 35
-		case bag == "USB" || bag == "7":
-			depP = 50
-		case bag == "NVME" || bag == "17":
-			depP = 100
+		case tur == "HDD":
+			diskPuan = 20
+		case bag == "NVME":
+			diskPuan = 95
+		case bag == "USB":
+			diskPuan = 45
 		default:
-			depP = 85
+			diskPuan = 75
 		}
 	}
-	sp.Bilesenler = append(sp.Bilesenler, bilesen{Ad: "Depolama", Puan: depP, Parca: depParca})
 
-	// Çözünürlük uyumu: ekran kartı bu çözünürlüğü taşıyor mu
+	// Çözünürlük uyumu: çözünürlüğün istediği ekran kartı sınıfı
 	gen, yuk := sayi(s["ekranGen"]), sayi(s["ekranYuk"])
 	if a, ok := s["oyunAyar"].(map[string]any); ok && sayi(a["gen"]) > 0 {
 		gen, yuk = sayi(a["gen"]), sayi(a["yuk"])
@@ -170,124 +172,163 @@ func sistemPuanla(r *rapor, s map[string]any) *sistemPuani {
 	if gen <= 0 {
 		gen, yuk = 1920, 1080
 	}
-	piksel := gen * yuk / 2073600 // 1080p'nin katı
-	gerek := 1.0                  // bu çözünürlük için rahat sınıf
+	pikselOran := gen * yuk / 2073600
+	taban := 1
 	switch {
-	case piksel > 3:
-		gerek = 4
-	case piksel > 1.5:
-		gerek = 3
-	case piksel > 1.1:
-		gerek = 2
+	case pikselOran > 3:
+		taban = 5
+	case pikselOran > 1.5:
+		taban = 3
 	}
-	cozP, cozAc := 100, "ekran kartı bu çözünürlüğü rahat taşır"
-	switch fark := float64(gs) - gerek; {
-	case fark < -1:
-		cozP, cozAc = 45, "bu çözünürlük bu ekran kartına çok ağır"
-	case fark < 0:
-		cozP, cozAc = 65, "bu çözünürlük bu ekran kartına ağır"
-	case fark < 1:
-		cozP, cozAc = 80, "sınırda, ağır oyunlarda DLSS/FSR gerekir"
-	}
-	cozParca := fmt.Sprintf("%.0f×%.0f", gen, yuk)
-	if hz := sayi(s["monitorHz"]); hz > 0 {
-		cozParca += fmt.Sprintf(" · %.0f Hz", hz)
-	}
-	sp.Bilesenler = append(sp.Bilesenler, bilesen{Ad: "Çözünürlük uyumu", Puan: cozP, Parca: cozParca, Aciklama: cozAc})
-
-	// Genel puan ve en zayıf parça
-	en := 0
-	t := 0
-	for i, b := range sp.Bilesenler {
-		t += b.Puan
-		if b.Puan < sp.Bilesenler[en].Puan {
-			en = i
+	istenen := taban + 1
+	cozPuan := map[bool]int{true: 100, false: 0}[gs >= istenen]
+	if gs < istenen {
+		switch gs {
+		case taban:
+			cozPuan = 75
+		case taban - 1:
+			cozPuan = 45
+		default:
+			cozPuan = 25
 		}
 	}
-	sp.Bilesenler[en].Zayif = true
-	sp.Puan = int(math.Round(0.7*float64(t)/float64(len(sp.Bilesenler)) + 0.3*float64(sp.Bilesenler[en].Puan)))
+	monHz := sayi(s["monitorHz"])
+	cozAd := fmt.Sprintf("%.0f×%.0f", gen, yuk)
+	if monHz > 0 {
+		cozAd += fmt.Sprintf(" · %.0f Hz", monHz)
+	}
+
+	b := []bilesen{
+		{Ad: "İşlemci", Parca: kisalt(cpuAd), Puan: cpuSinifPuani[cs], Aciklama: platform},
+		{Ad: "Ekran kartı", Parca: kisalt(gpuAd), Puan: gpuSinifPuani[gs]},
+		{Ad: "RAM", Parca: ramAd, Puan: max(ramPuan, 10), Aciklama: ramAciklama},
+		{Ad: "Depolama", Puan: diskPuan, Aciklama: diskAd},
+		{Ad: "Çözünürlük uyumu", Parca: cozAd, Puan: cozPuan},
+	}
+	sp.Bilesenler = b
+	switch cozPuan {
+	case 25:
+		b[4].Aciklama = "bu çözünürlük bu ekran kartına çok ağır"
+	case 45:
+		b[4].Aciklama = "bu çözünürlük bu ekran kartına ağır"
+	case 75:
+		b[4].Aciklama = "sınırda, ağır oyunlarda DLSS/FSR gerekir"
+	default:
+		b[4].Aciklama = "ekran kartı bu çözünürlüğü rahat taşır"
+	}
+	zayif := 0
+	for i, x := range b {
+		if b[zayif].Puan > x.Puan {
+			zayif = i
+		}
+	}
+	b[zayif].Zayif = true
+	agirlik := [5]float64{0.3, 0.3, 0.2, 0.1, 0.1}
+	top := 0.0
+	for i, x := range b {
+		top += float64(x.Puan) * agirlik[i]
+	}
+	sp.Puan = int(math.Round(top))
+
+	fark := gs - cs
 	denge := "İşlemci ve ekran kartı birbirine uygun."
 	switch {
-	case gpuP-cpuP >= 25:
+	case fark >= 2:
 		denge = "Ekran kartı işlemciden belirgin güçlü: işlemci ekran kartını tam besleyemez, özellikle yüksek FPS'li oyunlarda."
-	case cpuP-gpuP >= 25:
+	case fark <= -2:
 		denge = "İşlemci ekran kartından belirgin güçlü: ekran kartı zayıf kalmış."
 	}
-	z := sp.Bilesenler[en]
-	switch {
-	case bulguVar(r, "cpu_darbogaz"):
-		sp.Ozet = fmt.Sprintf("Bu oyunda sınırlayan işlemci: ekran kartı ortalama %%%.0f yükte bekliyor. (Donanım sıralamasında en düşük puanlı parça: %s, %d/100.)", r.GPUOrt, z.Ad, z.Puan)
-	case bulguVar(r, "gpu_dolu"):
-		sp.Ozet = fmt.Sprintf("Bu oyunda sınırlayan ekran kartı (%%92+ yükte). (Donanım sıralamasında en düşük puanlı parça: %s, %d/100.)", z.Ad, z.Puan)
-	default:
-		sp.Ozet = fmt.Sprintf("Donanım sıralamasında en düşük puanlı parça: %s (%d/100). %s", z.Ad, z.Puan, denge)
+	sp.Ozet = fmt.Sprintf("Donanım sıralamasında en düşük puanlı parça: %s (%d/100). %s", b[zayif].Ad, b[zayif].Puan, denge)
+	if darbogaz == "işlemci" && fark <= 1 {
+		sp.Ozet = fmt.Sprintf("Bu oyunda sınırlayan işlemci: ekran kartı ortalama %%%.0f yükte bekliyor. (Donanım sıralamasında en düşük puanlı parça: %s, %d/100.)", r.GPUOrt, b[zayif].Ad, b[zayif].Puan)
+	} else if darbogaz == "ekran kartı" && fark >= -1 {
+		sp.Ozet = fmt.Sprintf("Bu oyunda sınırlayan ekran kartı (%%92+ yükte). (Donanım sıralamasında en düşük puanlı parça: %s, %d/100.)", b[zayif].Ad, b[zayif].Puan)
 	}
 
-	// ---- Yükseltmeler ----
-	ov, oyunVar := oyunlar[strings.ToLower(r.Oyun)]
-	oyunAdi := r.Oyun
-	if oyunVar {
-		oyunAdi = ov.Ad
+	// Yükseltmeler: bu oyunun tablosundan kaba FPS kazancı
+	v, ok := oyunlar[strings.ToLower(r.Oyun)]
+	pk := 1 / math.Pow(pikselOran, 0.8)
+	ramCarpan := 1.0
+	if tekKanal {
+		ramCarpan = 0.85
 	}
-	kazanc := func(oran float64) string {
-		if r.FPSOrt <= 0 || oran <= 1 {
-			return ""
+	fps := func(c, g int, ram float64) float64 {
+		if !ok {
+			return 0
 		}
-		return fmt.Sprintf("%s'de tahmini ortalama FPS ~%.0f → ~%.0f (+%%%.0f)", oyunAdi, r.FPSOrt, r.FPSOrt*oran, (oran-1)*100)
+		return min(v.cpu[c-1]*ram, v.gpu[g-1]*pk)
 	}
-	maliyetAgirlik := map[string]float64{"Ücretsiz": 0.5, "Düşük": 1, "Orta": 2, "Yüksek": 3}
+	mevcut := fps(cs, gs, ramCarpan)
+	cpuSinirli := darbogaz == "işlemci" || (darbogaz == "" && ok && v.cpu[cs-1]*ramCarpan < v.gpu[gs-1]*pk)
+	gpuSinirli := darbogaz == "ekran kartı" || (darbogaz == "" && ok && v.cpu[cs-1]*ramCarpan > v.gpu[gs-1]*pk)
+	kazanc := func(yeni float64, yedek string) (int, string) {
+		if !ok || mevcut <= 0 {
+			return -1, yedek
+		}
+		o := yeni/mevcut - 1
+		return int(math.Round(o * 100)), fmt.Sprintf("%s'de tahmini ortalama FPS ~%.0f → ~%.0f (+%%%.0f)", v.ad, mevcut, yeni, o*100)
+	}
+	maliyetKatsayi := map[string]float64{"Ücretsiz": 0.5, "Düşük": 1, "Orta": 2, "Yüksek": 3.2}
 	ekle := func(baslik, neden, kaz string, etki int, maliyet string) {
-		sp.Yukseltmeler = append(sp.Yukseltmeler, yukseltme{baslik, neden, kaz, etki, etkiAdi(etki), maliyet})
+		etki = max(0, min(100, etki))
+		sp.Yukseltmeler = append(sp.Yukseltmeler, yukseltme{baslik, neden, kaz, etki, etkiAdi(etki), maliyet, float64(etki) / maliyetKatsayi[maliyet]})
 	}
-	cpuSinirli := bulguVar(r, "cpu_darbogaz") || (!bulguVar(r, "gpu_dolu") && cs < gs && oyunVar && ov.CPU[cs] < gpuFPS(ov, gs))
-	gpuSinirli := bulguVar(r, "gpu_dolu")
-	if tekKanal && len(ram) > 0 {
-		k := kazanc(1.15)
-		if k == "" {
-			k = "işlemcinin sınırladığı oyunlarda genelde +%10-25 FPS"
+
+	if tekKanal && modul == 1 {
+		k, metin := kazanc(fps(cs, gs, 1), "işlemcinin sınırladığı oyunlarda genelde +%10-25 FPS")
+		etki := 40
+		if cpuSinirli {
+			etki = max(k, 0)*2 + 55
 		}
-		ekle(fmt.Sprintf("Aynı modelden 1× %.0f GB RAM ekle (çift kanal)", sayi(ram[0]["gb"])), "RAM tek kanal çalışıyor: işlemciye giden veri yolu yarı kapasitede ("+ramParca+").", k+"; %1 düşük ve takılmalarda daha da büyük iyileşme", 80, "Düşük")
+		ekle(fmt.Sprintf("Aynı modelden 1× %.0f GB RAM ekle (çift kanal)", gb),
+			"RAM tek kanal çalışıyor: işlemciye giden veri yolu yarı kapasitede ("+ramAd+").",
+			metin+"; %1 düşük ve takılmalarda daha da büyük iyileşme", etki, "Düşük")
 	}
-	if topGB > 0 && topGB < 15 {
-		ekle("RAM'i 2× 16 GB (32 GB) yap", fmt.Sprintf("%.0f GB günümüz oyunları için az.", topGB), "takılmalar ve yükleme gecikmeleri belirgin azalır", 55, "Düşük")
+	if gb > 0 && gb < 15 {
+		ekle("RAM'i 2× 16 GB (32 GB) yap", fmt.Sprintf("%.0f GB günümüz oyunları için az.", gb), "takılmalar ve yükleme gecikmeleri belirgin azalır", 70, "Düşük")
 	}
-	if depP <= 50 {
-		ekle("Oyunu 1 TB NVMe SSD'ye taşı", "Oyun "+depParca+" üzerinde.", "yükleme süreleri birkaç kat kısalır, harita/doku yükleme takılmaları gider", 55, "Düşük")
+	if diskPuan <= 45 {
+		ekle("Oyunu 1 TB NVMe SSD'ye taşı", "Oyun "+diskAd+" üzerinde.", "yükleme süreleri birkaç kat kısalır, harita/doku yükleme takılmaları gider", 60, "Düşük")
 	}
-	if cpuSinirli && !laptop {
-		if cpuOneri != "" {
-			k := kazanc(1.25)
-			if k == "" {
-				k = "işlemcinin sınırladığı oyunlarda genelde +%20-40 FPS"
+	if cpuSinirli && !dizustu {
+		if enIyiSinif > cs {
+			k, metin := kazanc(fps(enIyiSinif, gs, 1), "işlemcinin sınırladığı oyunlarda genelde +%20-40 FPS")
+			etki := 60
+			if k >= 0 {
+				etki = k * 2
 			}
-			ekle("İşlemciyi yükselt: "+cpuOneri, fmt.Sprintf("Bu oyunda FPS'i işlemci sınırlıyor; %s platformunda aynı anakarta takılabilecek daha hızlı işlemci var.", platform), k, 60, "Orta")
-		} else if cs < 5 {
-			k := kazanc(1.4)
-			if k == "" {
-				k = "işlemcinin sınırladığı oyunlarda büyük kazanç"
+			ekle("İşlemciyi yükselt: "+enIyi, fmt.Sprintf("Bu oyunda FPS'i işlemci sınırlıyor; %s platformunda aynı anakarta takılabilecek daha hızlı işlemci var.", platform), metin, etki, "Orta")
+		} else if enIyi == "" && cs <= 3 {
+			k, metin := kazanc(fps(5, gs, 1), "işlemcinin sınırladığı oyunlarda büyük kazanç")
+			etki := 70
+			if k >= 0 {
+				etki = k * 2
 			}
-			ekle("Platform yükselt: Ryzen 7 7800X3D/9800X3D + B650 anakart + 2×16 GB DDR5", "Mevcut platformda daha hızlı işlemci seçeneği yok; işlemci bu oyunda FPS'i sınırlıyor.", k, 70, "Yüksek")
+			ekle("Platform yükselt: Ryzen 7 7800X3D/9800X3D + B650 anakart + 2×16 GB DDR5", "Mevcut platformda daha hızlı işlemci seçeneği yok; işlemci bu oyunda FPS'i sınırlıyor.", metin, etki, "Yüksek")
 		}
 	}
-	if gpuSinirli && !laptop && gs < 5 {
-		k := kazanc(1.35)
-		if k == "" {
-			k = "ekran kartının sınırladığı oyunlarda genelde +%30-60 FPS"
+	if gpuSinirli && !laptopGPU && gs < 6 {
+		hedef := gs + 1
+		if cs-gs >= 2 {
+			hedef = gs + 2
 		}
-		ekle("Ekran kartını yükselt: "+gpuOnerileri[min(gs, 4)], "Bu oyunda / çözünürlükte FPS'i ekran kartı sınırlıyor.", k+". Güç kaynağının yeni karta yettiğini kontrol et.", 65, "Yüksek")
+		hedef = min(hedef, 6)
+		k, metin := kazanc(fps(cs, hedef, ramCarpan), "ekran kartının sınırladığı oyunlarda genelde +%30-60 FPS")
+		oneriler := map[int]string{2: "RTX 5060 / RX 9060 XT", 3: "RTX 5060 Ti 16 GB / RTX 5070 / RX 9070", 4: "RTX 5070 Ti / RX 9070 XT", 5: "RTX 5080", 6: "RTX 5090"}
+		etki := 60
+		if k >= 0 {
+			etki = k * 2
+		}
+		ekle("Ekran kartını yükselt: "+oneriler[hedef], "Bu oyunda / çözünürlükte FPS'i ekran kartı sınırlıyor.", metin+". Güç kaynağının yeni karta yettiğini kontrol et.", etki, "Yüksek")
 	}
-	if gpuSinirli && cozP <= 80 {
-		ekle("Oyunlarda DLSS / FSR 'Kalite' modunu aç", "Bu çözünürlük bu ekran kartına ağır.", "görüntü kalitesinden çok az kaybederek genelde +%30-50 FPS", 55, "Ücretsiz")
+	if cozPuan <= 45 {
+		ekle("Oyunlarda DLSS / FSR 'Kalite' modunu aç", "Bu çözünürlük bu ekran kartına ağır.", "görüntü kalitesinden çok az kaybederek genelde +%30-50 FPS", 70, "Ücretsiz")
 	}
-	if hz := sayi(s["monitorHz"]); hz > 0 && hz < 120 && r.FPSOrt > 130 {
-		ekle("144-180 Hz monitöre geç", fmt.Sprintf("Sistem %.0f FPS üretiyor ama monitör %.0f Hz: ekranda görünmüyor.", r.FPSOrt, hz), "görünen akıcılık 2-3 kat artar (FPS değişmez, görüntü değişir)", 55, "Orta")
+	if monHz > 0 && monHz < 120 && r.FPSOrt > 130 {
+		ekle("144-180 Hz monitöre geç", fmt.Sprintf("Sistem %.0f FPS üretiyor ama monitör %.0f Hz: ekranda görünmüyor.", r.FPSOrt, monHz), "görünen akıcılık 2-3 kat artar (FPS değişmez, görüntü değişir)", 65, "Orta")
 	}
-	sort.SliceStable(sp.Yukseltmeler, func(i, j int) bool {
-		a, b := sp.Yukseltmeler[i], sp.Yukseltmeler[j]
-		return float64(a.Etki)/maliyetAgirlik[a.Maliyet] > float64(b.Etki)/maliyetAgirlik[b.Maliyet]
-	})
+	sort.SliceStable(sp.Yukseltmeler, func(i, j int) bool { return sp.Yukseltmeler[i].fp > sp.Yukseltmeler[j].fp })
 	if len(sp.Yukseltmeler) == 0 {
 		sp.Ozet += " Bu oyun için şu an anlamlı bir yükseltme gerekmiyor."
 	}
-	return sp
 }

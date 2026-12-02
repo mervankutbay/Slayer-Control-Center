@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"math"
 	"runtime"
+	"sync/atomic"
 	"syscall"
 	"time"
 	"unsafe"
@@ -27,18 +28,9 @@ var (
 	dpi     uintptr = 96
 	font    [2]uintptr
 
-	canli struct { // ekranda gösterilen son ölçüm
-		fps      fpsSonuc
-		fpsVar   bool
-		cpu      float64
-		cekirdek float64
-		thread   float64
-		gpu      gpuOlcum
-		gpuYuk   float64 // NVIDIA yoksa Windows sayacı
-		vram     [2]float64
-		ram      [2]float64
-	}
-	canliMu = make(chan struct{}, 1)
+	canli    ornek // ekranda gösterilen son ölçüm
+	canliFPS bool
+	canliMu  = make(chan struct{}, 1)
 )
 
 func kilit()                  { canliMu <- struct{}{} }
@@ -99,14 +91,15 @@ func ciz(hwnd uintptr) {
 	soluk, beyaz, mavi, yesil, kirmizi, sari := rgb(141, 143, 153), rgb(236, 236, 240), rgb(90, 169, 255), rgb(74, 222, 128), rgb(255, 93, 93), rgb(255, 176, 112)
 	sat := func(i int) int { return pUst + i*pSatir }
 	kilit()
-	c := canli
+	c, fv := canli, canliFPS
 	birak()
-	durum, kalan := kayitHazirlaniyor()
+	hazirlik := kayitHazirlaniyor()
+	aktif, sure := kayitAktif()
 
 	yaz(mdc, 16, sat(0), "Performans Testi", mavi, true)
 	{ // ⏺ düğmesi
 		renk := rgb(200, 60, 60)
-		if durum != kBos {
+		if aktif {
 			renk = kirmizi
 		}
 		f, _, _ := pCreateSolidBrush.Call(renk)
@@ -120,49 +113,48 @@ func ciz(hwnd uintptr) {
 	}
 	// FPS
 	yaz(mdc, 16, sat(1), "FPS", soluk, false)
-	if c.fpsVar {
-		yaz(mdc, 70, sat(1), fmt.Sprintf("%d", int(math.Round(c.fps.fps))), yesil, true)
-		yaz(mdc, 118, sat(1), fmt.Sprintf("%.1f ms · %%1 düşük %d", c.fps.ms, int(math.Round(c.fps.dusuk))), beyaz, false)
+	if fv {
+		yaz(mdc, 70, sat(1), fmt.Sprintf("%d", int(math.Round(c.FPS))), yesil, true)
+		yaz(mdc, 118, sat(1), fmt.Sprintf("%.1f ms · %%1 düşük %d", c.MS, int(math.Round(c.Dusuk))), beyaz, false)
 	} else {
 		yaz(mdc, 70, sat(1), "–", soluk, true)
 		yaz(mdc, 118, sat(1), "oyun bekleniyor", soluk, false)
 	}
 	// İşlemci
 	yaz(mdc, 16, sat(2), "CPU", soluk, false)
-	yaz(mdc, 70, sat(2), fmt.Sprintf("%%%d", int(math.Round(c.cpu))), beyaz, true)
-	if c.thread >= 0 && c.fpsVar {
-		yaz(mdc, 118, sat(2), fmt.Sprintf("oyun iş parçacığı %%%d", int(math.Round(c.thread))), beyaz, false)
-	} else if c.cekirdek >= 0 {
-		yaz(mdc, 118, sat(2), fmt.Sprintf("en yoğun çekirdek %%%d", int(math.Round(c.cekirdek))), beyaz, false)
+	yaz(mdc, 70, sat(2), fmt.Sprintf("%%%d", int(math.Round(c.CPU))), beyaz, true)
+	if c.Thread >= 0 && fv {
+		yaz(mdc, 118, sat(2), fmt.Sprintf("oyun iş parçacığı %%%d", int(math.Round(c.Thread))), beyaz, false)
+	} else {
+		yaz(mdc, 118, sat(2), fmt.Sprintf("en yoğun çekirdek %%%d", int(math.Round(c.Cekirdek))), beyaz, false)
 	}
 	// Ekran kartı
 	yaz(mdc, 16, sat(3), "GPU", soluk, false)
 	switch {
-	case c.gpu.var_:
-		yaz(mdc, 70, sat(3), fmt.Sprintf("%%%d", int(math.Round(c.gpu.kullanim))), beyaz, true)
-		yaz(mdc, 118, sat(3), fmt.Sprintf("%d °C · %d W", int(c.gpu.isi), int(math.Round(c.gpu.guc))), beyaz, false)
-	case c.gpuYuk >= 0:
-		yaz(mdc, 70, sat(3), fmt.Sprintf("%%%d", int(math.Round(c.gpuYuk))), beyaz, true)
+	case c.GPU >= 0 && c.GPUC > 0:
+		yaz(mdc, 70, sat(3), fmt.Sprintf("%%%d", int(math.Round(c.GPU))), beyaz, true)
+		yaz(mdc, 118, sat(3), fmt.Sprintf("%d °C · %d W", int(c.GPUC), int(math.Round(c.GPUW))), beyaz, false)
+	case c.GPU >= 0:
+		yaz(mdc, 70, sat(3), fmt.Sprintf("%%%d", int(math.Round(c.GPU))), beyaz, true)
 		yaz(mdc, 118, sat(3), "sıcaklık okunamıyor", soluk, false)
 	default:
 		yaz(mdc, 70, sat(3), "–", soluk, true)
 		yaz(mdc, 118, sat(3), "ekran kartı okunamadı", soluk, false)
 	}
 	yaz(mdc, 16, sat(4), "VRAM", soluk, false)
-	if c.vram[1] > 0 {
-		yaz(mdc, 70, sat(4), fmt.Sprintf("%.1f / %.0f GB", c.vram[0]/1024, c.vram[1]/1024), beyaz, false)
+	if c.VRAMTop > 0 {
+		yaz(mdc, 70, sat(4), fmt.Sprintf("%.1f / %.0f GB", c.VRAM/1024, c.VRAMTop/1024), beyaz, false)
 	}
 	yaz(mdc, 16, sat(5), "RAM", soluk, false)
-	yaz(mdc, 70, sat(5), fmt.Sprintf("%.1f / %.0f GB", c.ram[0], c.ram[1]), beyaz, false)
+	yaz(mdc, 70, sat(5), fmt.Sprintf("%.1f / %.0f GB", c.RAM, c.RAMTop), beyaz, false)
 	// Durum satırı
-	aktif, sure := kayitAktif()
 	switch {
 	case bildirimAl() != "":
 		yaz(mdc, 16, sat(6), bildirimAl(), sari, false)
-	case durum == kHazirlaniyor:
+	case hazirlik:
 		yaz(mdc, 16, sat(6), "Hazırlanıyor (sistem bilgisi okunuyor)…", sari, false)
-	case durum == kGeriSayim:
-		yaz(mdc, 16, sat(6), fmt.Sprintf("Kayıt %d sn sonra başlıyor…", max(1, kalan)), sari, true)
+	case aktif && sure < 0:
+		yaz(mdc, 16, sat(6), fmt.Sprintf("Kayıt %d sn sonra başlıyor…", max(1, int(math.Ceil(-sure.Seconds())))), sari, true)
 	case aktif:
 		s := int(sure.Seconds())
 		yaz(mdc, 16, sat(6), fmt.Sprintf("KAYIT %d:%02d  ·  durdur: Ctrl+Shift+R", s/60, s%60), kirmizi, true)
@@ -178,22 +170,24 @@ func ciz(hwnd uintptr) {
 
 // ⏺ / Ctrl+Shift+R: boşta başlat, hazırlıkta iptal et, kayıttayken bitir
 func kayitDegistir() {
-	durum, _ := kayitHazirlaniyor()
-	switch durum {
-	case kHazirlaniyor, kGeriSayim:
+	if kayitHazirlaniyor() {
 		kyt.Lock()
-		kyt.durum, kyt.nesil = kBos, kyt.nesil+1
+		kyt.aktif, kyt.basladi = false, false
 		kyt.Unlock()
-		pBeep.Call(440, 150)
+		go pBeep.Call(440, 150)
 		bildir("Kayıt iptal edildi")
-	case kKayit:
+		pencereYenile()
+		return
+	}
+	if aktif, _ := kayitAktif(); aktif {
 		go func() {
 			if yol := kayitBitir(); yol != "" {
 				ac(yol)
 			}
+			pencereYenile()
 		}()
-	default:
-		go kayitBaslat()
+	} else {
+		kayitBaslat()
 	}
 	pencereYenile()
 }
@@ -223,61 +217,52 @@ func menu(hwnd uintptr) {
 }
 
 // Saniyelik ölçüm döngüsü
+var oyunPid atomic.Uint32 // FPS'i ölçülen oyunun süreci (kayıt başlarken oyunun diski için)
+
 func veriDongusu() {
 	if err := fpsBaslat(); err != nil {
-		go mesaj("FPS ölçümü başlatılamadı (" + err.Error() + "). Diğer değerler yine de kaydedilir.")
+		mesaj("FPS ölçümü başlatılamadı (" + err.Error() + "). Diğer değerler yine de kaydedilir.")
 	}
 	cpuToplam()
-	pdhOku()
-	gpuYukuWindows()
-	surecTara(0)
-	sayac := 0
-	for {
+	surecTara()
+	var sonPid uint32
+	for i := 1; ; i++ {
 		time.Sleep(time.Second)
-		sayac++
+		o := ornek{Thread: -1, CPUW: -1, GPU: -1, GPUFan: -1, Sayfa: -1}
+		o.CPU = cpuToplam()
+		o.Cekirdek, o.Perf, o.DPC, o.Kesme, o.Disk, o.DiskMS, o.MHz, o.CPUW, o.Sayfa = pdhOku()
+		o.Pilde = !prizde()
+		if i%5 == 0 { // arka plan programları: 5 sn'de bir
+			kayitSurecEkle(surecTara())
+		}
+		o.RAM, o.RAMTop, o.Commit, o.CommitTop = ramOku()
+		g := gpuOku()
+		if !g.var_ {
+			o.GPU = gpuYukuWindows()
+		}
+		if g.var_ {
+			o.GPU, o.GPUC, o.GPUW, o.GPUMHz = g.kullanim, g.isi, g.guc, g.saat
+			o.VRAM, o.VRAMTop, o.Kisma, o.PCIeNesil, o.PCIeGen = g.vramKul, g.vramTop, g.kisma, g.nesil, g.genislik
+			o.GPUFan = g.fan
+		}
 		fpsBaslat() // oturum kopmuşsa yeniden aç (açıksa hiçbir şey yapmaz)
 		f, fv := fpsOlc()
-		var pid uint32
-		if fv {
-			pid = f.pid
-		}
-		o := ornek{FPS: -0, Thread: -1, GPU: -1, GPUFan: -1, Prizde: prizde()}
-		o.CPU = cpuToplam()
-		p := pdhOku()
-		o.Cekirdek, o.GHz, o.EnHizliGHz, o.Perf, o.EnHizliPerf, o.CPUW = p.enYogunCekirdek, p.ghz, p.enHizliGHz, p.perf, p.enHizliPerf, p.cpuW
-		o.SayfaGiris, o.DiskMesgul, o.DiskOkuma = p.sayfaGiris, p.diskMesgul, p.diskOkumaMS
-		if p.dpc >= 0 {
-			o.DPC = p.dpc + max(0, p.kesme)
-		} else {
-			o.DPC = -1
-		}
-		o.Thread = enYogunThread(pid)
-		g := gpuOku()
-		gy := -1.0
-		if g.var_ {
-			o.GPU, o.GPUC, o.GPUW, o.GPUSaat, o.GPUFan = g.kullanim, g.isi, g.guc, g.saat, g.fan
-			o.IsiFreni, o.GucFreni, o.PCIeNesil, o.PCIeGen = g.isiFreni, g.gucFreni, g.nesil, g.genislik
-			o.VRAM, o.VRAMTop = g.vramKul, g.vramTop
-		} else if gy = gpuYukuWindows(); gy >= 0 {
-			o.GPU = gy
-		}
-		o.RAM, o.RAMTop, o.Commit = ramOku()
 		if fv {
 			o.FPS, o.MS, o.Dusuk, o.MaxMS, o.Oyun = f.fps, f.ms, f.dusuk, f.maxMs, f.ad
+			o.Thread = enYogunThread(f.pid)
+			oyunPid.Store(f.pid)
+			if aktif, _ := kayitAktif(); f.pid != sonPid && !aktif {
+				go oyunDiskiBul(surecYolu(f.pid))
+				sonPid = f.pid
+			}
+		} else {
+			o.Thread = enYogunThread(0)
 		}
-		kayitEkle(o, pid)
-		if sayac%5 == 0 { // arka plan programları: 5 sn'de bir (her saniye bütün süreçleri dolaşmak gereksiz yük)
-			l, kendi := surecTara(pid)
-			go kayitSurecEkle(l, kendi)
-		}
+		kayitEkle(o)
 		kilit()
-		canli.fps, canli.fpsVar, canli.cpu, canli.cekirdek, canli.thread = f, fv, o.CPU, o.Cekirdek, o.Thread
-		canli.gpu, canli.gpuYuk = g, gy
-		canli.vram, canli.ram = [2]float64{o.VRAM, o.VRAMTop}, [2]float64{o.RAM, o.RAMTop}
+		canli, canliFPS = o, fv
 		birak()
-		if anaHwnd != 0 {
-			pPostMessageW.Call(anaHwnd, wmYenile, 0, 0)
-		}
+		pencereYenile()
 	}
 }
 
