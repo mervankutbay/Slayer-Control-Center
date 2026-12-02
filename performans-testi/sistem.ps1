@@ -3,7 +3,7 @@ $ErrorActionPreference='SilentlyContinue'
 $r=[ordered]@{}
 $c=Get-CimInstance Win32_Processor|Select-Object -First 1
 $r.cpu=[ordered]@{ad=$c.Name.Trim();cekirdek=$c.NumberOfCores;izlek=$c.NumberOfLogicalProcessors;tabanMHz=$c.MaxClockSpeed}
-$r.ram=@(Get-CimInstance Win32_PhysicalMemory|ForEach-Object{[ordered]@{gb=[math]::Round($_.Capacity/1GB);hiz=$_.Speed;ayarli=$_.ConfiguredClockSpeed;yuva=$_.DeviceLocator;banka=$_.BankLabel;uretici=$_.Manufacturer;model=("$($_.PartNumber)").Trim()}})
+$r.ram=@(Get-CimInstance Win32_PhysicalMemory|ForEach-Object{[ordered]@{gb=[math]::Round($_.Capacity/1GB);hiz=$_.Speed;ayarli=$_.ConfiguredClockSpeed;yuva=$_.DeviceLocator;banka=$_.BankLabel;uretici=$_.Manufacturer;tip=$_.SMBIOSMemoryType;form=$_.FormFactor;model=("$($_.PartNumber)").Trim()}})
 $r.yuvaSayisi=(Get-CimInstance Win32_PhysicalMemoryArray|Measure-Object -Property MemoryDevices -Sum).Sum
 $b=Get-CimInstance Win32_BaseBoard;$r.anakart="$($b.Manufacturer) $($b.Product)"
 $bi=Get-CimInstance Win32_BIOS;$r.bios=$bi.SMBIOSBIOSVersion;$r.biosTarih=$bi.ReleaseDate.ToString('yyyy-MM-dd')

@@ -503,13 +503,46 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 			banka, _ := m["banka"].(string)
 			kanallar[kanalHarfi(yuva, banka)]++
 		}
-		if len(ram) == 1 {
-			bul("ram_tek_kanal", "sorun", "RAM tek modül = tek kanal", "Bilgisayarda tek RAM modülü takılı (%s). İşlemci RAM'e tek yoldan ulaşıyor, bant genişliği yarıya iniyor. Oyunlarda en çok %%1 düşük FPS'i ve takılmaları bozar: ortalama FPS iyi görünse de oyun dalgalı hisseder. Çözüm: aynı modelden ikinci modül alıp anakartın önerdiği yuvalara (genelde A2 + B2, işlemciden uzaktaki 2. ve 4. yuva) takmak.", strings.Join(yuvalar, ", "))
+		// Anakarttaki RAM yuvası sayısı (Windows'un bildirdiği; modül sayısından azsa güvenilmez)
+		yuva := int(sayi(s["yuvaSayisi"]))
+		if yuva < len(ram) {
+			yuva = 0
+		}
+		// Lehimli LPDDR: kanal düzeni üretimde sabittir (çok kanallı), modül eklenip çıkarılamaz
+		lehimli := false
+		for _, x := range ram {
+			m, _ := x.(map[string]any)
+			switch int(sayi(m["tip"])) {
+			case 27, 28, 29, 30, 35: // SMBIOS: LPDDR, LPDDR2, LPDDR3, LPDDR4, LPDDR5
+				lehimli = true
+			}
+		}
+		switch {
+		case lehimli:
+			bul("ram_lehimli", "bilgi", fmt.Sprintf("RAM anakarta lehimli (LPDDR), %.0f GB", top), "Bu tür RAM üretimde çok kanallı bağlanır; kanal düzeni değiştirilemez ve modül eklenemez.")
+		case len(ram) == 1 && yuva == 1:
+			bul("ram_tek_kanal_yuvasiz", "uyari", "RAM tek kanal (boş yuva yok)", "Tek RAM modülü takılı (%s) ve anakartta başka RAM yuvası görünmüyor. Tek kanal %%1 düşük FPS'i ve takılmaları bozar; bu cihazda çift kanala geçmek için modülü değiştirmek yetmez, ancak çift yuvalı bir cihazda mümkün.", strings.Join(yuvalar, ", "))
 			tekKanal = true
-		} else {
-			bul("ram_duzen", "bilgi", fmt.Sprintf("RAM: %d modül, %.0f GB", len(ram), top), "Takılı yuvalar: %s.", strings.Join(yuvalar, ", "))
-			if len(ram) == 2 && kanallar[""] == 0 && len(kanallar) == 1 {
-				bul("ram_ayni_kanal", "sorun", "İki RAM aynı kanalda görünüyor", "Yuva adlarına göre iki modül de aynı kanalda (%s): bu durumda çift kanal çalışmaz. Anakart kılavuzundaki yuvalara (genelde A2 + B2) tak.", strings.Join(yuvalar, ", "))
+		case len(ram) == 1:
+			nereye := "anakart kılavuzunun 'iki modül' için gösterdiği yuvaya (masaüstü anakartların çoğunda A2 + B2)"
+			if yuva == 2 {
+				nereye = "boştaki diğer yuvaya (iki yuvalı kartlarda her yuva ayrı kanaldadır)"
+			}
+			bul("ram_tek_kanal", "sorun", "RAM tek modül = tek kanal", "Bilgisayarda tek RAM modülü takılı (%s). İşlemci RAM'e tek yoldan ulaşıyor, bant genişliği yarıya iniyor. Oyunlarda en çok %%1 düşük FPS'i ve takılmaları bozar: ortalama FPS iyi görünse de oyun dalgalı hisseder. Çözüm: aynı modelden ikinci modül alıp %s takmak.", strings.Join(yuvalar, ", "), nereye)
+			tekKanal = true
+		default:
+			duzenNot := ""
+			switch {
+			case len(ram) == 2 && yuva == 2:
+				duzenNot = " İki yuvanın ikisi de dolu: her yuva ayrı kanalda olduğu için çift kanal çalışıyor."
+			case len(ram) == 2 && kanallar[""] > 0:
+				duzenNot = " Yuva adlarından kanal düzeni anlaşılamıyor; iki modülün anakart kılavuzunun 'iki modül' için gösterdiği yuvalarda olduğunu kontrol et."
+			}
+			bul("ram_duzen", "bilgi", fmt.Sprintf("RAM: %d modül, %.0f GB", len(ram), top), "Takılı yuvalar: %s.%s", strings.Join(yuvalar, ", "), duzenNot)
+			// İki yuvalı kartta (dizüstüler) iki modül varsa ikisi ayrı kanaldadır: yuva adlarına bakmaya gerek yok.
+			// Daha çok yuvada yalnızca adlar kanalı açıkça söylüyorsa (DIMM_A1/A2, ChannelA...) karar verilir.
+			if len(ram) == 2 && yuva != 2 && kanallar[""] == 0 && len(kanallar) == 1 {
+				bul("ram_ayni_kanal", "sorun", "İki RAM aynı kanalda görünüyor", "Yuva adlarına göre iki modül de aynı kanalda (%s): bu durumda çift kanal çalışmaz. Anakart kılavuzunun 'iki modül' için gösterdiği yuvalara (masaüstü anakartların çoğunda A2 + B2) tak. Adlar BIOS'tan geldiği için nadiren yanlış olabilir; kılavuzla karşılaştır.", strings.Join(yuvalar, ", "))
 				tekKanal = true
 			}
 			if len(modeller) > 1 || len(boyutlar) > 1 {
