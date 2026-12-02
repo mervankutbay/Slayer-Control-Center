@@ -802,9 +802,78 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 	} else if len(bilinen) > 0 {
 		bul("arka_plan_hafif", "bilgi", "Arka planda açık programlar", "Hafif yük: %s. Sorun değil ama takılma varsa önce bunlar kapatılarak denenebilir.", strings.Join(bilinen, ", "))
 	}
+	// RAM kullanımı, sanal bellek, sürücü gecikmesi ve disk: oyun sırasında ve boşta test için ortak
+	genelKontroller := func() {
+		// ===== RAM kullanımı =====
+		ramMax, commitMax, sayfaSn := 0.0, 0.0, 0
+		for _, x := range hepsi {
+			if x.RAMTop > 0 {
+				ramMax = math.Max(ramMax, x.RAM/x.RAMTop)
+			}
+			if x.CommitTop > 0 {
+				commitMax = math.Max(commitMax, x.Commit/x.CommitTop)
+			}
+			if x.Sayfa > 300 && x.RAMTop > 0 && x.RAM/x.RAMTop > 0.85 {
+				sayfaSn++
+			}
+		}
+		if ramMax > 0.9 || (ramMax > 0.85 && sayfaSn > len(hepsi)/20) {
+			bul("ram_yetmiyor", "sorun", "RAM yetmiyor", "RAM en fazla %%%.0f doldu; %d saniyede Windows eksik veriyi diskten okumak zorunda kaldı. Oyun dışındaki programları (tarayıcı, Discord vb.) kapat; kalıcı çözüm daha fazla RAM.", 100*ramMax, sayfaSn)
+		} else if ramMax > 0.8 {
+			bul("ram_sinirda", "uyari", "RAM sınırda", "RAM en fazla %%%.0f doldu. Şimdilik yetiyor ama arka planda tarayıcı vb. açıksa takılma yapabilir.", 100*ramMax)
+		} else {
+			bul("ram_yeterli", "iyi", "RAM miktarı yeterli", "RAM en fazla %%%.0f doldu.", 100*ramMax)
+		}
+		if commitMax > 0.9 {
+			bul("commit", "uyari", "Sanal bellek sınırda", "Windows'un toplam bellek sınırının (RAM + sayfa dosyası) %%%.0f'i kullanıldı. Sayfa dosyası elle küçültülmüşse 'Sistem tarafından yönetilen' yap; yoksa oyun çökebilir.", 100*commitMax)
+		}
+
+		// ===== Sürücü gecikmesi ve disk =====
+		dpc := al(func(x ornek) float64 {
+			if x.DPC < 0 {
+				return -1
+			}
+			return math.Max(0, x.Kesme) + x.DPC
+		})
+		if ort(dpc) > 5 || yuzdelik(dpc, 0.95) > 15 {
+			bul("dpc", "sorun", "Sürücü gecikmesi (DPC) yüksek", "İşlemci zamanının ortalama %%%.1f'ini (en kötü anlarda %%%.0f) sürücü kesmeleri aldı. Normalde %%1-2 olur. Genelde ağ/Wi-Fi, ses ya da USB sürücüsü kaynaklıdır: yonga seti ve ağ sürücülerini güncelle, LatencyMon ile hangi sürücü olduğu bulunabilir.", ort(dpc), yuzdelik(dpc, 0.95))
+		}
+		if dms := al(func(x ornek) float64 { return x.DiskMS }); len(dms) > 0 {
+			uzun := 0
+			for _, v := range dms {
+				if v > 50 {
+					uzun++
+				}
+			}
+			if yuzdelik(dms, 0.95) > 30 || uzun > len(dms)/50 {
+				bul("disk_yavas", "uyari", "Disk geç yanıt veriyor", "Oyun sırasında disk okuma isteklerine zaman zaman %.0f ms'ye varan sürede cevap verdi (%d saniye 50 ms'yi aştı). Sağlıklı bir SSD'de bu birkaç ms'dir. SSD dolu, ısınmış, yıpranmış ya da arka planda yoğun yazma oluyor olabilir.", yuzdelik(dms, 0.99), uzun)
+			}
+		}
+		if d := al(func(x ornek) float64 { return x.Disk }); ort(d) > 60 {
+			bul("disk_mesgul", "uyari", "Diskler sürekli meşgul", "Oyun sırasında diskler ortalama %%%.0f meşguldü. Arka planda güncelleme/indirme/antivirüs taraması olabilir ya da disk yavaş.", ort(d))
+		}
+
+	}
 	if len(o) < 10 {
-		bul("fps_yok", "uyari", "FPS ölçülemedi", "Kayıt boyunca bir oyunun kare bastığı görülmedi. Oyun Vulkan/OpenGL ile çalışıyor olabilir ya da kayıt oyun dışında alındı.")
+		// Boşta test: oyun ölçülmedi, sistemin boştaki durumu değerlendirilir
+		bul("bosta", "bilgi", "Boşta test (oyun ölçülmedi)", "Kayıt sırasında kare basan bir oyun görülmedi; bu rapor sistemin boştaki durumunu gösterir: ayarlar, sürücüler, RAM, disk, arka plan yükü. Oyun performansı için oyunun içindeyken (maçta) kayıt al. Oyun açıkken FPS ölçülemediyse oyun Vulkan/OpenGL ile çalışıyor olabilir.")
+		o = hepsi
+		if c := ort(al(func(x ornek) float64 { return x.CPU })); c > 15 {
+			bul("bosta_cpu", "uyari", fmt.Sprintf("Boştayken işlemci ortalama %%%.0f meşgul", c), "Hiçbir şey yapmazken toplam işlemci yükü genelde %%1-5'tir. Arka planda bir şey çalışıyor (aşağıdaki program listesine bak): Windows Update, antivirüs taraması, indirme, açık tarayıcı sekmeleri ya da istenmeyen bir program olabilir. Bu yük oyunda da FPS'ten yer.")
+		}
+		if g := ort(al(func(x ornek) float64 { return x.GPU })); g > 20 {
+			bul("bosta_gpu", "uyari", fmt.Sprintf("Boştayken ekran kartı ortalama %%%.0f meşgul", g), "Oyun yokken ekran kartı yükü genelde %%0-10'dur. Arka planda video, canlı duvar kâğıdı (Wallpaper Engine), tarayıcıda oynayan bir şey ya da istenmeyen bir program (gizli kripto madenciliği) olabilir.")
+		}
+		genelKontroller()
 		puanla(r, s)
+		// Akıcılık oyun olmadan ölçülemez
+		var kat []kategori
+		for _, k := range r.Kategoriler {
+			if k.Ad != "Akıcılık" {
+				kat = append(kat, k)
+			}
+		}
+		r.Kategoriler = kat
 		sistemPuanla(r, s, "", tekKanal)
 		return *r
 	}
@@ -961,54 +1030,7 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 		bul("mikro", "uyari", "Kare süreleri düzensiz (mikro takılma)", "Saniyelerin %%%.0f'inde en uzun kare ortalamanın 2,5 katından uzundu: FPS sayısı iyi görünse de görüntü 'akıcı değil' hissettirir. Genelde FPS sınırı koymak (monitör Hz'inin biraz altına) ve arka plan programlarını kapatmak düzeltir.", 100*m)
 	}
 
-	// ===== RAM kullanımı =====
-	ramMax, commitMax, sayfaSn := 0.0, 0.0, 0
-	for _, x := range hepsi {
-		if x.RAMTop > 0 {
-			ramMax = math.Max(ramMax, x.RAM/x.RAMTop)
-		}
-		if x.CommitTop > 0 {
-			commitMax = math.Max(commitMax, x.Commit/x.CommitTop)
-		}
-		if x.Sayfa > 300 && x.RAMTop > 0 && x.RAM/x.RAMTop > 0.85 {
-			sayfaSn++
-		}
-	}
-	if ramMax > 0.9 || (ramMax > 0.85 && sayfaSn > len(hepsi)/20) {
-		bul("ram_yetmiyor", "sorun", "RAM yetmiyor", "RAM en fazla %%%.0f doldu; %d saniyede Windows eksik veriyi diskten okumak zorunda kaldı. Oyun dışındaki programları (tarayıcı, Discord vb.) kapat; kalıcı çözüm daha fazla RAM.", 100*ramMax, sayfaSn)
-	} else if ramMax > 0.8 {
-		bul("ram_sinirda", "uyari", "RAM sınırda", "RAM en fazla %%%.0f doldu. Şimdilik yetiyor ama arka planda tarayıcı vb. açıksa takılma yapabilir.", 100*ramMax)
-	} else {
-		bul("ram_yeterli", "iyi", "RAM miktarı yeterli", "RAM en fazla %%%.0f doldu.", 100*ramMax)
-	}
-	if commitMax > 0.9 {
-		bul("commit", "uyari", "Sanal bellek sınırda", "Windows'un toplam bellek sınırının (RAM + sayfa dosyası) %%%.0f'i kullanıldı. Sayfa dosyası elle küçültülmüşse 'Sistem tarafından yönetilen' yap; yoksa oyun çökebilir.", 100*commitMax)
-	}
-
-	// ===== Sürücü gecikmesi ve disk =====
-	dpc := al(func(x ornek) float64 {
-		if x.DPC < 0 {
-			return -1
-		}
-		return math.Max(0, x.Kesme) + x.DPC
-	})
-	if ort(dpc) > 5 || yuzdelik(dpc, 0.95) > 15 {
-		bul("dpc", "sorun", "Sürücü gecikmesi (DPC) yüksek", "İşlemci zamanının ortalama %%%.1f'ini (en kötü anlarda %%%.0f) sürücü kesmeleri aldı. Normalde %%1-2 olur. Genelde ağ/Wi-Fi, ses ya da USB sürücüsü kaynaklıdır: yonga seti ve ağ sürücülerini güncelle, LatencyMon ile hangi sürücü olduğu bulunabilir.", ort(dpc), yuzdelik(dpc, 0.95))
-	}
-	if dms := al(func(x ornek) float64 { return x.DiskMS }); len(dms) > 0 {
-		uzun := 0
-		for _, v := range dms {
-			if v > 50 {
-				uzun++
-			}
-		}
-		if yuzdelik(dms, 0.95) > 30 || uzun > len(dms)/50 {
-			bul("disk_yavas", "uyari", "Disk geç yanıt veriyor", "Oyun sırasında disk okuma isteklerine zaman zaman %.0f ms'ye varan sürede cevap verdi (%d saniye 50 ms'yi aştı). Sağlıklı bir SSD'de bu birkaç ms'dir. SSD dolu, ısınmış, yıpranmış ya da arka planda yoğun yazma oluyor olabilir.", yuzdelik(dms, 0.99), uzun)
-		}
-	}
-	if d := al(func(x ornek) float64 { return x.Disk }); ort(d) > 60 {
-		bul("disk_mesgul", "uyari", "Diskler sürekli meşgul", "Oyun sırasında diskler ortalama %%%.0f meşguldü. Arka planda güncelleme/indirme/antivirüs taraması olabilir ya da disk yavaş.", ort(d))
-	}
+	genelKontroller()
 
 	// ===== Ekran kartı =====
 	isiOran := oran(func(x ornek) bool { return x.Kisma&0x60 != 0 })

@@ -43,7 +43,7 @@ td{padding:8px 12px;border-bottom:1px solid var(--cizgi);vertical-align:top}td:f
 const R=/*VERI*/null;
 const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const sure=n=>n>=3600?`${Math.floor(n/3600)} sa ${Math.floor(n%3600/60)} dk`:`${Math.floor(n/60)} dk ${n%60} sn`;
-const S=R.sistem||{}, o=(R.ornekler||[]).filter(x=>x.FPS>0&&x.Oyun===R.oyun);
+const S=R.sistem||{}, o=R.oyun?(R.ornekler||[]).filter(x=>x.FPS>0&&x.Oyun===R.oyun):(R.ornekler||[]);
 const sira={sorun:0,uyari:1,bilgi:2,iyi:3};
 const bul=[...(R.bulgular||[])].sort((a,b)=>sira[a.seviye]-sira[b.seviye]);
 function cizgi(al,maks,renk){if(!o.length)return'';const son=o[o.length-1].T||1,t0=o[0].T;
@@ -72,25 +72,30 @@ ${B.alt?`<div class="sayilar"><div><small>Oyun</small><span>${e(B.oyun)}</span><
 <h2>Ne yapmalı? (önem sırasına göre)</h2>${(R.oneriler||[]).length?R.oneriler.map((o,i)=>`<div class="oneri"><div class="oneri-ust"><b>${i+1}. ${e(o.baslik)}</b><span class="etiket ${e(o.oncelik)}">${e(o.oncelik)} öncelik</span></div>
 <ol>${(o.adimlar||[]).map(a=>`<li>${e(a)}</li>`).join('')}</ol><div class="etki">Beklenen etki: ${e(o.etki)}</div></div>`).join(''):'<div class="bulgu iyi"><div><b>Yapılacak bir şey yok</b><span>Bu kayıtta düzeltilmesi gereken bir sorun bulunmadı.</span></div></div>'}`;
 document.getElementById('k').innerHTML=`
-<h1>${e(R.oyun||'Oyun')}</h1><div class="alt">${e(R.baslangic)} · ${sure(R.sure)} kayıt</div>
+<h1>${e(R.oyun||'Boşta test')}</h1><div class="alt">${e(R.baslangic)} · ${sure(R.sure)} kayıt</div>
 <div class="sekmeler"><button data-s="sonuc" class="secili">Sonuç</button><button data-s="sistempuani">Sistem puanı</button><button data-s="bulgular">Bulgular</button><button data-s="grafik">Grafik</button><button data-s="sistem">Sistem</button></div>
 <section class="sekme secili" id="sonuc">${sonuc}</section>
 <section class="sekme" id="sistempuani">${sistemSekme}</section>
 <section class="sekme" id="bulgular">
-<div class="metrikler">
+${R.oyun?'':`<div class="metrikler">
+ <div class="metrik"><small>Ortalama işlemci yükü</small><b>%${Math.round(o.reduce((t,x)=>t+x.CPU,0)/(o.length||1))}</b></div>
+ <div class="metrik"><small>Ortalama ekran kartı yükü</small><b>%${Math.round(o.reduce((t,x)=>t+Math.max(0,x.GPU),0)/(o.length||1))}</b></div>
+ <div class="metrik"><small>RAM kullanımı</small><b>${o.length?(o[o.length-1].RAM).toFixed(1):0} / ${o.length?Math.round(o[o.length-1].RAMTop):0} GB</b></div>
+</div>`}
+${R.oyun?`<div class="metrikler">
  <div class="metrik"><small>Ortalama FPS</small><b>${Math.round(R.fpsOrt)}</b></div>
  <div class="metrik"><small>%1 düşük</small><b>${Math.round(R.dusuk)}</b></div>
  <div class="metrik"><small>En düşük</small><b>${Math.round(R.fpsMin)}</b></div>
  <div class="metrik"><small>Takılma</small><b>${R.takilma}</b></div>
  <div class="metrik"><small>Ekran kartı yükü</small><b>%${Math.round(R.gpuOrt)}</b></div>
  <div class="metrik"><small>Oyunun ana iş parçacığı</small><b>%${Math.round(R.threadOrt)}</b></div>
-</div>
+</div>`:''}
 <h2>Bulgular</h2>${bul.map(b=>`<div class="bulgu ${b.seviye}"><div><b>${e(b.baslik)}</b><span>${e(b.aciklama)}</span></div></div>`).join('')}
-${(R.surecler||[]).length?`<h2>Oyun sırasında arka planda en çok işlemci kullananlar</h2><table>${R.surecler.map(p=>`<tr><td>${e(p.ad)}</td><td>tüm işlemcinin %${p.pay.toFixed(1)}'i</td></tr>`).join('')}</table>`:''}
+${(R.surecler||[]).length?`<h2>${R.oyun?'Oyun sırasında arka planda':'Kayıt sırasında'} en çok işlemci kullananlar</h2><table>${R.surecler.map(p=>`<tr><td>${e(p.ad)}</td><td>tüm işlemcinin %${p.pay.toFixed(1)}'i</td></tr>`).join('')}</table>`:''}
 </section>
 <section class="sekme" id="grafik"><h2>Zaman içinde</h2><div class="grafik"><svg viewBox="0 0 1000 220" preserveAspectRatio="none">
- ${cizgi(x=>x.FPS,fpsMax,'#4ade80')}${cizgi(x=>x.GPU,100,'#5aa9ff')}${cizgi(x=>x.Thread,100,'#ffb070')}</svg>
- <div class="lejant"><span><i style="background:#4ade80"></i>FPS (üst sınır ${Math.round(fpsMax)})</span><span><i style="background:#5aa9ff"></i>Ekran kartı yükü %</span><span><i style="background:#ffb070"></i>Oyunun ana iş parçacığı % (bir çekirdeğin)</span></div></div></section>
+ ${cizgi(x=>x.FPS,fpsMax,'#4ade80')}${cizgi(x=>x.GPU,100,'#5aa9ff')}${cizgi(x=>R.oyun?x.Thread:x.CPU,100,'#ffb070')}</svg>
+ <div class="lejant"><span><i style="background:#4ade80"></i>FPS (üst sınır ${Math.round(fpsMax)})</span><span><i style="background:#5aa9ff"></i>Ekran kartı yükü %</span><span><i style="background:#ffb070"></i>${R.oyun?'Oyunun ana iş parçacığı % (bir çekirdeğin)':'Toplam işlemci yükü %'}</span></div></div></section>
 <section class="sekme" id="sistem"><h2>Sistem</h2><table>
 ${sat('İşlemci',S.cpu?`${e(S.cpu.ad)} · ${S.cpu.cekirdek} çekirdek / ${S.cpu.izlek} iş parçacığı`:'')}
 ${sat('Ekran kartı',e(S.gpu||(S.ekranKartlari||[]).map(g=>g.ad).join(', '))+(S.nvidiaSurucu?` · sürücü ${e(S.nvidiaSurucu)}`:''))}

@@ -401,6 +401,10 @@ func sistemPuanla(r *rapor, s map[string]any, darbogaz string, tekKanal bool) {
 	}
 	sort.SliceStable(sp.Yukseltmeler, func(i, j int) bool { return sp.Yukseltmeler[i].fp > sp.Yukseltmeler[j].fp })
 	if len(sp.Yukseltmeler) == 0 {
-		sp.Ozet += " Bu oyun için şu an anlamlı bir yükseltme gerekmiyor."
+		if r.Oyun != "" {
+			sp.Ozet += " Bu oyun için şu an anlamlı bir yükseltme gerekmiyor."
+		} else {
+			sp.Ozet += " (Oyun ölçülmedi: işlemci ve ekran kartı genel sıralamaya göre puanlandı; oyuna göre değerlendirme için oyunun içinde kayıt al.)"
+		}
 	}
 }
