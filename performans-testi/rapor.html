@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Performans Testi Raporu</title>
+<style>
+:root{--zemin:#111215;--kart:#1a1b20;--kart2:#22232a;--cizgi:#2c2d35;--yazi:#ececf0;--soluk:#8d8f99;--yesil:#4ade80;--sari:#ffb070;--kirmizi:#ff5d5d;--mavi:#5aa9ff}
+*{box-sizing:border-box}body{margin:0;background:var(--zemin);color:var(--yazi);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:22px;margin:0}h2{font-size:15px;margin:28px 0 10px;color:var(--soluk);font-weight:600}
+.alt{color:var(--soluk)}
+.metrikler{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:18px}
+.metrik{background:var(--kart);border:1px solid var(--cizgi);border-radius:10px;padding:10px 14px}.metrik small{color:var(--soluk)}.metrik b{display:block;font-size:22px}
+.bulgu{display:flex;gap:12px;background:var(--kart);border:1px solid var(--cizgi);border-left:4px solid var(--soluk);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.bulgu b{display:block;margin-bottom:2px}.bulgu span{color:#c9cad1}
+.sorun{border-left-color:var(--kirmizi)}.uyari{border-left-color:var(--sari)}.iyi{border-left-color:var(--yesil)}.bilgi{border-left-color:var(--mavi)}
+.grafik{background:var(--kart);border:1px solid var(--cizgi);border-radius:10px;padding:12px}svg{width:100%;height:220px;display:block}
+.lejant{display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:var(--soluk);margin-top:6px}.lejant i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+table{width:100%;border-collapse:collapse;background:var(--kart);border:1px solid var(--cizgi);border-radius:10px;overflow:hidden}
+td{padding:8px 12px;border-bottom:1px solid var(--cizgi);vertical-align:top}td:first-child{color:var(--soluk);width:190px}tr:last-child td{border-bottom:0}
+.not{margin-top:28px;color:var(--soluk);font-size:12.5px}
+.sekmeler{display:flex;gap:4px;margin:20px 0 4px;border-bottom:1px solid var(--cizgi)}
+.sekmeler button{background:none;border:0;color:var(--soluk);font:600 14px "Segoe UI",system-ui,sans-serif;padding:10px 14px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.sekmeler button.secili{color:var(--yazi);border-bottom-color:var(--mavi)}
+.sekme{display:none}.sekme.secili{display:block}
+.ozet{display:grid;grid-template-columns:170px 1fr;gap:22px;align-items:center;background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:20px;margin-top:16px}
+.halka{position:relative;width:150px;height:150px}.halka svg{width:150px;height:150px}
+.halka div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.halka b{font-size:40px;line-height:1}.halka small{color:var(--soluk)}
+.not-ad{font-size:20px;font-weight:700}
+.bek{background:var(--kart);border:1px solid var(--cizgi);border-left:4px solid var(--mavi);border-radius:10px;padding:14px 16px;margin-top:10px}
+.bek b{display:block;font-size:15.5px;margin-bottom:4px}.bek .sayilar{display:flex;gap:22px;margin:8px 0;flex-wrap:wrap}.bek .sayilar div small{display:block;color:var(--soluk);font-size:12px}.bek .sayilar div span{font-size:18px;font-weight:700}
+.kat{display:grid;grid-template-columns:110px 1fr 40px;gap:10px;align-items:center;margin:7px 0}.kat .cubuk{height:8px;background:var(--kart2);border-radius:4px;overflow:hidden}.kat .cubuk i{display:block;height:100%;border-radius:4px}.kat span{text-align:right;font-weight:600}
+.oneri{background:var(--kart);border:1px solid var(--cizgi);border-radius:10px;padding:14px 16px;margin-bottom:8px}
+.oneri-ust{display:flex;gap:10px;align-items:center}.oneri-ust b{flex:1;font-size:15px}
+.etiket{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:20px}.Yüksek{background:#3a1d1f;color:var(--kirmizi)}.Orta{background:#3a2c1d;color:var(--sari)}.Düşük{background:#1d2a3a;color:var(--mavi)}
+.yuk{background:var(--kart);border:1px solid var(--cizgi);border-radius:10px;padding:14px 16px;margin-bottom:8px;display:grid;grid-template-columns:1fr 120px;gap:6px 16px}
+.yuk b{font-size:15px}.yuk .neden{color:#c9cad1;font-size:13px}.yuk .kaz{color:var(--yesil);font-size:13px}
+.yuk .sag{grid-row:1/4;grid-column:2;text-align:right}.yuk .sag big{display:block;font-size:26px;font-weight:700}.yuk .sag small{color:var(--soluk);font-size:11.5px;display:block}
+.maliyet{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--kart2);color:var(--soluk)}
+.zayif-et{font-size:11px;font-weight:700;color:var(--kirmizi);margin-left:6px}
+.oneri ol{margin:8px 0 6px;padding-left:20px;color:#c9cad1}.oneri li{margin:3px 0}.oneri .etki{font-size:13px;color:var(--yesil)}
+@media(max-width:640px){.ozet{grid-template-columns:1fr;justify-items:center;text-align:center}}
+</style></head><body><main id="k"></main>
+<script>
+const R=/*VERI*/null;
+const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sure=n=>n>=3600?`${Math.floor(n/3600)} sa ${Math.floor(n%3600/60)} dk`:`${Math.floor(n/60)} dk ${n%60} sn`;
+const S=R.sistem||{}, o=(R.ornekler||[]).filter(x=>x.FPS>0&&x.Oyun===R.oyun);
+const sira={sorun:0,uyari:1,bilgi:2,iyi:3};
+const bul=[...(R.bulgular||[])].sort((a,b)=>sira[a.seviye]-sira[b.seviye]);
+function cizgi(al,maks,renk){if(!o.length)return'';const son=o[o.length-1].T||1,t0=o[0].T;
+ return `<polyline points="${o.map(x=>`${((x.T-t0)/(son-t0||1)*1000).toFixed(1)},${(214-Math.min(1,Math.max(0,al(x)/maks))*208).toFixed(1)}`).join(' ')}" fill="none" stroke="${renk}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`}
+const fpsMax=Math.max(60,...o.map(x=>x.FPS))*1.1;
+const ram=(S.ram||[]).map(m=>`${e(m.yuva)}: ${m.gb} GB ${e(m.uretici||'')} ${e(m.model||'')} · ${m.ayarli||'?'} / ${m.hiz||'?'} MT/s`).join('<br>');
+const sat=(a,b)=>b?`<tr><td>${a}</td><td>${b}</td></tr>`:'';
+const pr=p=>p>=90?'#4ade80':p>=75?'#a3e635':p>=60?'#ffb070':p>=40?'#ff8a5d':'#ff5d5d';
+const B=R.beklenti||{};
+const bekRenk={iyi:'#4ade80',normal:'#4ade80',sinirli:'#5aa9ff',biraz_dusuk:'#ffb070',dusuk:'#ff5d5d',bilinmiyor:'#8d8f99'}[B.durum]||'#8d8f99';
+const halka=p=>{const c=2*Math.PI*64;return `<div class="halka"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="64" fill="none" stroke="#22232a" stroke-width="12"/><circle cx="75" cy="75" r="64" fill="none" stroke="${pr(p)}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 75 75)"/></svg><div><b>${p}</b><small>/ 100</small></div></div>`};
+const sorunSay=bul.filter(b=>b.seviye==='sorun').length, uyariSay=bul.filter(b=>b.seviye==='uyari').length;
+const SP=R.sistemPuani||{};
+const sistemSekme=SP.bilesenler?`<div class="ozet">${halka(SP.puan||0)}<div><div class="not-ad">Sistem puanı</div><div class="alt" style="margin:4px 0 12px">${e(SP.ozet||'')}</div>
+${SP.bilesenler.map(b=>`<div class="kat"><small>${e(b.ad)}${b.zayif?'<span class="zayif-et">EN ZAYIF</span>':''}</small><div class="cubuk"><i style="width:${b.puan}%;background:${pr(b.puan)}"></i></div><span>${b.puan}</span></div><div class="alt" style="font-size:12px;margin:-4px 0 6px 120px">${e([b.parca,b.aciklama].filter(Boolean).join(' · '))}</div>`).join('')}</div></div>
+<h2>Yükseltme önerileri (fiyat/performansa göre sıralı)</h2>${(SP.yukseltmeler||[]).length?SP.yukseltmeler.map((y,i)=>`<div class="yuk"><b>${i+1}. ${e(y.baslik)}</b><span class="neden">${e(y.neden)}</span><span class="kaz">${e(y.kazanc)}</span>
+<div class="sag"><small>Etki</small><big style="color:${pr(y.etki)}">${y.etki}</big><small>${e(y.etkiAd)}</small><span class="maliyet">Maliyet: ${e(y.maliyet)}</span></div></div>`).join(''):'<div class="bulgu iyi"><div><b>Şu an yükseltme gerekmiyor</b><span>Bu oyunda sistemin parçaları dengeli ve sınırlayan belirgin bir parça yok.</span></div></div>'}
+<p class="not">Kazançlar oyun ve çözünürlüğe göre kaba tahmindir. Fiyat verilmez; güncel fiyatlara bak. Ekran kartı yükseltmesinde güç kaynağının yeterli olduğunu kontrol et.</p>`:'<p class="alt">Sistem puanı çıkarılamadı.</p>';
+const sonuc=`<div class="ozet">${halka(R.puan||0)}<div><div class="not-ad" style="color:${pr(R.puan||0)}">${e(R.not||'')}</div>
+<div class="alt" style="margin:4px 0 12px">${sorunSay} sorun · ${uyariSay} uyarı · ${(R.oneriler||[]).length} öneri</div>
+${(R.kategoriler||[]).map(k=>`<div class="kat"><small>${e(k.ad)}</small><div class="cubuk"><i style="width:${k.puan}%;background:${pr(k.puan)}"></i></div><span>${k.puan}</span></div>`).join('')}</div></div>
+${SP.bilesenler?`<div class="bek" style="border-left-color:${pr(SP.puan)}"><b>Sistem puanı ${SP.puan}/100</b><span class="alt">${e(SP.ozet)}${(SP.yukseltmeler||[]).length?` En iyi yükseltme: <b style="display:inline;color:var(--yazi)">${e(SP.yukseltmeler[0].baslik)}</b> (etki ${SP.yukseltmeler[0].etki}).`:''} Ayrıntı: Sistem puanı sekmesi.</span></div>`:''}
+${B.baslik?`<h2>Bu oyunda bu sistemden beklenen</h2><div class="bek" style="border-left-color:${bekRenk}"><b>${e(B.baslik)}</b>
+${B.alt?`<div class="sayilar"><div><small>Oyun</small><span>${e(B.oyun)}</span></div><div><small>Çözünürlük</small><span>${e(B.cozunurluk)}</span></div><div><small>Ölçülen ort. FPS</small><span>${B.olculen}</span></div><div><small>Beklenen</small><span>${B.alt}–${B.ust}</span></div><div><small>Sınırlaması beklenen</small><span>${e(B.sinirlayan)}</span></div></div>`:''}
+<span class="alt">${e(B.aciklama)}</span></div>`:''}
+<h2>Ne yapmalı? (önem sırasına göre)</h2>${(R.oneriler||[]).length?R.oneriler.map((o,i)=>`<div class="oneri"><div class="oneri-ust"><b>${i+1}. ${e(o.baslik)}</b><span class="etiket ${e(o.oncelik)}">${e(o.oncelik)} öncelik</span></div>
+<ol>${(o.adimlar||[]).map(a=>`<li>${e(a)}</li>`).join('')}</ol><div class="etki">Beklenen etki: ${e(o.etki)}</div></div>`).join(''):'<div class="bulgu iyi"><div><b>Yapılacak bir şey yok</b><span>Bu kayıtta düzeltilmesi gereken bir sorun bulunmadı.</span></div></div>'}`;
+document.getElementById('k').innerHTML=`
+<h1>${e(R.oyun||'Oyun')}</h1><div class="alt">${e(R.baslangic)} · ${sure(R.sure)} kayıt</div>
+<div class="sekmeler"><button data-s="sonuc" class="secili">Sonuç</button><button data-s="sistempuani">Sistem puanı</button><button data-s="bulgular">Bulgular</button><button data-s="grafik">Grafik</button><button data-s="sistem">Sistem</button></div>
+<section class="sekme secili" id="sonuc">${sonuc}</section>
+<section class="sekme" id="sistempuani">${sistemSekme}</section>
+<section class="sekme" id="bulgular">
+<div class="metrikler">
+ <div class="metrik"><small>Ortalama FPS</small><b>${Math.round(R.fpsOrt)}</b></div>
+ <div class="metrik"><small>%1 düşük</small><b>${Math.round(R.dusuk)}</b></div>
+ <div class="metrik"><small>En düşük</small><b>${Math.round(R.fpsMin)}</b></div>
+ <div class="metrik"><small>Takılma</small><b>${R.takilma}</b></div>
+ <div class="metrik"><small>Ekran kartı yükü</small><b>%${Math.round(R.gpuOrt)}</b></div>
+ <div class="metrik"><small>Oyunun ana iş parçacığı</small><b>%${Math.round(R.threadOrt)}</b></div>
+</div>
+<h2>Bulgular</h2>${bul.map(b=>`<div class="bulgu ${b.seviye}"><div><b>${e(b.baslik)}</b><span>${e(b.aciklama)}</span></div></div>`).join('')}
+${(R.surecler||[]).length?`<h2>Oyun sırasında arka planda en çok işlemci kullananlar</h2><table>${R.surecler.map(p=>`<tr><td>${e(p.ad)}</td><td>tüm işlemcinin %${p.pay.toFixed(1)}'i</td></tr>`).join('')}</table>`:''}
+</section>
+<section class="sekme" id="grafik"><h2>Zaman içinde</h2><div class="grafik"><svg viewBox="0 0 1000 220" preserveAspectRatio="none">
+ ${cizgi(x=>x.FPS,fpsMax,'#4ade80')}${cizgi(x=>x.GPU,100,'#5aa9ff')}${cizgi(x=>x.Thread,100,'#ffb070')}</svg>
+ <div class="lejant"><span><i style="background:#4ade80"></i>FPS (üst sınır ${Math.round(fpsMax)})</span><span><i style="background:#5aa9ff"></i>Ekran kartı yükü %</span><span><i style="background:#ffb070"></i>Oyunun ana iş parçacığı % (bir çekirdeğin)</span></div></div></section>
+<section class="sekme" id="sistem"><h2>Sistem</h2><table>
+${sat('İşlemci',S.cpu?`${e(S.cpu.ad)} · ${S.cpu.cekirdek} çekirdek / ${S.cpu.izlek} iş parçacığı`:'')}
+${sat('Ekran kartı',e(S.gpu||(S.ekranKartlari||[]).map(g=>g.ad).join(', '))+(S.nvidiaSurucu?` · sürücü ${e(S.nvidiaSurucu)}`:''))}
+${sat('Resizable BAR',S.bar1MB?(S.bar1MB<1024?'Kapalı':'Açık'):'')}
+${sat('RAM',ram+(S.yuvaSayisi?`<br><span class="alt">Anakartta ${S.yuvaSayisi} RAM yuvası</span>`:''))}
+${sat('Anakart',e(S.anakart)+(S.bios?` · BIOS ${e(S.bios)}`:'')+(S.biosTarih?` (${e(S.biosTarih)})`:''))}
+${sat('Monitör',S.monitorHz?`${S.ekranGen||'?'}×${S.ekranYuk||'?'} · ${S.monitorHz} Hz (ana ekran)`:'')}
+${sat('Oyun ayarları',S.oyunAyar?[S.oyunAyar.gen?`${S.oyunAyar.gen}×${S.oyunAyar.yuk}`:'',S.oyunAyar.mod||'',S.oyunAyar.kaliteAd?S.oyunAyar.kaliteAd+' grafik':'',S.oyunAyar.sinir?`FPS sınırı ${S.oyunAyar.sinir}`:'',S.oyunAyar.vsync===undefined?'':(S.oyunAyar.vsync?'V-Sync açık':'V-Sync kapalı')].filter(Boolean).map(e).join(' · '):'')}
+${sat('Windows',e(S.windows))}
+${sat('Güç planı',e(S.gucPlani))}
+${sat('Oyunun diski',S.oyunDiski?`${e(S.oyunDiski.harf)}: ${e(S.oyunDiski.ad)} · ${e(S.oyunDiski.tur)} · ${e(S.oyunDiski.baglanti)}`:'')}
+${sat('C: boş alan',S.cGB?`${S.cBosGB} / ${S.cGB} GB`:'')}
+${sat('Diskler',(S.diskler||[]).map(d=>[`${e(d.ad)} · ${d.gb} GB · ${e(d.baglanti)}`,d.saglik?`sağlık: ${d.saglik==='Healthy'?'iyi':e(d.saglik)}`:'',d.yipranma!=null?`ömür kullanımı %${d.yipranma}`:'',d.isi?`${d.isi} °C (en yüksek ${d.isiMax||'?'} °C)`:''].filter(Boolean).join(' · ')).join('<br>'))}
+${sat('Donanım hata kaydı (30 gün)',S.whea!=null?`${S.whea} WHEA hatası (işlemci ${S.wheaCpu||0}, PCIe ${S.wheaPcie||0}, RAM ${S.wheaBellek||0}) · ${S.anikapanma||0} beklenmedik kapanma · ekran kartı sürücüsü ${(S.tdr||0)+(S.nvHata||0)} hata`:'')}
+${sat('Ekran kartı güç sınırı',S.gpuGucSiniri?`${Math.round(S.gpuGucSiniri)} W`+(S.gpuGucVarsayilan?` (varsayılan ${Math.round(S.gpuGucVarsayilan)} W)`:''):'')}
+${sat('İşlemci mikrokodu',S.mikrokod?'0x'+S.mikrokod.toString(16).toUpperCase():'')}
+${sat('Sorunlu aygıtlar',(S.sorunluAygitlar||[]).length?S.sorunluAygitlar.map(a=>`${e(a.ad)} (kod ${a.kod})`).join('<br>'):(S.suruculer?'Yok':''))}
+${sat('Sürücüler',(S.suruculer||[]).filter(d=>/DISPLAY|NET|MEDIA/.test(d.sinif)||/^(AMD|Intel)/.test(d.ad)).slice(0,25).map(d=>`${e(d.ad)} · ${e(d.saglayici)} · ${e(d.surum)} · ${e(d.tarih)}`).join('<br>'))}
+${sat('Donanım hızlandırmalı GPU zamanlama',S.hags===undefined?'':(S.hags?'Açık':'Kapalı'))}
+${sat('Oyun modu',S.oyunModu===undefined?'':(S.oyunModu?'Açık':'Kapalı'))}
+</table></section>
+<p class="not">Bu sayfa kayıttan otomatik çıkarıldı. Yorum için bu dosyanın yanındaki aynı isimli .json dosyasını gönder. İşlemci sıcaklığı bu programda ölçülmez (Windows sürücüsüz vermiyor). Beklenen FPS aralıkları kaba tahmindir.</p>`;
+const sekmeAc=b=>{document.querySelectorAll('.sekmeler button,.sekme').forEach(x=>x.classList.remove('secili'));b.classList.add('secili');document.getElementById(b.dataset.s).classList.add('secili')};
+document.querySelectorAll('.sekmeler button').forEach(b=>b.onclick=()=>sekmeAc(b));
+{const h=location.hash.slice(1);const b=h&&document.querySelector(`.sekmeler button[data-s="${h}"]`);if(b)sekmeAc(b)}
+</script></body></html>

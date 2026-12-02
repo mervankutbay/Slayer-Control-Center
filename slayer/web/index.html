@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Slayer Control Center</title>
+<link rel="icon" href="data:image/png;base64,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">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{
+  --zemin:#121316; --kart:#1b1c20; --kart2:#222328; --cizgi:#2d2e34; --yazi:#ececf0; --soluk:#8d8f99;
+  --turuncu:#ff7a1a; --turuncu2:#ffb070; --kirmizi:#ff4d4d; --yesil:#4ade80; --mavi:#5aa9ff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--zemin);color:var(--yazi);font:13px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.ust{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--cizgi)}
+.pencere-dugmeleri{display:none;gap:2px;margin-left:4px}
+.kendi .pencere-dugmeleri{display:flex}
+.kendi .ust{padding-right:8px;cursor:default}
+.pd{width:38px;height:30px;border-radius:6px;display:grid;place-items:center}
+.pd svg{width:12px;height:12px;stroke:var(--yazi);stroke-width:1.4;fill:none}
+.pd:hover{background:#2a2b31}.pd-kapat:hover{background:#c42b1c}
+body.kenar-k,body.kenar-k *{cursor:ew-resize!important}body.kenar-d,body.kenar-d *{cursor:ns-resize!important}
+body.kenar-kd,body.kenar-kd *{cursor:nwse-resize!important}body.kenar-dk,body.kenar-dk *{cursor:nesw-resize!important}
+.ust h1{margin:0;font-size:17px;font-weight:700;letter-spacing:.2px}
+.ust h1 b{color:var(--turuncu)}
+.ust .bilgi{margin-left:auto;color:var(--soluk);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ust .nokta{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yesil);margin-right:6px;vertical-align:1px}
+.ust .nokta.kotu{background:var(--kirmizi)}
+body{display:flex;flex-direction:column;overflow:hidden}.ust{flex:none}
+main{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:12px 14px;flex:1;min-height:0;overflow:hidden}
+.sutun{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;padding-right:4px}
+.sutun::-webkit-scrollbar{width:8px}.sutun::-webkit-scrollbar-thumb{background:#34353c;border-radius:4px}
+h2{margin:2px 0 0;font-size:15px;font-weight:700}
+.kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:12px}
+.halkalar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.halka{text-align:center}
+.halka .ad{font-weight:600;margin-bottom:6px}
+.halka svg{width:118px;height:118px}
+.halka .alt{color:var(--soluk);font-size:12px;margin-top:2px;min-height:17px}
+.cubuklar{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+.cubuk .ust2{display:flex;justify-content:space-between;align-items:baseline}
+.cubuk .ust2 b{font-size:19px}.cubuk .ust2 b small{font-size:13px;color:var(--soluk);font-weight:500}
+.cubuk .iz{height:6px;background:#34353c;border-radius:3px;margin-top:6px;overflow:hidden}
+.cubuk .iz i{display:block;height:100%;background:linear-gradient(90deg,var(--turuncu),var(--turuncu2));border-radius:3px;transition:width .6s}
+.cubuk .not{color:var(--soluk);font-size:12px;margin-top:4px}
+.tablo{display:grid;grid-template-columns:1fr auto;border-radius:10px;overflow:hidden}
+.tablo div{padding:6px 10px;background:var(--kart2);border-bottom:1px solid var(--kart)}
+.tablo div:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.tablo .sicak{color:var(--turuncu2)}.tablo .cok{color:var(--kirmizi)}
+.modlar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mod{background:var(--kart2);border:1.5px solid var(--cizgi);border-radius:12px;padding:12px 8px 10px;text-align:center;transition:border-color .15s,background .15s}
+.mod:hover:not(:disabled){border-color:#55565e}
+.mod svg{width:34px;height:34px;stroke:var(--yazi);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.mod .ad{font-weight:700;margin-top:6px}.mod .ac{color:var(--soluk);font-size:11px;margin-top:2px}
+.mod.secili{border-color:var(--turuncu);background:linear-gradient(180deg,rgba(255,122,26,.13),rgba(255,122,26,.03))}
+.mod.secili svg{stroke:var(--turuncu)}
+.mod:disabled{opacity:.45;cursor:not-allowed}
+.mod.bekliyor{opacity:.6}
+.satir{display:flex;align-items:center;gap:10px;background:var(--kart2);border-radius:10px;padding:9px 11px}
+.satir+.satir{margin-top:8px}
+.satir .metin{flex:1;min-width:0}.satir .metin b{display:block;font-weight:600}.satir .metin small{color:var(--soluk);font-size:11.5px}
+select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radius:8px;padding:6px 10px;font:inherit}
+.anahtar{width:46px;height:26px;border-radius:13px;background:#3a3b42;position:relative;flex:none;transition:background .15s}
+.anahtar::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.anahtar.acik{background:var(--turuncu)}.anahtar.acik::after{left:23px}
+.dugme{background:#2a2b31;border:1px solid #3a3b42;border-radius:8px;padding:7px 12px;font-weight:600;white-space:nowrap}
+.dugme:hover{border-color:var(--turuncu)}
+.dugme.ana{background:var(--turuncu);border-color:var(--turuncu);color:#1a0d02}
+.araclar{display:flex;flex-wrap:wrap;gap:8px}
+.bas-liste{max-height:none}
+.bas-ogesi{display:flex;align-items:center;gap:12px;padding:9px 12px;background:var(--kart2);border-radius:9px}
+.bas-ogesi+.bas-ogesi{margin-top:6px}
+.bas-ogesi .metin{flex:1;min-width:0}
+.bas-ogesi .metin b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bas-ogesi .metin small{display:block;color:var(--soluk);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bas-ogesi.kapali .metin b{color:var(--soluk)}
+.ipucu{color:var(--soluk);font-size:12px;margin:6px 2px 0}
+.bildirim{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#26272d;border:1px solid #3a3b42;border-radius:10px;padding:10px 16px;opacity:0;transition:.2s;pointer-events:none;max-width:80%}
+.bildirim.goster{opacity:1;transform:translateX(-50%)}
+.bildirim.hata{border-color:var(--kirmizi)}
+
+.kayit-ogesi{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--kart2);border-radius:9px;cursor:pointer}
+.kayit-ogesi+.kayit-ogesi{margin-top:6px}.kayit-ogesi:hover{background:#2a2b31}
+.kayit-ogesi .metin{flex:1;min-width:0}.kayit-ogesi b{display:block;font-weight:600}.kayit-ogesi small{color:var(--soluk);font-size:11.5px}
+.kayit-ogesi .fps{font-size:18px;font-weight:700;color:var(--yesil)}
+.nokta-s{width:9px;height:9px;border-radius:50%;flex:none}.n-iyi{background:var(--yesil)}.n-uyari{background:var(--turuncu2)}.n-sorun{background:var(--kirmizi)}
+.rapor-arka{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:20}.rapor-arka.gizli{display:none}
+.rapor-kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;width:min(860px,94vw);max-height:90vh;overflow:auto;padding:18px 20px}
+.rapor-ust{display:flex;align-items:center;gap:10px}.rapor-ust h3{margin:0;font-size:17px;flex:1}
+.metrikler{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:14px 0}
+.metrik{background:var(--kart2);border-radius:10px;padding:10px 12px}.metrik small{color:var(--soluk);font-size:11.5px}.metrik b{display:block;font-size:20px}
+.bulgu{display:flex;gap:10px;padding:10px 12px;background:var(--kart2);border-radius:10px}.bulgu+.bulgu{margin-top:6px}.bulgu .nokta-s{margin-top:5px}
+.bulgu b{display:block}.bulgu span{color:#c9cad1;font-size:12.5px}
+.grafik{background:var(--kart2);border-radius:10px;padding:10px;margin-top:12px}.grafik svg{width:100%;height:180px;display:block}
+.lejant{display:flex;gap:14px;font-size:11.5px;color:var(--soluk);margin-top:4px}.lejant i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.baslik-satir{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dugme.kucuk{padding:4px 10px;font-size:12px}
+.satir.alt-satir{margin-top:-6px;padding-left:28px;border-top-left-radius:0;border-top-right-radius:0}
+.satir.alt-satir select{min-width:190px}
+.sutun.sag{overflow:hidden;padding-right:0}
+.sag .sabit{display:flex;flex-direction:column;gap:10px;flex:none}
+.sag .kaydir{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
+.sag .kaydir::-webkit-scrollbar{width:8px}.sag .kaydir::-webkit-scrollbar-thumb{background:#34353c;border-radius:4px}
+@media (max-width:700px){main{grid-template-columns:1fr;overflow:auto}.sutun,.sutun.sag,.sag .kaydir{overflow:visible}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+:focus-visible{outline:2px solid var(--turuncu2);outline-offset:2px}
+</style>
+</head>
+<body>
+<header class="ust">
+  <h1><b>Slayer</b> Control Center</h1>
+  <span class="bilgi" id="durumYazi"><span class="nokta"></span>Bağlanıyor…</span>
+  <button class="dugme" id="cik" title="Arka planda çalışmayı da durdurur (Windows tuşu kilidi de kalkar)">Tamamen kapat</button>
+  <span class="pencere-dugmeleri"><button class="pd" id="pKucult" title="Simge durumuna küçült" aria-label="Küçült"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button><button class="pd pd-kapat" id="pKapat" title="Kapat (simgede çalışmaya devam eder)" aria-label="Kapat"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></span>
+</header>
+<main>
+  <section class="sutun">
+    <div class="baslik-satir"><h2>Donanım İzleme</h2><button class="dugme ana kucuk" id="ram" title="Programların kullanmadığı belleği boşaltır (hiçbiri kapanmaz)">🧠 RAM'i temizle</button></div>
+    <div class="kart">
+      <div class="halkalar">
+        <div class="halka"><div class="ad">CPU Kullanımı</div><svg viewBox="0 0 160 160" id="hCpu"></svg><div class="alt" id="cpuAlt"></div></div>
+        <div class="halka"><div class="ad">GPU Kullanımı</div><svg viewBox="0 0 160 160" id="hGpu"></svg><div class="alt" id="gpuAlt"></div></div>
+      </div>
+      <div class="cubuklar">
+        <div class="cubuk"><div class="ust2"><span>Disk (C:)</span><b id="diskY">–</b></div><div class="iz"><i id="diskI" style="width:0"></i></div><div class="not" id="diskN"></div></div>
+        <div class="cubuk"><div class="ust2"><span>Bellek</span><b id="ramY">–</b></div><div class="iz"><i id="ramI" style="width:0"></i></div><div class="not" id="ramN"></div></div>
+      </div>
+    </div>
+    <div class="tablo" id="tablo"></div>
+  </section>
+
+  <section class="sutun sag">
+   <div class="sabit">
+    <div class="baslik-satir"><h2>Modlar</h2><span class="ipucu" id="modNot"></span></div>
+    <div class="modlar" id="modlar">
+      <button class="mod" data-mod="performans"><svg viewBox="0 0 48 48"><path d="M8 32a16 16 0 1 1 32 0"/><path d="M24 32l9-10"/><circle cx="24" cy="32" r="2.4"/><path d="M12 32h3M33 32h3M24 16v3"/></svg><div class="ad">Yüksek Performans</div><div class="ac">Oyun: fanlar ve güç en üstte</div></button>
+      <button class="mod" data-mod="dengeli"><svg viewBox="0 0 48 48"><path d="M24 8v32M14 40h20M10 14h28"/><path d="M10 14l-5 12a5 5 0 0 0 10 0zM38 14l-5 12a5 5 0 0 0 10 0z"/></svg><div class="ad">Dengeli</div><div class="ac">Günlük kullanım</div></button>
+      <button class="mod" data-mod="pil"><svg viewBox="0 0 48 48"><rect x="15" y="9" width="18" height="32" rx="3"/><path d="M20 6h8"/><path d="M25 17l-4 8h6l-4 8"/></svg><div class="ad">Süper Pil Ömrü</div><div class="ac">Prizde değilken en uzun pil</div></button>
+      <button class="mod" data-mod="silent"><svg viewBox="0 0 48 48"><path d="M8 18c5-5 11-5 16 0s11 5 16 0M8 26c5-5 11-5 16 0s11 5 16 0M8 34c5-5 11-5 16 0s11 5 16 0"/></svg><div class="ad">Silent</div><div class="ac">Sessiz fan, turbo kapalı</div></button>
+    </div>
+   </div>
+   <div class="kaydir">
+    <div class="satir"><div class="metin"><b>🌡️ Isı sınırı (bütün modlarda)</b><small id="sinirNot">Serinken tam güç; işlemci hedefe yaklaşınca sadece gerektiği kadar yavaşlar</small></div>
+      <select id="isiSinir"><option value="0">Kapalı</option><option value="70">70 °C</option><option value="75">75 °C</option><option value="80">80 °C</option></select></div>
+
+    <div class="satir"><div class="metin"><b>⚡ Windows güç modu</b><small id="gucNot">Windows Ayarlar › Güç ve pil'deki ayarın aynısı</small></div></div>
+    <div class="satir alt-satir"><div class="metin"><b>Prize takılı</b></div><select id="gucPriz"><option value="verimli">En iyi güç verimliliği</option><option value="dengeli">Dengeli</option><option value="performans">En iyi performans</option></select></div>
+    <div class="satir alt-satir"><div class="metin"><b>Pilde</b></div><select id="gucPil"><option value="verimli">En iyi güç verimliliği</option><option value="dengeli">Dengeli</option><option value="performans">En iyi performans</option></select></div>
+
+    <div class="satir"><div class="metin"><b>🖥️ Özet ekranı</b><small>Her zaman üstte, yarı saydam: mod, CPU/GPU, VRAM, RAM, fan, pil. Tutup istediğin ekrana sürükle. ⚙ çarkından nelerin görüneceğini (FPS dahil) seçersin</small></div>
+      <button class="anahtar" id="ozet" role="switch" aria-label="Özet ekranı"></button></div>
+
+    <div class="baslik-satir"><h2>🎮 Oyun kayıtları</h2><button class="dugme kucuk" id="kayitYenile">Yenile</button></div>
+    <div id="kayitListe"><div class="ipucu">Özet ekranındaki ⏺ düğmesine bas, oyunu oyna, bitince tekrar bas: FPS, takılma, darboğaz ve ısı raporu burada çıkar.</div></div>
+
+    <h2>Genel Ayarlar</h2>
+    <div>
+      <div class="satir"><div class="metin"><b>Pil şarj sınırı</b><small>Hep prizdeyse %60–80 pilin ömrünü uzatır</small></div>
+        <select id="pil"><option value="60">%60</option><option value="80">%80</option><option value="100">%100</option></select></div>
+      <div class="satir"><div class="metin"><b>Fn ↔ Windows tuşu yer değiştirsin</b><small>Klavyenin sol altındaki Fn ve Windows tuşlarının görevini takas eder</small></div>
+        <button class="anahtar" id="fn" role="switch" aria-label="Fn ve Windows tuşu takası"></button></div>
+      <div class="satir"><div class="metin"><b>Windows tuşunu kilitle</b><small>Oyunda yanlışlıkla basınca masaüstüne düşmezsin (uygulama açıkken)</small></div>
+        <button class="anahtar" id="winKilit" role="switch" aria-label="Windows tuşu kilidi"></button></div>
+      <div class="satir"><div class="metin"><b>Windows açılınca başlasın</b><small>Arka planda sessizce çalışır; Windows tuşu kilidi hep geçerli olur, açınca anında gelir</small></div>
+        <button class="anahtar" id="otomatik" role="switch" aria-label="Windows açılınca başlasın"></button></div>
+      <div class="satir"><div class="metin"><b>ThrottleStop</b><small id="tsNot">Aranıyor…</small></div>
+        <button class="dugme" id="ts">Başlat</button></div>
+      <div class="satir"><div class="metin"><b>ThrottleStop Windows açılınca başlasın</b><small>30 W güç sınırın sadece ThrottleStop açıkken geçerli; girişten 20 sn sonra kendiliğinden açılır</small></div>
+        <button class="anahtar" id="tsOto" role="switch" aria-label="ThrottleStop otomatik başlasın"></button></div>
+    </div>
+
+    <h2>Araçlar</h2>
+    <div class="araclar">
+      <button class="dugme" data-arac="temizlik">🧹 Disk temizliği</button>
+      <button class="dugme" data-arac="gorev">📊 Görev Yöneticisi</button>
+      <button class="dugme" data-arac="guc">⚡ Güç seçenekleri</button>
+      <button class="dugme" data-arac="featuremgr">Feature Manager'ı aç</button>
+    </div>
+
+    <div class="baslik-satir"><h2>Başlangıçta açılanlar</h2><button class="dugme" id="basYenile">Yenile</button></div>
+    <div class="bas-liste" id="basListe"><div class="ipucu">Yükleniyor…</div></div>
+    <p class="ipucu">Kapattığın program silinmez, sadece Windows açılırken kendiliğinden başlamaz. Windows'un Görev Yöneticisi › Başlangıç sekmesiyle aynı ayar.</p>
+   </div>
+  </section>
+</main>
+<div class="bildirim" id="bildirim"></div>
+<div class="rapor-arka gizli" id="rapor"><div class="rapor-kart" id="raporKart"></div></div>
+
+<script>
+const ANAHTAR = location.hash.slice(1);
+const $ = s => document.querySelector(s);
+async function api(yol, govde) {
+  const r = await fetch(yol, { method: govde ? 'POST' : 'GET', headers: { 'x-anahtar': ANAHTAR, 'content-type': 'application/json' }, body: govde ? JSON.stringify(govde) : undefined });
+  const j = await r.json().catch(() => ({ ok: false, hata: 'yanıt okunamadı' }));
+  if (!r.ok || j.ok === false) throw new Error(j.hata || ('HTTP ' + r.status));
+  return j;
+}
+// 🪟 Kendi penceremizde (WebView2) başlık çubuğu bizim: sürükle, küçült, kapat, kenardan boyutlandır
+if (window.chrome && window.chrome.webview) {
+  document.documentElement.classList.add('kendi');
+  const pen = (islem, yon) => fetch('/api/pencere', { method: 'POST', headers: { 'x-anahtar': ANAHTAR, 'content-type': 'application/json' }, body: JSON.stringify({ islem, yon }) }).catch(() => {});
+  const K = 6, kenar = e => { const w = innerWidth, h = innerHeight, x = e.clientX, y = e.clientY, s = x < K, sg = x > w - K, u = y < K, a = y > h - K;
+    return u && s ? 13 : u && sg ? 14 : a && s ? 16 : a && sg ? 17 : s ? 10 : sg ? 11 : u ? 12 : a ? 15 : 0; };
+  const imlec = { 10: 'kenar-k', 11: 'kenar-k', 12: 'kenar-d', 15: 'kenar-d', 13: 'kenar-kd', 17: 'kenar-kd', 14: 'kenar-dk', 16: 'kenar-dk' };
+  addEventListener('mousemove', e => { const k = kenar(e); document.body.className = document.body.className.replace(/\bkenar-\w+/g, '').trim(); if (k) document.body.classList.add(imlec[k]); });
+  addEventListener('mousedown', e => {
+    if (e.button !== 0) return; const k = kenar(e);
+    if (k) { e.preventDefault(); pen('boyut', k); return; }
+    if (e.target.closest('.ust') && !e.target.closest('button,select,a,input')) { e.preventDefault(); e.detail === 2 ? pen('buyut') : pen('surukle'); }
+  });
+  document.getElementById('pKucult').onclick = () => pen('kucult');
+  document.getElementById('pKapat').onclick = () => pen('kapat');
+}
+let bt;
+function bildir(m, hata) { const b = $('#bildirim'); b.textContent = m; b.className = 'bildirim goster' + (hata ? ' hata' : ''); clearTimeout(bt); bt = setTimeout(() => b.className = 'bildirim', hata ? 5000 : 2200); }
+
+// Halka göstergeler (görseldeki gibi: dış çentikli halka + iç ince halka)
+function halka(svg, yuzde, etiket) {
+  const n = 48, dolu = Math.round(n * Math.min(100, Math.max(0, yuzde)) / 100);
+  let h = '';
+  for (let i = 0; i < n; i++) {
+    const a = (-225 + i * (270 / (n - 1))) * Math.PI / 180, r1 = 66, r2 = i < dolu ? 76 : 72;
+    const renk = i < dolu ? (yuzde > 85 ? 'var(--kirmizi)' : 'var(--turuncu)') : '#4a4b52';
+    h += `<line x1="${80 + r1 * Math.cos(a)}" y1="${80 + r1 * Math.sin(a)}" x2="${80 + r2 * Math.cos(a)}" y2="${80 + r2 * Math.sin(a)}" stroke="${renk}" stroke-width="2.4" stroke-linecap="round"/>`;
+  }
+  h += `<circle cx="80" cy="80" r="52" fill="none" stroke="var(--turuncu)" stroke-width="1.5" opacity=".9"/>`;
+  h += `<text x="80" y="84" text-anchor="middle" fill="var(--yazi)" font-size="30" font-weight="700">${Math.round(yuzde)}</text><text x="80" y="104" text-anchor="middle" fill="var(--soluk)" font-size="13">${etiket || '%'}</text>`;
+  svg.innerHTML = h;
+}
+const hiz = b => b == null ? '–' : b > 1048576 ? (b / 1048576).toFixed(1) + ' MB/s' : (b / 1024).toFixed(b > 10240 ? 0 : 1) + ' KB/s';
+const fanYaz = r => r > 0 ? `${r.toLocaleString('tr-TR')} RPM` : '<span title="Sıcaklık düşükken fan kendiliğinden duruyor, ısınınca döner" style="color:var(--soluk)">durdu (soğuk)</span>';
+const isiSinif = c => c >= 90 ? 'cok' : c >= 75 ? 'sicak' : '';
+
+let son = null, islem = false;
+function ciz(d) {
+  son = d;
+  const g = d.gpu || {}, ec = d.ec || {};
+  halka($('#hCpu'), d.cpu || 0); $('#cpuAlt').textContent = ec.ok ? `${ec.cpuIsi} °C` : '';
+  halka($('#hGpu'), g.kullanim || 0); $('#gpuAlt').textContent = g.var ? `${Math.round(g.isi)} °C · ${Math.round(g.guc)} W` : 'GPU uykuda / okunamadı';
+  $('#diskY').innerHTML = `${Math.round(d.disk)}<small>%</small>`; $('#diskI').style.width = d.disk + '%'; $('#diskN').textContent = `${d.diskBosGB.toFixed(0)} GB boş / ${d.diskGB.toFixed(0)} GB`;
+  $('#ramY').innerHTML = `${Math.round(d.ram)}<small>%</small>`; $('#ramI').style.width = d.ram + '%'; $('#ramN').textContent = `${d.ramGB.toFixed(0)} GB toplam`;
+  const sat = [
+    ['CPU sıcaklığı', ec.ok ? `<span class="${isiSinif(ec.cpuIsi)}">${ec.cpuIsi} °C</span>` : '–'],
+    ['CPU gücü', d.cpuW >= 0 ? `${d.cpuW.toFixed(1)} W` : '<span style="color:var(--soluk)">okunamıyor</span>'],
+    ['GPU sıcaklığı', ec.ok ? `<span class="${isiSinif(ec.gpuIsi)}">${ec.gpuIsi} °C</span>` : '–'],
+    ['Fan 1 (CPU)', ec.ok ? fanYaz(ec.fan[0]) : '–'],
+    ['Fan 2 (GPU)', ec.ok ? fanYaz(ec.fan[1]) : '–'],
+    ['GPU saati', g.var ? `${g.saat} MHz` : '–'],
+    ['VRAM saati', g.var ? `${g.vram} MHz` : '–'],
+    ['GPU gücü', g.var ? `${g.guc.toFixed(1)} W` : '–'],
+    ['İndirme', hiz(d.netAlHiz)], ['Yükleme', hiz(d.netVerHiz)],
+    ['Pil sınırı', ec.ok ? `%${ec.d7 - 128}` : '–'],
+  ];
+  $('#tablo').innerHTML = sat.map(([a, b]) => `<div>${a}</div><div>${b}</div>`).join('');
+  if (!islem) {
+    document.querySelectorAll('.mod[data-mod]').forEach(b => b.classList.toggle('secili', b.dataset.mod === d.mod));
+    if (ec.ok) $('#pil').value = String(ec.d7 - 128);
+    $('#fn').classList.toggle('acik', ec.ok && (ec.e8 & 0x10) !== 0);
+    $('#winKilit').classList.toggle('acik', !!d.winKilit);
+    $('#otomatik').classList.toggle('acik', !!d.otomatik);
+    $('#tsOto').classList.toggle('acik', !!d.tsOtomatik); $('#tsOto').disabled = !d.tsYol;
+    $('#ozet').classList.toggle('acik', !!d.ozet);
+    if (d.gucModu) { if (document.activeElement !== $('#gucPriz') && d.gucModu.prizde) $('#gucPriz').value = d.gucModu.prizde; if (document.activeElement !== $('#gucPil') && d.gucModu.pilde) $('#gucPil').value = d.gucModu.pilde;
+      $('#gucNot').textContent = `Şu an ${d.gucModu.simdiPrizde ? 'prize takılı' : 'pilde'} · Windows Ayarlar › Güç ve pil ile aynı ayar`; }
+    if (d.sinir && document.activeElement !== $('#isiSinir')) $('#isiSinir').value = String(d.sinir.hedefAyar || 0);
+  }
+  { const s = d.sinir || {}, ghz = m => (m / 1000).toFixed(1) + ' GHz';
+    $('#sinirNot').textContent = !s.hedefAyar ? 'Kapalı: Yüksek Performans sınırsız çalışır'
+      : !s.aktif ? `${s.hedefAyar} °C · başlıyor…`
+      : s.sinirMHz ? `${s.hedefAyar} °C tutuluyor · işlemci şu an ${s.cpuC} °C, hız sınırı ${ghz(s.sinirMHz)}${s.mhz ? ` (çalışan ${ghz(s.mhz)})` : ''}`
+      : `${s.hedefAyar} °C · işlemci ${s.cpuC} °C, sınır yok${s.mhz ? ` (${ghz(s.mhz)})` : ''}`; }
+  if (d.kayit && d.kayit.yeniRapor && d.kayit.yeniRapor !== sonGosterilen) { sonGosterilen = d.kayit.yeniRapor; kayitlariYukle(); raporAc(d.kayit.yeniRapor); }
+  $('#modNot').textContent = ec.ok ? '' : 'Kontrol çipi okunamadı';
+  $('#tsNot').textContent = d.tsYol ? (d.throttlestop ? 'Çalışıyor' : 'Kapalı') : 'Bulunamadı (İndirilenler\\ThrottleStop_9.6)';
+  $('#ts').textContent = d.throttlestop ? 'Kapat' : 'Başlat'; $('#ts').disabled = !d.tsYol;
+  const n = $('#durumYazi');
+  n.innerHTML = ec.ok ? `<span class="nokta"></span>${g.ad || 'Bağlı'} · ${new Date().toLocaleTimeString('tr-TR')}` : `<span class="nokta kotu"></span>${ec.hata || 'Kontrol çipi okunamadı'}`;
+}
+let hataSay = 0;
+async function yenile() {
+  try { ciz(await api('/api/durum')); hataSay = 0; }
+  catch (e) { if (++hataSay > 2) $('#durumYazi').innerHTML = `<span class="nokta kotu"></span>Uygulamaya ulaşılamıyor`; }
+  // Pencere görünmüyorken (küçültülmüş) yavaşla: bilgisayarı boşuna yormasın
+  setTimeout(yenile, document.hidden ? 6000 : 1500);
+}
+yenile();
+
+async function yap(fn, basari) {
+  islem = true;
+  try { await fn(); if (basari) bildir(basari); }
+  catch (e) { bildir('Olmadı: ' + e.message, true); }
+  finally { islem = false; }
+  try { ciz(await api('/api/durum')); } catch { }
+}
+document.querySelectorAll('.mod[data-mod]').forEach(b => b.onclick = () => {
+  if (b.disabled) return;
+  document.querySelectorAll('.mod').forEach(x => x.classList.remove('secili')); b.classList.add('secili', 'bekliyor');
+  yap(() => api('/api/mod', { mod: b.dataset.mod }), b.querySelector('.ad').textContent + ' açıldı').finally(() => b.classList.remove('bekliyor'));
+});
+$('#ozet').onclick = () => { const a = !$('#ozet').classList.contains('acik'); $('#ozet').classList.toggle('acik', a); yap(() => api('/api/ozet', { ac: a }), a ? 'Özet ekranı açıldı: tutup istediğin yere sürükle' : 'Özet ekranı kapandı'); };
+const gucAd = { verimli: 'En iyi güç verimliliği', dengeli: 'Dengeli', performans: 'En iyi performans' };
+$('#gucPriz').onchange = e => yap(async () => { const r = await api('/api/gucmodu', { kaynak: 'prizde', mod: e.target.value }); bildir(`Prize takılıyken: ${gucAd[e.target.value]}${r.bekliyor ? ' · kabloyu takınca uygulanacak' : ''}`); }, null);
+$('#gucPil').onchange = e => yap(async () => { const r = await api('/api/gucmodu', { kaynak: 'pilde', mod: e.target.value }); bildir(`Pildeyken: ${gucAd[e.target.value]}${r.bekliyor ? ' · kabloyu çıkarınca uygulanacak' : ''}`); }, null);
+$('#isiSinir').onchange = e => yap(() => api('/api/isisinir', { hedef: +e.target.value }), +e.target.value ? `Isı sınırı ${e.target.value} °C` : 'Isı sınırı kapandı');
+$('#pil').onchange = e => yap(() => api('/api/pil', { yuzde: +e.target.value }), `Pil sınırı %${e.target.value}`);
+$('#fn').onclick = () => { const a = !$('#fn').classList.contains('acik'); $('#fn').classList.toggle('acik', a); yap(() => api('/api/fn', { acik: a }), a ? 'Fn ve Windows tuşu yer değiştirdi' : 'Fn ve Windows tuşu eski yerinde'); };
+$('#winKilit').onclick = () => { const a = !$('#winKilit').classList.contains('acik'); $('#winKilit').classList.toggle('acik', a); yap(() => api('/api/winkilit', { kilit: a }), a ? 'Windows tuşu kilitlendi' : 'Windows tuşu açıldı'); };
+$('#otomatik').onclick = () => { const a = !$('#otomatik').classList.contains('acik'); $('#otomatik').classList.toggle('acik', a); yap(() => api('/api/otomatik', { ac: a }), a ? 'Windows açılınca arka planda başlayacak' : 'Otomatik açılış kapandı'); };
+$('#tsOto').onclick = () => { const a = !$('#tsOto').classList.contains('acik'); $('#tsOto').classList.toggle('acik', a); yap(() => api('/api/tsotomatik', { ac: a }), a ? 'ThrottleStop artık Windows açılınca başlayacak' : 'ThrottleStop otomatik başlamayacak'); };
+$('#ram').onclick = async () => {
+  const b = $('#ram'); b.disabled = true; b.textContent = '🧠 Temizleniyor…';
+  try { const r = await api('/api/ram', {}); bildir(r.kazancMB > 50 ? `${(r.kazancMB / 1024).toFixed(1)} GB boşaldı (${r.program} program)` : 'Zaten boştu, kayda değer bir şey çıkmadı'); }
+  catch (e) { bildir('Olmadı: ' + e.message, true); }
+  finally { b.disabled = false; b.textContent = "🧠 RAM'i temizle"; }
+};
+$('#cik').onclick = async () => { try { await api('/api/cik', {}); } catch { } document.body.innerHTML = '<p style="padding:40px;text-align:center;color:#8d8f99">Slayer Control Center kapandı. Bu pencereyi kapatabilirsin.</p>'; setTimeout(() => window.close(), 800); };
+$('#ts').onclick = () => yap(() => api('/api/throttlestop', { ac: !(son && son.throttlestop) }));
+document.querySelectorAll('[data-arac]').forEach(b => b.onclick = () => yap(() => api('/api/ac', { arac: b.dataset.arac })));
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function baslangic() {
+  try {
+    const j = await api('/api/baslangic'); const l = (j.liste || []).sort((a, b) => (b.acik - a.acik) || a.ad.localeCompare(b.ad, 'tr'));
+    $('#basListe').innerHTML = l.length ? l.map((x, i) => `<div class="bas-ogesi ${x.acik ? '' : 'kapali'}"><div class="metin"><b>${esc(x.ad)}</b><small title="${esc(x.komut)}">${esc(x.yer)} · ${esc(x.komut)}</small></div><button class="anahtar ${x.acik ? 'acik' : ''}" role="switch" aria-label="${esc(x.ad)}" data-i="${i}"></button></div>`).join('') : '<div class="ipucu">Başlangıçta açılan program yok.</div>';
+    $('#basListe').querySelectorAll('[data-i]').forEach(b => b.onclick = async () => {
+      const x = l[+b.dataset.i], a = !x.acik;
+      try { const r = await api('/api/baslangic', { k: x.k, ad: x.ad, acik: a }); x.acik = r.acik; b.classList.toggle('acik', x.acik); b.closest('.bas-ogesi').classList.toggle('kapali', !x.acik); bildir(`${x.ad}: ${x.acik ? 'açılışta başlayacak' : 'açılışta başlamayacak'}`); }
+      catch (e) { bildir('Olmadı: ' + e.message, true); }
+    });
+  } catch (e) { $('#basListe').innerHTML = `<div class="ipucu">Okunamadı: ${esc(e.message)}</div>`; }
+}
+baslangic(); $('#basYenile').onclick = baslangic;
+// 🎮 Oyun kayıtları ve raporu
+let kayitlar = [], sonGosterilen = '';
+const sureYaz = sn => sn >= 3600 ? `${Math.floor(sn / 3600)} sa ${Math.floor(sn % 3600 / 60)} dk` : `${Math.floor(sn / 60)} dk ${sn % 60} sn`;
+async function kayitlariYukle() {
+  try {
+    kayitlar = (await api('/api/kayitlar')).liste || [];
+    if (!kayitlar.length) return;
+    const en = r => (r.bulgular || []).some(b => b.seviye === 'sorun') ? 'sorun' : (r.bulgular || []).some(b => b.seviye === 'uyari') ? 'uyari' : 'iyi';
+    $('#kayitListe').innerHTML = kayitlar.map((r, i) => `<div class="kayit-ogesi" data-k="${i}"><span class="nokta-s n-${en(r)}"></span><div class="metin"><b>${esc(r.oyun || 'Oyun')} · ${esc(r.baslangic)}</b><small>${sureYaz(r.sure)} · ${esc(r.mod || '')} · %1 düşük ${Math.round(r.dusuk || 0)} · ${r.takilma} takılma</small></div><span class="fps">${Math.round(r.fpsOrt || 0)}</span></div>`).join('');
+    $('#kayitListe').querySelectorAll('[data-k]').forEach(el => el.onclick = () => raporAc(kayitlar[+el.dataset.k].id));
+  } catch { }
+}
+function cizgi(o, al, maks, renk) {
+  if (!o.length) return '';
+  const W = 800, H = 170, son = o[o.length - 1].T || 1;
+  const p = o.map(x => `${(x.T / son * W).toFixed(1)},${(H - Math.min(1, Math.max(0, al(x) / maks)) * (H - 6) - 3).toFixed(1)}`).join(' ');
+  return `<polyline points="${p}" fill="none" stroke="${renk}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
+}
+async function raporAc(id) {
+  let r; try { r = (await api('/api/kayit?id=' + id)).rapor; } catch (e) { bildir('Rapor açılamadı: ' + e.message, true); return; }
+  api('/api/kayit', { islem: 'goruldu', id }).catch(() => {});
+  const o = r.ornekler || [], fpsMax = Math.max(60, ...o.map(x => x.FPS || 0)) * 1.1;
+  $('#raporKart').innerHTML = `<div class="rapor-ust"><h3>🎮 ${esc(r.oyun || 'Oyun')} · ${esc(r.baslangic)}</h3><span class="ipucu">${sureYaz(r.sure)} · ${esc(r.mod || '')}</span>
+      <button class="dugme kucuk" id="raporSil">Sil</button><button class="dugme kucuk" id="raporKapat">Kapat</button></div>
+    <div class="metrikler">
+      <div class="metrik"><small>Ortalama FPS</small><b>${Math.round(r.fpsOrt)}</b></div>
+      <div class="metrik"><small>%1 düşük</small><b>${Math.round(r.dusuk)}</b></div>
+      <div class="metrik"><small>En düşük</small><b>${Math.round(r.fpsMin)}</b></div>
+      <div class="metrik"><small>Takılma</small><b>${r.takilma}</b></div>
+      <div class="metrik"><small>CPU en yüksek</small><b>${r.cpuCMax} °C</b></div>
+      <div class="metrik"><small>GPU en yüksek</small><b>${r.gpuCMax} °C</b></div>
+    </div>
+    ${(r.bulgular || []).map(b => `<div class="bulgu"><span class="nokta-s n-${b.seviye}"></span><div><b>${esc(b.baslik)}</b><span>${esc(b.aciklama)}</span></div></div>`).join('')}
+    <div class="grafik"><svg viewBox="0 0 800 170" preserveAspectRatio="none">
+      ${cizgi(o, x => x.FPS || 0, fpsMax, '#4ade80')}${cizgi(o, x => x.GPU, 100, '#5aa9ff')}${cizgi(o, x => x.CPUC, 100, '#ff7a1a')}</svg>
+      <div class="lejant"><span><i style="background:#4ade80"></i>FPS (en çok ${Math.round(fpsMax / 1.1)})</span><span><i style="background:#5aa9ff"></i>GPU kullanımı %</span><span><i style="background:#ff7a1a"></i>CPU °C</span></div></div>`;
+  $('#rapor').classList.remove('gizli');
+  $('#raporKapat').onclick = () => $('#rapor').classList.add('gizli');
+  $('#raporSil').onclick = async () => { await api('/api/kayit', { islem: 'sil', id }).catch(() => {}); $('#rapor').classList.add('gizli'); kayitlariYukle(); };
+}
+$('#rapor').onclick = e => { if (e.target.id === 'rapor') $('#rapor').classList.add('gizli'); };
+$('#kayitYenile').onclick = kayitlariYukle;
+kayitlariYukle();
+
+</script>
+</body>
+</html>

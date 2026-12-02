@@ -1,0 +1,18 @@
+Performans Testi - kaynak kod (2 Aralık 2026'da son exe'den yeniden kuruldu)
+
+Derleme:
+  set GOOS=windows
+  set GOARCH=amd64
+  go build -ldflags="-H windowsgui -s -w" -o PerformansTesti.exe
+
+Dosyalar:
+  main.go     yönetici izni, tek kopya        win.go     Windows API tanımları
+  pencere.go  küçük pencere, Ctrl+Shift+R, saniyelik ölçüm döngüsü
+  fps.go      FPS (ETW)     olcum.go  işlemci/çekirdek/iş parçacığı, RAM, DPC, disk, arka plan programları
+  nvml.go     NVIDIA kart (güç sınırı, kısılma, PCIe, Resizable BAR)
+  sistem.go   kayıt öncesi sistem bilgisi (sistem.ps1 birebir aynı), oyunun diski
+  ayar.go     oyun içi ayarlar (LoL, Valorant, Fortnite, Marvel Rivals, CS2)
+  kayit.go    kayıt ve analiz (bulgular)
+  puan.go     puan, öneri tablosu, beklenen FPS (oyun tablosu birebir aynı)
+  yukseltme.go sistem puanı ve yükseltme önerileri
+  rapor.html  rapor sayfası (birebir aynı)
