@@ -677,6 +677,14 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 			yukPerf = append(yukPerf, x.Perf)
 		}
 	}
+	if len(yukPerf) < 10 { // oyun yoksa/yük azsa bütün saniyeler (boşta da en hızlı çekirdek turboya çıkar)
+		yukPerf = yukPerf[:0]
+		for _, x := range hepsi {
+			if x.Perf >= 0 {
+				yukPerf = append(yukPerf, x.Perf)
+			}
+		}
+	}
 	turboCalisti := len(yukPerf) >= 10 && yuzdelik(yukPerf, 0.95) > 105
 	if p, e := ilk("islemciDurumu"), ilk("islemciDurumuE"); ((p >= 0 && p < 100) || (e >= 0 && e < 100)) && turboCalisti {
 		// Intel hibrit işlemcilerde iki ayar var (performans ve verimlilik çekirdekleri); turbo ölçüldüyse kısıt yalnızca bir çekirdek grubunda
