@@ -627,7 +627,12 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 		bul("whea_cpu", "sorun", fmt.Sprintf("İşlemci/bellek denetleyicisi hatası (%.0f kez, 30 gün)", wc), "Windows işlemcinin kendi bildirdiği donanım hatası (makine denetimi) kaydetmiş. Genelde kararsız RAM hız profili (EXPO/XMP), hız aşırtma, düşük voltaj ayarı ya da yetersiz/eskiyen BIOS; nadiren arızalı işlemci. Önce EXPO/XMP'yi bir alt hızla dene ve BIOS'u güncelle.")
 	}
 	if wp > 0 {
-		bul("whea_pcie", "uyari", fmt.Sprintf("PCIe bağlantı hatası (%.0f kez, 30 gün)", wp), "Ekran kartı ya da NVMe SSD ile anakart arasındaki bağlantıda hata kaydedilmiş. Kartın yuvaya tam oturmaması, riser kablo ya da yuvadaki toz/sorun olabilir.")
+		// WHEA 17 = düzeltilmiş PCIe hatası: donanım kendisi düzeltti. Az sayıda olması (ASPM güç tasarrufu, NVMe/Wi-Fi) yaygın ve zararsız.
+		if wp > 30 || sayi(s["tdr"]) > 0 || sayi(s["nvHata"]) > 0 {
+			bul("whea_pcie", "uyari", fmt.Sprintf("Sık PCIe bağlantı hatası (%.0f kez, 30 gün)", wp), "Windows ekran kartı, NVMe SSD ya da başka bir PCIe aygıtıyla anakart arasında düzeltilmiş bağlantı hataları kaydetmiş. Bu sıklıkta (ya da ekran kartı sürücü hatalarıyla birlikte) kartın yuvaya tam oturmaması, riser kablo ya da yuvadaki toz olabilir.")
+		} else {
+			bul("whea_pcie", "bilgi", fmt.Sprintf("Az sayıda düzeltilmiş PCIe hatası (%.0f kez, 30 gün)", wp), "Donanım bu hataları kendisi düzeltmiş; bu kadar az olması yaygın ve zararsız (genelde PCIe güç tasarrufu, NVMe ya da Wi-Fi kartı). Oyunda siyah ekran ya da ekran kartı kopması yaşanmıyorsa bir şey yapmaya gerek yok.")
+		}
 	}
 	if wb > 0 {
 		bul("whea_bellek", "sorun", fmt.Sprintf("RAM hatası kaydı (%.0f kez, 30 gün)", wb), "Windows bellekte hata düzeltildiğini kaydetmiş: RAM kararsız ya da arızalı olabilir. EXPO/XMP'yi kapatıp Windows Bellek Tanılama (mdsched) ile test et.")
@@ -642,7 +647,13 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 		bul("intel_mikrokod", "sorun", fmt.Sprintf("Intel 13./14. nesil: BIOS güncellemesi şart (mikrokod 0x%X)", int(mk)), "Bu işlemci ailesinde (masaüstü i7/i9) eski mikrokodla zamanla kalıcı hasar veren bilinen bir voltaj hatası var; belirtisi oyunlarda rastgele çökme ve 'video belleği yetersiz' hataları. Intel'in 0x12B ve sonrası mikrokodunu içeren son BIOS'u hemen yükle. Çökme zaten başladıysa Intel'in uzatılmış garantisi kapsamında değişim mümkün.")
 	}
 	if n := sayi(s["anikapanma"]); n >= 2 {
-		bul("ani_kapanma", "uyari", fmt.Sprintf("Son 30 günde %.0f beklenmedik kapanma", n), "Bilgisayar kapatılmadan kapanmış/yeniden başlamış. Güç kaynağı, aşırı ısınma ya da kararsız RAM/hız aşırtma ayarı olabilir (elle kapatma da sayılır).")
+		if _, yeni := s["anikapanmaMavi"]; !yeni {
+			bul("ani_kapanma", "uyari", fmt.Sprintf("Son 30 günde %.0f beklenmedik kapanma", n), "Bilgisayar kapatılmadan kapanmış/yeniden başlamış. Güç kaynağı, aşırı ısınma ya da kararsız RAM/hız aşırtma ayarı olabilir (elle kapatma da sayılır).")
+		} else if mavi, tus := sayi(s["anikapanmaMavi"]), sayi(s["anikapanmaTus"]); mavi > 0 {
+			bul("ani_kapanma", "uyari", fmt.Sprintf("Son 30 günde %.0f kez mavi ekranla çöktü", mavi), fmt.Sprintf("Toplam %.0f beklenmedik kapanmanın %.0f tanesi mavi ekran (sistem çökmesi). Genelde kararsız RAM hız profili (EXPO/XMP), hız aşırtma, sürücü ya da güç kaynağı. Elle kapatma: %.0f.", n, mavi, tus))
+		} else {
+			bul("ani_kapanma", "bilgi", fmt.Sprintf("Son 30 günde %.0f düzgün kapatılmamış açılış", n), fmt.Sprintf("Hiçbirinde mavi ekran (çökme) kaydı yok; %.0f tanesinde güç tuşuna basılı tutulmuş. Geri kalanlar elektrik kesintisi, prizden çekme ya da tam donma olabilir. Oyun oynarken kendiliğinden kapanmıyorsa sorun değil; kapanıyorsa güç kaynağı ve ısınmaya bakılmalı.", tus))
+		}
 	}
 	// Oyunun diski
 	if d, ok := s["oyunDiski"].(map[string]any); ok {

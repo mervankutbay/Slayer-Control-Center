@@ -81,9 +81,9 @@ func bantKanal(cok, tek, ayarli float64, cekirdek int) string {
 	}
 	tekKanalTepe := ayarli * 8 / 1000 // GB/sn
 	switch {
-	case cok >= tekKanalTepe*1.15:
+	case cok >= tekKanalTepe: // tek kanal kendi teorik tepesini fiziksel olarak aşamaz (ölçülen verim: masaüstü/dizüstü çift kanal %62-66)
 		return "cift"
-	case cok <= tekKanalTepe*0.95 && tek*float64(cekirdek) >= tekKanalTepe*1.5:
+	case cok <= tekKanalTepe*0.85 && tek*float64(cekirdek) >= tekKanalTepe*1.5: // tek kanal pratikte tepenin %60-75'i
 		// işlemci tek kanalın çok üstünü okuyabilecek güçte ama RAM vermedi
 		return "tek"
 	}
