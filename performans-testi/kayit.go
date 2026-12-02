@@ -131,6 +131,12 @@ func raporKlasoru() string {
 	return d
 }
 
+// Bu programın süreç adı (küçük harf, .exe'siz): exe yeniden adlandırılsa da kendi yükü ölçülsün
+var kendiAd = func() string {
+	exe, _ := os.Executable()
+	return strings.ToLower(strings.TrimSuffix(filepath.Base(exe), filepath.Ext(exe)))
+}()
+
 // ---------- Kayıt durumu ----------
 var kyt struct {
 	sync.Mutex
@@ -220,6 +226,10 @@ func kayitBitir() string {
 	// Son 3 sn: oyundan çıkıp kaydı durdurma anı
 	for len(o) > 0 && o[len(o)-1].T > int64(time.Since(bas).Seconds())-3 {
 		o = o[:len(o)-1]
+	}
+	// İlk 3 sn: kaydı başlatırken (⏺'e tıklayınca oyun odağı kaybeder) kareler bozulur
+	for len(o) > 0 && o[0].T < 3 {
+		o = o[1:]
 	}
 	if len(o) < 10 {
 		bildir("Kayıt çok kısa, rapor çıkmadı (en az 2-3 dk oyna)")
@@ -602,7 +612,18 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 		}
 		return -1
 	}
-	if p, e := ilk("islemciDurumu"), ilk("islemciDurumuE"); (p >= 0 && p < 100) || (e >= 0 && e < 100) {
+	// Yük altında en hızlı çekirdeğin anma hızına göre %'si: 105'in üstü = turbo gerçekten çalışıyor
+	var yukPerf []float64
+	for _, x := range hepsi {
+		if x.Perf >= 0 && (x.Thread >= 60 || x.CPU >= 40) {
+			yukPerf = append(yukPerf, x.Perf)
+		}
+	}
+	turboCalisti := len(yukPerf) >= 10 && yuzdelik(yukPerf, 0.95) > 105
+	if p, e := ilk("islemciDurumu"), ilk("islemciDurumuE"); ((p >= 0 && p < 100) || (e >= 0 && e < 100)) && turboCalisti {
+		// Intel hibrit işlemcilerde iki ayar var (performans ve verimlilik çekirdekleri); turbo ölçüldüyse kısıt yalnızca bir çekirdek grubunda
+		bul("islemci_durumu_kismi", "bilgi", "En yüksek işlemci durumu %"+fmt.Sprint(int(min(p, e)))+" ama turbo çalışıyor", "Güç planında bir çekirdek grubunun 'en yüksek işlemci durumu' %%100'ün altında (genelde verimlilik çekirdekleri; ısı/pil için bilerek yapılmış olabilir). Kayıtta en hızlı çekirdek anma hızının %%%.0f'ine çıktı, yani turbo çalışıyor; oyun performansına etkisi küçük.", yuzdelik(yukPerf, 0.95))
+	} else if p, e := ilk("islemciDurumu"), ilk("islemciDurumuE"); (p >= 0 && p < 100) || (e >= 0 && e < 100) {
 		bul("islemci_durumu", "sorun", "Windows işlemciyi kısıyor (en yüksek işlemci durumu %"+fmt.Sprint(int(min(p, e)))+")", "Güç planında 'en yüksek işlemci durumu' %%100'ün altında. Bu, işlemcinin turbosunu kapatır: ısı ne olursa olsun işlemci tam hızına çıkamaz ve oyunlarda FPS ile %%1 düşük belirgin düşer.")
 	}
 	if ilk("turboModu") == 0 {
@@ -679,12 +700,12 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 	if pilSn > 0 {
 		bul("pil", "uyari", "Kayıt sırasında pilde çalıştı", "%d saniye prize takılı değildi: dizüstüler pilde işlemci ve ekran kartını ciddi şekilde kısar.", pilSn)
 	}
-	r.KendiYuk = surecPay["performanstesti"]
+	r.KendiYuk = surecPay[kendiAd]
 	bul("kendi_yuk", "bilgi", fmt.Sprintf("Bu programın kendi yükü: tüm işlemcinin %%%.2f'si", r.KendiYuk), "Kayıt boyunca ölçüm programının kullandığı işlemci payı. Ağır okumalar (sistem, sürücü, disk bilgisi) kayıt başlamadan önce yapıldı; kayıt sırasında sadece hafif saniyelik ölçümler alındı.")
 	// Arka plan programları (ortalama pay)
 	oyunAd := strings.ToLower(r.Oyun)
 	for ad, p := range surecPay {
-		if ad == oyunAd || ad == "performanstesti" || ad == "system" || ad == "registry" || ad == "idle" || p < 0.3 {
+		if ad == oyunAd || ad == "performanstesti" || ad == kendiAd || ad == "system" || ad == "registry" || ad == "idle" || p < 0.3 {
 			continue
 		}
 		r.Surecler = append(r.Surecler, surec{ad, p})

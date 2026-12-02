@@ -182,7 +182,7 @@ func oyunDegil(pid uint32) bool {
 			adOnbellek = map[uint32]string{}
 		}
 	}
-	return oyunOlmayanlar[ad]
+	return oyunOlmayanlar[ad] || ad == kendiAd
 }
 
 // Sürecin .exe'siz adı
