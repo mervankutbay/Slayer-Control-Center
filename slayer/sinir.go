@@ -107,7 +107,19 @@ func frekansSiniri(mhz int) error {
 	return nil
 }
 
+// Uygulanan hedef: oyun profili açıksa onun ısı sınırı, değilse ayardaki
 func isiHedefi() int {
+	switch p := profilIsi(); {
+	case p > 0:
+		return p
+	case p == -1:
+		return 0
+	}
+	return isiTemel()
+}
+
+// Ayarlardaki ısı sınırı (profilden bağımsız)
+func isiTemel() int {
 	ayarMu.Lock()
 	defer ayarMu.Unlock()
 	if ayar.IsiSinirKapali {
@@ -212,7 +224,8 @@ func sinirBilgi() map[string]any {
 	for k, v := range sinirDurum {
 		m[k] = v
 	}
-	m["hedefAyar"] = isiHedefi()
+	m["hedefAyar"] = isiTemel()
+	m["uygulanan"] = isiHedefi()
 	return m
 }
 

@@ -80,19 +80,21 @@ func mesaj(baslik, metin string) {
 
 // ---------- Ayarlar (uygulamanın kendi tuttukları) ----------
 type Ayar struct {
-	WinKilit       bool            `json:"winKilit"`
-	Ozet           bool            `json:"ozet"`      // özet ekranı açık
-	OzetX          int             `json:"ozetX"`     // özet ekranının yeri
-	OzetY          int             `json:"ozetY"`     //
-	OzetKonum      bool            `json:"ozetKonum"` // yer kaydedildi mi
-	OzetFPS        bool            `json:"ozetFps"`   // özet ekranında FPS göster (FPS ölçümü açık)
-	OzetGizli      map[string]bool `json:"ozetGizli,omitempty"`
-	Pencere        [4]int          `json:"pencere"` // x, y, genişlik, yükseklik
-	IsiHedef       int             `json:"isiHedef"`
-	IsiSinirKapali bool            `json:"isiSinirKapali"`
-	GucPriz        string          `json:"gucPriz,omitempty"` // seçilen Windows güç modu (prizde)
-	GucPil         string          `json:"gucPil,omitempty"`  // (pilde)
-	Silent         bool            `json:"silent"`            // Silent modu seçildi (turbo kapalı)
+	WinKilit        bool            `json:"winKilit"`
+	Ozet            bool            `json:"ozet"`      // özet ekranı açık
+	OzetX           int             `json:"ozetX"`     // özet ekranının yeri
+	OzetY           int             `json:"ozetY"`     //
+	OzetKonum       bool            `json:"ozetKonum"` // yer kaydedildi mi
+	OzetFPS         bool            `json:"ozetFps"`   // özet ekranında FPS göster (FPS ölçümü açık)
+	OzetGizli       map[string]bool `json:"ozetGizli,omitempty"`
+	Pencere         [4]int          `json:"pencere"` // x, y, genişlik, yükseklik
+	IsiHedef        int             `json:"isiHedef"`
+	IsiSinirKapali  bool            `json:"isiSinirKapali"`
+	GucPriz         string          `json:"gucPriz,omitempty"`         // seçilen Windows güç modu (prizde)
+	GucPil          string          `json:"gucPil,omitempty"`          // (pilde)
+	Silent          bool            `json:"silent"`                    // Silent modu seçildi (turbo kapalı)
+	Profiller       []OyunProfili   `json:"profiller"`                 // oyun profilleri (nil = ilk açılış: PUBG örneği eklenir)
+	ProfilOncekiMod string          `json:"profilOncekiMod,omitempty"` // profil açılmadan önceki mod (yarıda kalırsa geri almak için)
 }
 
 var (
@@ -110,6 +112,10 @@ func ayarYukle() {
 	}
 	if err == nil {
 		json.Unmarshal(b, &ayar)
+	}
+	if ayar.Profiller == nil {
+		ayar.Profiller = []OyunProfili{{Exe: "tslgame.exe", Ad: "PUBG", Mod: "performans", GucPriz: "performans", IsiHedef: 80}}
+		ayarKaydet()
 	}
 }
 
@@ -371,6 +377,7 @@ func durum() map[string]any {
 	d["ozetFps"] = ayar.OzetFPS
 	ayarMu.Unlock()
 	d["gucModu"] = gucModu()
+	d["profil"] = profilDurumu()
 	aktif, sure := kayitAktif()
 	kyt.Lock()
 	d["kayit"] = map[string]any{"aktif": aktif, "sure": int(sure.Seconds()), "yeniRapor": kyt.sonRapor}
@@ -755,6 +762,51 @@ func sunucu(dinleyici net.Listener) {
 		// Şu an diğer kaynaktaysak (ör. pildeyken prizde ayarı) kablo takılınca/çıkınca uygulanır
 		jsonYaz(w, map[string]any{"ok": true, "bekliyor": (kaynak == "prizde") != prizde(), "gucModu": gucModu()}, 200)
 	}))
+	mux.HandleFunc("/api/profil", korumali(func(w http.ResponseWriter, r *http.Request) {
+		g := govde(r)
+		exe := strings.ToLower(strings.TrimSpace(fmt.Sprint(g["exe"])))
+		if exe == "" || exe == "<nil>" || strings.ContainsAny(exe, `\/:`) {
+			jsonYaz(w, map[string]any{"ok": false, "hata": "oyunun .exe adı gerekli"}, 400)
+			return
+		}
+		if !strings.HasSuffix(exe, ".exe") {
+			exe += ".exe"
+		}
+		ayarMu.Lock()
+		i, _ := profilBul(exe)
+		switch g["islem"] {
+		case "sil":
+			if i >= 0 {
+				ayar.Profiller = append(ayar.Profiller[:i], ayar.Profiller[i+1:]...)
+			}
+		default:
+			s := func(k string) string { v, _ := g[k].(string); return v }
+			isi, _ := g["isiHedef"].(float64)
+			kapali, _ := g["kapali"].(bool)
+			p := OyunProfili{Exe: exe, Ad: strings.TrimSpace(s("ad")), Mod: s("mod"), GucPriz: s("gucPriz"), IsiHedef: int(isi), Kapali: kapali}
+			if p.Ad == "" {
+				p.Ad = strings.TrimSuffix(exe, ".exe")
+			}
+			if _, ok := modlar[p.Mod]; !ok {
+				p.Mod = ""
+			}
+			if _, ok := gucModlari[p.GucPriz]; !ok {
+				p.GucPriz = ""
+			}
+			if p.IsiHedef != -1 && (p.IsiHedef < 60 || p.IsiHedef > 95) {
+				p.IsiHedef = 0
+			}
+			if i >= 0 {
+				ayar.Profiller[i] = p
+			} else {
+				ayar.Profiller = append(ayar.Profiller, p)
+			}
+		}
+		ayarKaydet()
+		ayarMu.Unlock()
+		taze()
+		jsonYaz(w, map[string]any{"ok": true, "profil": profilDurumu()}, 200)
+	}))
 	mux.HandleFunc("/api/isisinir", korumali(func(w http.ResponseWriter, r *http.Request) {
 		h, _ := govde(r)["hedef"].(float64)
 		ayarMu.Lock()
@@ -949,6 +1001,7 @@ func main() {
 	go ozetDongusu()
 	go isiSinirlayici()
 	go gucKaynagiIzle()
+	go profilIzle()
 	go yard.sor("durum") // yardımcıyı önceden ısıt
 	if err := webviewBaslat(); err != nil {
 		// WebView2 yok/bozuk: Edge'e düşeriz; sebebi bir kenara yaz

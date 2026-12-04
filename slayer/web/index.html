@@ -105,6 +105,12 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
 @media (max-width:700px){main{grid-template-columns:1fr;overflow:auto}.sutun,.sutun.sag,.sag .kaydir{overflow:visible}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 :focus-visible{outline:2px solid var(--turuncu2);outline-offset:2px}
+.prof-form{background:var(--kart2);border:1px solid var(--turuncu);border-radius:10px;padding:11px;margin-bottom:8px;display:grid;grid-template-columns:110px 1fr;gap:8px 10px;align-items:center}
+.prof-form.gizli{display:none}.prof-form label{color:var(--soluk);font-size:12px}.prof-form select,.prof-form input{width:100%;box-sizing:border-box}
+.prof-form input{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radius:8px;padding:6px 10px;font:inherit;user-select:text}
+.prof-form .dugmeler{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
+.prof-rozet{font-size:11px;font-weight:700;color:#1a0d02;background:var(--yesil);border-radius:20px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+.satir.prof-kapali .metin b{color:var(--soluk)}
 </style>
 </head>
 <body>
@@ -147,6 +153,11 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
     <div class="satir"><div class="metin"><b>⚡ Windows güç modu</b><small id="gucNot">Windows Ayarlar › Güç ve pil'deki ayarın aynısı</small></div></div>
     <div class="satir alt-satir"><div class="metin"><b>Prize takılı</b></div><select id="gucPriz"><option value="verimli">En iyi güç verimliliği</option><option value="dengeli">Dengeli</option><option value="performans">En iyi performans</option></select></div>
     <div class="satir alt-satir"><div class="metin"><b>Pilde</b></div><select id="gucPil"><option value="verimli">En iyi güç verimliliği</option><option value="dengeli">Dengeli</option><option value="performans">En iyi performans</option></select></div>
+
+    <div class="baslik-satir"><h2>🎮 Oyun profilleri</h2><button class="dugme kucuk" id="profEkle">+ Profil ekle</button></div>
+    <div id="profForm" class="prof-form gizli"></div>
+    <div id="profListe"></div>
+    <p class="ipucu">Profili olan oyun açılınca mod, güç modu ve ısı sınırı kendiliğinden geçer; oyun kapanınca 10 sn sonra eski hâline döner. Güç modu ve ısı sınırı geçici uygulanır, yukarıdaki seçimlerin değişmez.</p>
 
     <div class="satir"><div class="metin"><b>🖥️ Özet ekranı</b><small>Her zaman üstte, yarı saydam: mod, CPU/GPU, VRAM, RAM, fan, pil. Tutup istediğin ekrana sürükle. ⚙ çarkından nelerin görüneceğini (FPS dahil) seçersin</small></div>
       <button class="anahtar" id="ozet" role="switch" aria-label="Özet ekranı"></button></div>
@@ -262,14 +273,18 @@ function ciz(d) {
     $('#tsOto').classList.toggle('acik', !!d.tsOtomatik); $('#tsOto').disabled = !d.tsYol;
     $('#ozet').classList.toggle('acik', !!d.ozet);
     if (d.gucModu) { if (document.activeElement !== $('#gucPriz') && d.gucModu.prizde) $('#gucPriz').value = d.gucModu.prizde; if (document.activeElement !== $('#gucPil') && d.gucModu.pilde) $('#gucPil').value = d.gucModu.pilde;
-      $('#gucNot').textContent = `Şu an ${d.gucModu.simdiPrizde ? 'prize takılı' : 'pilde'} · Windows Ayarlar › Güç ve pil ile aynı ayar`; }
+      { const pr = d.profil && d.profil.aktif && (d.profil.liste || []).find(p => p.ad === d.profil.aktif && p.gucPriz);
+      $('#gucNot').textContent = pr && d.gucModu.simdiPrizde ? `${pr.ad} açık: prizde ${gucAd[pr.gucPriz].toLowerCase()} uygulanıyor (oyun kapanınca seçimine döner)` : `Şu an ${d.gucModu.simdiPrizde ? 'prize takılı' : 'pilde'} · Windows Ayarlar › Güç ve pil ile aynı ayar`; } }
     if (d.sinir && document.activeElement !== $('#isiSinir')) $('#isiSinir').value = String(d.sinir.hedefAyar || 0);
   }
   { const s = d.sinir || {}, ghz = m => (m / 1000).toFixed(1) + ' GHz';
-    $('#sinirNot').textContent = !s.hedefAyar ? 'Kapalı: Yüksek Performans sınırsız çalışır'
+    const pa = d.profil && d.profil.aktif ? ` (${d.profil.aktif} profili)` : '';
+    $('#sinirNot').textContent = (s.uygulanan !== undefined && s.uygulanan !== s.hedefAyar) ? (s.uygulanan ? `${d.profil.aktif || 'Profil'} açık: ${s.uygulanan} °C uygulanıyor · işlemci ${s.cpuC || '–'} °C${s.sinirMHz ? `, hız sınırı ${ghz(s.sinirMHz)}` : ''}` : `${d.profil.aktif || 'Profil'} açık: ısı sınırı kapalı`)
+      : !s.hedefAyar ? 'Kapalı: Yüksek Performans sınırsız çalışır'
       : !s.aktif ? `${s.hedefAyar} °C · başlıyor…`
       : s.sinirMHz ? `${s.hedefAyar} °C tutuluyor · işlemci şu an ${s.cpuC} °C, hız sınırı ${ghz(s.sinirMHz)}${s.mhz ? ` (çalışan ${ghz(s.mhz)})` : ''}`
       : `${s.hedefAyar} °C · işlemci ${s.cpuC} °C, sınır yok${s.mhz ? ` (${ghz(s.mhz)})` : ''}`; }
+  profCiz(d.profil);
   if (d.kayit && d.kayit.yeniRapor && d.kayit.yeniRapor !== sonGosterilen) { sonGosterilen = d.kayit.yeniRapor; kayitlariYukle(); raporAc(d.kayit.yeniRapor); }
   $('#modNot').textContent = ec.ok ? '' : 'Kontrol çipi okunamadı';
   $('#tsNot').textContent = d.tsYol ? (d.throttlestop ? 'Çalışıyor' : 'Kapalı') : 'Bulunamadı (İndirilenler\\ThrottleStop_9.6)';
@@ -302,6 +317,50 @@ $('#ozet').onclick = () => { const a = !$('#ozet').classList.contains('acik'); $
 const gucAd = { verimli: 'En iyi güç verimliliği', dengeli: 'Dengeli', performans: 'En iyi performans' };
 $('#gucPriz').onchange = e => yap(async () => { const r = await api('/api/gucmodu', { kaynak: 'prizde', mod: e.target.value }); bildir(`Prize takılıyken: ${gucAd[e.target.value]}${r.bekliyor ? ' · kabloyu takınca uygulanacak' : ''}`); }, null);
 $('#gucPil').onchange = e => yap(async () => { const r = await api('/api/gucmodu', { kaynak: 'pilde', mod: e.target.value }); bildir(`Pildeyken: ${gucAd[e.target.value]}${r.bekliyor ? ' · kabloyu çıkarınca uygulanacak' : ''}`); }, null);
+// 🎮 Oyun profilleri
+const modAd = { performans: 'Yüksek Performans', dengeli: 'Dengeli', silent: 'Silent', pil: 'Süper Pil Ömrü' };
+let profVeri = null, profAnahtar = '';
+const profOzet = p => [p.mod ? modAd[p.mod] : null, p.gucPriz ? 'prizde ' + gucAd[p.gucPriz].toLowerCase() : null,
+  p.isiHedef > 0 ? `ısı sınırı ${p.isiHedef} °C` : p.isiHedef === -1 ? 'ısı sınırı kapalı' : null].filter(Boolean).join(' · ') || 'hiçbir ayara dokunmaz';
+function profCiz(pv) {
+  if (!pv) return;
+  const k = JSON.stringify([pv.liste, pv.aktif || '']);
+  if (k === profAnahtar) return;
+  profAnahtar = k; profVeri = pv;
+  const l = pv.liste || [];
+  $('#profListe').innerHTML = l.length ? l.map((p, i) => `<div class="satir${p.kapali ? ' prof-kapali' : ''}"><div class="metin"><b>${esc(p.ad)}${pv.aktif === p.ad && !p.kapali ? '<span class="prof-rozet">AKTİF</span>' : ''}</b><small>${esc(profOzet(p))} · ${esc(p.exe)}</small></div>
+    <button class="dugme kucuk" data-prof-duz="${i}">Düzenle</button><button class="anahtar${p.kapali ? '' : ' acik'}" data-prof-ac="${i}" role="switch" aria-label="${esc(p.ad)} profili"></button></div>`).join('')
+    : '<div class="ipucu">Henüz profil yok.</div>';
+  document.querySelectorAll('[data-prof-duz]').forEach(b => b.onclick = () => profFormAc(l[+b.dataset.profDuz]));
+  document.querySelectorAll('[data-prof-ac]').forEach(b => b.onclick = () => { const p = { ...l[+b.dataset.profAc] }; p.kapali = !p.kapali; profKaydet(p, p.kapali ? `${p.ad} profili kapandı` : `${p.ad} profili açıldı`); });
+}
+function profFormAc(p) {
+  const yeni = !p; p = p || { exe: '', ad: '', mod: 'performans', gucPriz: 'performans', isiHedef: 0 };
+  const bil = (profVeri && profVeri.bilinen) || [], bilinir = bil.some(b => b[0] === p.exe);
+  const sec = (id, v, ops) => `<select id="${id}">${ops.map(([d, a]) => `<option value="${d}"${String(d) === String(v) ? ' selected' : ''}>${a}</option>`).join('')}</select>`;
+  const f = $('#profForm');
+  f.innerHTML = `<label>Oyun</label>${sec('pfOyun', yeni ? 'tslgame.exe' : bilinir ? p.exe : '_', [...bil.map(b => [b[0], b[1]]), ['_', 'Diğer (exe adını yaz)…']])}
+    <label class="pf-diger">Exe adı</label><input class="pf-diger" id="pfExe" placeholder="ornek.exe (Görev Yöneticisi › Ayrıntılar)" value="${esc(p.exe)}">
+    <label>Mod</label>${sec('pfMod', p.mod, [['', 'Dokunma'], ['performans', 'Yüksek Performans'], ['dengeli', 'Dengeli'], ['silent', 'Silent'], ['pil', 'Süper Pil Ömrü']])}
+    <label>Prizde güç modu</label>${sec('pfGuc', p.gucPriz, [['', 'Dokunma'], ['performans', 'En iyi performans'], ['dengeli', 'Dengeli'], ['verimli', 'En iyi güç verimliliği']])}
+    <label>Isı sınırı</label>${sec('pfIsi', p.isiHedef, [[0, 'Dokunma (genel ayar)'], [-1, 'Kapalı'], [70, '70 °C'], [75, '75 °C'], [80, '80 °C'], [85, '85 °C']])}
+    <div class="dugmeler">${yeni ? '' : '<button class="dugme" id="pfSil">Sil</button>'}<button class="dugme" id="pfIptal">İptal</button><button class="dugme ana" id="pfKaydet">Kaydet</button></div>`;
+  const diger = () => f.querySelectorAll('.pf-diger').forEach(x => x.style.display = $('#pfOyun').value === '_' ? '' : 'none');
+  $('#pfOyun').onchange = diger; diger();
+  f.classList.remove('gizli');
+  $('#pfIptal').onclick = () => f.classList.add('gizli');
+  if (!yeni) $('#pfSil').onclick = () => yap(async () => { await api('/api/profil', { islem: 'sil', exe: p.exe }); f.classList.add('gizli'); profAnahtar = ''; }, `${p.ad} profili silindi`);
+  $('#pfKaydet').onclick = () => {
+    const o = $('#pfOyun').value, exe = o === '_' ? $('#pfExe').value.trim() : o;
+    if (!exe) { bildir('Oyunun exe adını yaz', true); return; }
+    const ad = o === '_' ? (exe.replace(/\.exe$/i, '')) : bil.find(b => b[0] === o)[1];
+    if (!yeni && p.exe !== exe.toLowerCase()) api('/api/profil', { islem: 'sil', exe: p.exe }).catch(() => {});
+    profKaydet({ exe, ad, mod: $('#pfMod').value, gucPriz: $('#pfGuc').value, isiHedef: +$('#pfIsi').value, kapali: !!p.kapali }, `${ad} profili kaydedildi`);
+    f.classList.add('gizli');
+  };
+}
+function profKaydet(p, mesaj) { yap(async () => { await api('/api/profil', p); profAnahtar = ''; }, mesaj); }
+$('#profEkle').onclick = () => profFormAc(null);
 $('#isiSinir').onchange = e => yap(() => api('/api/isisinir', { hedef: +e.target.value }), +e.target.value ? `Isı sınırı ${e.target.value} °C` : 'Isı sınırı kapandı');
 $('#pil').onchange = e => yap(() => api('/api/pil', { yuzde: +e.target.value }), `Pil sınırı %${e.target.value}`);
 $('#fn').onclick = () => { const a = !$('#fn').classList.contains('acik'); $('#fn').classList.toggle('acik', a); yap(() => api('/api/fn', { acik: a }), a ? 'Fn ve Windows tuşu yer değiştirdi' : 'Fn ve Windows tuşu eski yerinde'); };
