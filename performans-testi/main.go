@@ -28,11 +28,17 @@ func main() {
 		}
 		return
 	}
+	kayitIste := len(os.Args) > 1 && os.Args[1] == "--kayit" // Slayer'ın ⏺ düğmesi: açılınca kaydı başlat
 	// Tek kopya
 	if _, _, e := pCreateMutexW.Call(0, 0, uintptr(unsafe.Pointer(u16("PerformansTesti-Tek")))); e == syscall.Errno(183) /* ERROR_ALREADY_EXISTS */ {
+		if kayitIste && calisanaKayitDe() {
+			return
+		}
 		mesaj("Performans Testi zaten açık.")
 		return
 	}
+	go olayBekle()
+	acilistaKayit = kayitIste
 	if pSetProcessDpiAwareCt.Find() == nil {
 		pSetProcessDpiAwareCt.Call(^uintptr(3)) // PER_MONITOR_AWARE_V2: yazılar bulanık olmasın
 	}

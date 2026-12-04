@@ -20,13 +20,15 @@ const (
 	satirSay           = 7 // başlık, FPS, CPU, GPU, VRAM, RAM, durum
 	dugmeX, dugmeY     = 306, pUst + 12
 	wmYenile           = 0x8000 + 1
+	wmDegistir         = 0x8000 + 2 // Slayer'ın ⏺ düğmesi
 	kisayolID          = 1
 )
 
 var (
-	anaHwnd uintptr
-	dpi     uintptr = 96
-	font    [2]uintptr
+	anaHwnd       uintptr
+	acilistaKayit bool    // --kayit ile açıldı
+	dpi           uintptr = 96
+	font          [2]uintptr
 
 	canli    ornek // ekranda gösterilen son ölçüm
 	canliFPS bool
@@ -174,6 +176,7 @@ func kayitDegistir() {
 		kyt.Lock()
 		kyt.aktif, kyt.basladi = false, false
 		kyt.Unlock()
+		kayitIsareti(false)
 		go pBeep.Call(440, 150)
 		bildir("Kayıt iptal edildi")
 		pencereYenile()
@@ -181,13 +184,16 @@ func kayitDegistir() {
 	}
 	if aktif, _ := kayitAktif(); aktif {
 		go func() {
-			if yol := kayitBitir(); yol != "" {
+			yol := kayitBitir()
+			kayitIsareti(false)
+			if yol != "" {
 				ac(yol)
 			}
 			pencereYenile()
 		}()
 	} else {
 		kayitBaslat()
+		kayitIsareti(true)
 	}
 	pencereYenile()
 }
@@ -232,6 +238,9 @@ func veriDongusu() {
 		o.CPU = cpuToplam()
 		o.Cekirdek, o.Perf, o.DPC, o.Kesme, o.Disk, o.DiskMS, o.MHz, o.CPUW, o.Sayfa = pdhOku()
 		o.Pilde = !prizde()
+		if c, s, h, ok := slayerIsi(); ok { // Slayer açıksa işlemci sıcaklığı ve ısı sınırı
+			o.CPUC, o.Sinir, o.IsiHedef = c, s, h
+		}
 		if i%5 == 0 { // arka plan programları: 5 sn'de bir
 			kayitSurecEkle(surecTara())
 		}
@@ -304,6 +313,9 @@ func pencereDongusu() {
 		case wmYenile:
 			pInvalidateRect.Call(hwnd, 0, 0)
 			return 0
+		case wmDegistir:
+			kayitDegistir()
+			return 0
 		case 0x02E0: // WM_DPICHANGED
 			dpi = wp & 0xFFFF
 			fontKur()
@@ -336,6 +348,9 @@ func pencereDongusu() {
 		bildir("Ctrl+Shift+R kısayolu başka bir program tarafından kullanılıyor. Kaydı pencerenin sağ üstündeki ⏺ düğmesiyle başlatabilirsin.")
 	}
 	go veriDongusu()
+	if acilistaKayit {
+		pPostMessageW.Call(h, wmDegistir, 0, 0)
+	}
 	var msg [48]byte
 	for {
 		r, _, _ := pGetMessageW.Call(uintptr(unsafe.Pointer(&msg[0])), 0, 0, 0)

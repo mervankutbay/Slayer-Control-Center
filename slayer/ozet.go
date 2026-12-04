@@ -250,6 +250,9 @@ func ozetCiz(hwnd uintptr) {
 	}
 	yaz(mdc, kolon1, sat(0), mod, turuncu, 1)
 	kayitta, sure := kayitAktif()
+	if !kayitta && ptKayitta() { // Performans Testi kaydı
+		kayitta, sure = true, ptKayitSuresi()
+	}
 	switch {
 	case kayitta && sure < 0:
 		yaz(mdc, 170, sat(0), fmt.Sprintf("BAŞLIYOR %d", int(math.Ceil(-sure.Seconds()))), rgb(255, 176, 112), 1)
@@ -482,9 +485,9 @@ func ozetDongusu() {
 			pGetCursorPos.Call(uintptr(unsafe.Pointer(&n)))
 			switch ozetDugme(hwnd, n.X, n.Y) {
 			case 1:
-				if k, _ := kayitAktif(); k {
+				if k, _ := kayitAktif(); k { // Slayer'ın kendi (eski) kaydı sürüyorsa onu bitir
 					go kayitDurdurVeGoster()
-				} else {
+				} else if !ptKayitDegistir() { // Performans Testi yoksa eski kayıt
 					go kayitBaslat()
 				}
 				pInvalidateRect.Call(hwnd, 0, 0)

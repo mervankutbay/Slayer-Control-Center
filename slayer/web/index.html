@@ -163,7 +163,7 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
       <button class="anahtar" id="ozet" role="switch" aria-label="Özet ekranı"></button></div>
 
     <div class="baslik-satir"><h2>🎮 Oyun kayıtları</h2><button class="dugme kucuk" id="kayitYenile">Yenile</button></div>
-    <div id="kayitListe"><div class="ipucu">Özet ekranındaki ⏺ düğmesine bas, oyunu oyna, bitince tekrar bas: FPS, takılma, darboğaz ve ısı raporu burada çıkar.</div></div>
+    <div id="kayitListe"><div class="ipucu">Özet ekranındaki ⏺ düğmesine bas (ya da Ctrl+Shift+R), oyunu oyna, bitince tekrar bas: Performans Testi kaydı alır, işlemci sıcaklığı ve ısı sınırı dahil tam rapor burada listelenir.</div></div>
 
     <h2>Genel Ayarlar</h2>
     <div>
@@ -243,7 +243,7 @@ const hiz = b => b == null ? '–' : b > 1048576 ? (b / 1048576).toFixed(1) + ' 
 const fanYaz = r => r > 0 ? `${r.toLocaleString('tr-TR')} RPM` : '<span title="Sıcaklık düşükken fan kendiliğinden duruyor, ısınınca döner" style="color:var(--soluk)">durdu (soğuk)</span>';
 const isiSinif = c => c >= 90 ? 'cok' : c >= 75 ? 'sicak' : '';
 
-let son = null, islem = false;
+let son = null, islem = false, ptKayitOnce = false;
 function ciz(d) {
   son = d;
   const g = d.gpu || {}, ec = d.ec || {};
@@ -285,6 +285,7 @@ function ciz(d) {
       : s.sinirMHz ? `${s.hedefAyar} °C tutuluyor · işlemci şu an ${s.cpuC} °C, hız sınırı ${ghz(s.sinirMHz)}${s.mhz ? ` (çalışan ${ghz(s.mhz)})` : ''}`
       : `${s.hedefAyar} °C · işlemci ${s.cpuC} °C, sınır yok${s.mhz ? ` (${ghz(s.mhz)})` : ''}`; }
   profCiz(d.profil);
+  if (ptKayitOnce && !d.ptKayit) setTimeout(kayitlariYukle, 5000); ptKayitOnce = !!d.ptKayit;
   if (d.kayit && d.kayit.yeniRapor && d.kayit.yeniRapor !== sonGosterilen) { sonGosterilen = d.kayit.yeniRapor; kayitlariYukle(); raporAc(d.kayit.yeniRapor); }
   $('#modNot').textContent = ec.ok ? '' : 'Kontrol çipi okunamadı';
   $('#tsNot').textContent = d.tsYol ? (d.throttlestop ? 'Çalışıyor' : 'Kapalı') : 'Bulunamadı (İndirilenler\\ThrottleStop_9.6)';
@@ -395,11 +396,15 @@ let kayitlar = [], sonGosterilen = '';
 const sureYaz = sn => sn >= 3600 ? `${Math.floor(sn / 3600)} sa ${Math.floor(sn % 3600 / 60)} dk` : `${Math.floor(sn / 60)} dk ${sn % 60} sn`;
 async function kayitlariYukle() {
   try {
-    kayitlar = (await api('/api/kayitlar')).liste || [];
+    const j = await api('/api/kayitlar');
+    kayitlar = (j.liste || []).map(r => ({ ...r, kaynak: 'slayer' })).concat(j.pt || []).sort((a, b) => String(b.id).localeCompare(String(a.id)));
     if (!kayitlar.length) return;
     const en = r => (r.bulgular || []).some(b => b.seviye === 'sorun') ? 'sorun' : (r.bulgular || []).some(b => b.seviye === 'uyari') ? 'uyari' : 'iyi';
-    $('#kayitListe').innerHTML = kayitlar.map((r, i) => `<div class="kayit-ogesi" data-k="${i}"><span class="nokta-s n-${en(r)}"></span><div class="metin"><b>${esc(r.oyun || 'Oyun')} · ${esc(r.baslangic)}</b><small>${sureYaz(r.sure)} · ${esc(r.mod || '')} · %1 düşük ${Math.round(r.dusuk || 0)} · ${r.takilma} takılma</small></div><span class="fps">${Math.round(r.fpsOrt || 0)}</span></div>`).join('');
-    $('#kayitListe').querySelectorAll('[data-k]').forEach(el => el.onclick = () => raporAc(kayitlar[+el.dataset.k].id));
+    $('#kayitListe').innerHTML = kayitlar.map((r, i) => r.kaynak === 'pt'
+      ? `<div class="kayit-ogesi" data-k="${i}"><span class="nokta-s n-${en(r)}"></span><div class="metin"><b>${esc(r.oyun || 'Oyun')} · ${esc(r.baslangic)}</b><small>${sureYaz(r.sure)} · puan ${r.puan} (${esc(r.not || '')})${r.fpsOrt ? ` · %1 düşük ${Math.round(r.dusuk || 0)} · ${r.takilma} takılma` : ''}</small></div><span class="fps">${r.fpsOrt ? Math.round(r.fpsOrt) : '–'}</span></div>`
+      : `<div class="kayit-ogesi" data-k="${i}"><span class="nokta-s n-${en(r)}"></span><div class="metin"><b>${esc(r.oyun || 'Oyun')} · ${esc(r.baslangic)}</b><small>${sureYaz(r.sure)} · ${esc(r.mod || '')} · %1 düşük ${Math.round(r.dusuk || 0)} · ${r.takilma} takılma · eski kayıt</small></div><span class="fps">${Math.round(r.fpsOrt || 0)}</span></div>`).join('');
+    $('#kayitListe').querySelectorAll('[data-k]').forEach(el => el.onclick = () => { const r = kayitlar[+el.dataset.k];
+      r.kaynak === 'pt' ? api('/api/ptrapor', { dosya: r.dosya }).then(() => bildir('Rapor tarayıcıda açıldı')).catch(e => bildir('Rapor açılamadı: ' + e.message, true)) : raporAc(r.id); });
   } catch { }
 }
 function cizgi(o, al, maks, renk) {

@@ -378,6 +378,7 @@ func durum() map[string]any {
 	ayarMu.Unlock()
 	d["gucModu"] = gucModu()
 	d["profil"] = profilDurumu()
+	d["ptKayit"] = ptKayitta()
 	aktif, sure := kayitAktif()
 	kyt.Lock()
 	d["kayit"] = map[string]any{"aktif": aktif, "sure": int(sure.Seconds()), "yeniRapor": kyt.sonRapor}
@@ -833,7 +834,15 @@ func sunucu(dinleyici net.Listener) {
 		jsonYaz(w, map[string]any{"ok": true}, 200)
 	}))
 	mux.HandleFunc("/api/kayitlar", korumali(func(w http.ResponseWriter, r *http.Request) {
-		jsonYaz(w, map[string]any{"ok": true, "liste": kayitListesi()}, 200)
+		jsonYaz(w, map[string]any{"ok": true, "liste": kayitListesi(), "pt": ptRaporlari(), "ptVar": ptYolu() != ""}, 200)
+	}))
+	mux.HandleFunc("/api/isi", korumali(func(w http.ResponseWriter, r *http.Request) { jsonYaz(w, isiAnlik(), 200) }))
+	mux.HandleFunc("/api/ptrapor", korumali(func(w http.ResponseWriter, r *http.Request) {
+		if !ptRaporAc(fmt.Sprint(govde(r)["dosya"])) {
+			jsonYaz(w, map[string]any{"ok": false, "hata": "rapor bulunamadı"}, 404)
+			return
+		}
+		jsonYaz(w, map[string]any{"ok": true}, 200)
 	}))
 	mux.HandleFunc("/api/kayit", korumali(func(w http.ResponseWriter, r *http.Request) {
 		id := r.URL.Query().Get("id")
