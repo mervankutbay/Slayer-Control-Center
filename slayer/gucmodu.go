@@ -23,6 +23,8 @@ const gucAnahtar = `SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes`
 var (
 	powrprof               = syscall.NewLazyDLL("powrprof.dll")
 	pPowerSetActiveOverlay = powrprof.NewProc("PowerSetActiveOverlayScheme")
+	pPowerSetACMode        = powrprof.NewProc("PowerSetUserConfiguredACPowerMode") // Windows 11'in resmi yolu (Ayarlar'ın kullandığı)
+	pPowerSetDCMode        = powrprof.NewProc("PowerSetUserConfiguredDCPowerMode")
 	pRegSetValueExW        = advapi32.NewProc("RegSetValueExW")
 	pGetSystemPowerStatus  = kernel32.NewProc("GetSystemPowerStatus")
 )
@@ -133,12 +135,24 @@ func gucModuAyarla(kaynak, mod string) error {
 	if !ok || (kaynak != "prizde" && kaynak != "pilde") {
 		return errors.New("bilinmeyen güç modu")
 	}
+	// Önce Windows 11'in resmi işlevi; yoksa ya da reddederse kayıt defteri (yeni sürümlerde bu anahtar
+	// yöneticiye bile kapalı olabiliyor: "Access is denied")
+	proc := pPowerSetACMode
 	ad := "ActiveOverlayAcPowerScheme"
 	if kaynak == "pilde" {
-		ad = "ActiveOverlayDcPowerScheme"
+		proc, ad = pPowerSetDCMode, "ActiveOverlayDcPowerScheme"
 	}
-	if err := regYaz(ad, g); err != nil {
-		return err
+	yazildi := false
+	if proc.Find() == nil {
+		gg := guidCoz(g)
+		if r, _, _ := proc.Call(uintptr(unsafe.Pointer(&gg))); r == 0 {
+			yazildi = true
+		}
+	}
+	if !yazildi {
+		if err := regYaz(ad, g); err != nil {
+			return err
+		}
 	}
 	ayarMu.Lock()
 	if kaynak == "prizde" {
