@@ -36,6 +36,7 @@ type ornek struct {
 	Pilde                                      bool
 	Kisma                                      uint64
 	PCIeNesil, PCIeGen                         int
+	CPUC, Sinir, IsiHedef                      int // Slayer açıksa: işlemci °C, ısı sınırının hız sınırı (MHz), ısı hedefi (°C)
 	Oyun                                       string
 }
 
@@ -1012,6 +1013,56 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 			not = "AMD'de genelde ısınma (soğutucu oturmamış/termal macun, Ryzen 7000 95 °C'de kendini kısar) ya da BIOS'ta Eco Mode / düşük PPT güç sınırı açık. BIOS'ta PBO'yu 'Auto' bırak, Eco Mode kapalı olsun."
 		}
 		bul("cpu_yavas", "sorun", "İşlemci yük altında yavaşlıyor", "Zamanın %%%.0f'inde en hızlı çekirdek bile anma hızının %%80'inin altına düştü. %s", 100*cpuYavas, not)
+	}
+	// İşlemci sıcaklığı ve ısı sınırı (Slayer Control Center açıksa ölçülür)
+	{
+		var isilar []float64
+		kisti, hedef, enDusukSinir := 0, 0, 0
+		for _, x := range o {
+			if x.CPUC > 0 {
+				isilar = append(isilar, float64(x.CPUC))
+			}
+			if x.IsiHedef > hedef {
+				hedef = x.IsiHedef
+			}
+			if x.Sinir > 0 {
+				kisti++
+				if enDusukSinir == 0 || x.Sinir < enDusukSinir {
+					enDusukSinir = x.Sinir
+				}
+			}
+		}
+		if len(isilar) >= 10 {
+			cMax, cOrt := 0.0, ort(isilar)
+			for _, c := range isilar {
+				cMax = max(cMax, c)
+			}
+			hedefNot := ""
+			if hedef > 0 {
+				hedefNot = fmt.Sprintf(" (ısı sınırı %d °C)", hedef)
+			}
+			switch {
+			case cMax >= 95:
+				bul("cpu_isi", "sorun", fmt.Sprintf("İşlemci çok ısınıyor: en yüksek %.0f °C", cMax), "Ortalama %.0f °C%s. 95 °C'nin üstünde işlemci kendini korumak için hızını düşürür, ömrü de kısalır. Soğutucunun tozu, termal macun ve fanlar kontrol edilmeli; dizüstüyse altı açık, düz bir yüzeyde kullanılmalı.", cOrt, hedefNot)
+			case cMax >= 90:
+				bul("cpu_isi", "uyari", fmt.Sprintf("İşlemci sıcak: en yüksek %.0f °C", cMax), "Ortalama %.0f °C%s. Güvenli sınırın içinde ama sürekli 90'larda çalışmak gürültü ve ısı demek; ısı sınırı koymak ya da soğutmayı iyileştirmek işe yarar.", cOrt, hedefNot)
+			default:
+				bul("cpu_isi_iyi", "iyi", fmt.Sprintf("İşlemci sıcaklığı iyi: en yüksek %.0f °C", cMax), "Ortalama %.0f °C%s.", cOrt, hedefNot)
+			}
+			if oran := float64(kisti) / float64(len(o)); hedef > 0 && oran > 0.15 {
+				fpsKaybi := false
+				for _, b := range r.Bulgular {
+					if b.Kod == "cpu_darbogaz" && b.Seviye == "sorun" {
+						fpsKaybi = true
+					}
+				}
+				if fpsKaybi {
+					bul("isi_sinir_kisti", "uyari", fmt.Sprintf("Isı sınırı işlemciyi kıstı, FPS'e yansıdı (zamanın %%%.0f'i)", 100*oran), "%d °C ısı sınırı işlemciyi zamanın %%%.0f'inde yavaşlattı (en düşük %.1f GHz'e kadar). Bu oyunda FPS'i işlemci belirlediği için bu doğrudan FPS kaybı demek. Daha çok FPS istiyorsan ısı sınırını birkaç derece yükselt; serin kalması öncelikse böyle kalabilir.", hedef, 100*oran, float64(enDusukSinir)/1000)
+				} else {
+					bul("isi_sinir_kisti", "bilgi", fmt.Sprintf("Isı sınırı zamanın %%%.0f'inde devredeydi", 100*oran), "%d °C ısı sınırı işlemciyi zaman zaman yavaşlattı (en düşük %.1f GHz), ama bu kayıtta FPS'i işlemci sınırlamadığı için oyuna etkisi yok.", hedef, 100*oran, float64(enDusukSinir)/1000)
+				}
+			}
+		}
 	}
 	// %1 düşük: ortalamaya göre; FPS monitörün üstündeyse monitör Hz'ine göre (ekranda görülmeyen kareler dalgalanma sayılmaz)
 	dusukRef := r.FPSOrt

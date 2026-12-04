@@ -329,6 +329,8 @@ var kurallar = map[string]kural{
 	"surucu_eski":           {"Sistem", map[string]int{"bilgi": 2}, nil},
 	"cpu_sinirda":           {"İşlemci", map[string]int{"uyari": 8}, nil},
 	"belirsiz":              {"Akıcılık", map[string]int{"uyari": 8}, sabitOneri("FPS sınırlarını ve V-Sync'i kontrol et", []string{"Oyun içi FPS sınırı, V-Sync ve NVIDIA Denetim Masası'ndaki 'Maksimum kare hızı' ayarını kontrol et."}, "FPS'in neden tavan yapamadığını netleştirir.")},
+	"cpu_isi":               {"İşlemci", map[string]int{"sorun": 15, "uyari": 5}, nil},
+	"isi_sinir_kisti":       {"İşlemci", map[string]int{"uyari": 5}, nil},
 	"dusuk_cok":             {"Akıcılık", map[string]int{"sorun": 25}, nil},
 	"dusuk_biraz":           {"Akıcılık", map[string]int{"uyari": 10}, nil},
 	"takilma":               {"Akıcılık", map[string]int{"sorun": 20, "uyari": 8}, nil},

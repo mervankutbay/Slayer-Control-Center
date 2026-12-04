@@ -49,6 +49,7 @@ const bul=[...(R.bulgular||[])].sort((a,b)=>sira[a.seviye]-sira[b.seviye]);
 function cizgi(al,maks,renk){if(!o.length)return'';const son=o[o.length-1].T||1,t0=o[0].T;
  return `<polyline points="${o.map(x=>`${((x.T-t0)/(son-t0||1)*1000).toFixed(1)},${(214-Math.min(1,Math.max(0,al(x)/maks))*208).toFixed(1)}`).join(' ')}" fill="none" stroke="${renk}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`}
 const fpsMax=Math.max(60,...o.map(x=>x.FPS))*1.1;
+const cpuIsiVar=o.filter(x=>x.CPUC>0).length>=5, cpuIsiMax=Math.max(0,...o.map(x=>x.CPUC||0));
 const ram=(S.ram||[]).map(m=>`${e(m.yuva)}: ${m.gb} GB ${e(m.uretici||'')} ${e(m.model||'')} · ${m.ayarli||'?'} / ${m.hiz||'?'} MT/s`).join('<br>');
 const sat=(a,b)=>b?`<tr><td>${a}</td><td>${b}</td></tr>`:'';
 const pr=p=>p>=90?'#4ade80':p>=75?'#a3e635':p>=60?'#ffb070':p>=40?'#ff8a5d':'#ff5d5d';
@@ -80,6 +81,7 @@ document.getElementById('k').innerHTML=`
 ${R.oyun?'':`<div class="metrikler">
  <div class="metrik"><small>Ortalama işlemci yükü</small><b>%${Math.round(o.reduce((t,x)=>t+x.CPU,0)/(o.length||1))}</b></div>
  <div class="metrik"><small>Ortalama ekran kartı yükü</small><b>%${Math.round(o.reduce((t,x)=>t+Math.max(0,x.GPU),0)/(o.length||1))}</b></div>
+ ${cpuIsiVar?`<div class="metrik"><small>İşlemci en yüksek</small><b>${cpuIsiMax} °C</b></div>`:''}
  <div class="metrik"><small>RAM kullanımı</small><b>${o.length?(o[o.length-1].RAM).toFixed(1):0} / ${o.length?Math.round(o[o.length-1].RAMTop):0} GB</b></div>
 </div>`}
 ${R.oyun?`<div class="metrikler">
@@ -89,13 +91,14 @@ ${R.oyun?`<div class="metrikler">
  <div class="metrik"><small>Takılma</small><b>${R.takilma}</b></div>
  <div class="metrik"><small>Ekran kartı yükü</small><b>%${Math.round(R.gpuOrt)}</b></div>
  <div class="metrik"><small>Oyunun ana iş parçacığı</small><b>%${Math.round(R.threadOrt)}</b></div>
+ ${cpuIsiVar?`<div class="metrik"><small>İşlemci en yüksek</small><b>${cpuIsiMax} °C</b></div>`:''}
 </div>`:''}
 <h2>Bulgular</h2>${bul.map(b=>`<div class="bulgu ${b.seviye}"><div><b>${e(b.baslik)}</b><span>${e(b.aciklama)}</span></div></div>`).join('')}
 ${(R.surecler||[]).length?`<h2>${R.oyun?'Oyun sırasında arka planda':'Kayıt sırasında'} en çok işlemci kullananlar</h2><table>${R.surecler.map(p=>`<tr><td>${e(p.ad)}</td><td>tüm işlemcinin %${p.pay.toFixed(1)}'i</td></tr>`).join('')}</table>`:''}
 </section>
 <section class="sekme" id="grafik"><h2>Zaman içinde</h2><div class="grafik"><svg viewBox="0 0 1000 220" preserveAspectRatio="none">
- ${cizgi(x=>x.FPS,fpsMax,'#4ade80')}${cizgi(x=>x.GPU,100,'#5aa9ff')}${cizgi(x=>R.oyun?x.Thread:x.CPU,100,'#ffb070')}</svg>
- <div class="lejant"><span><i style="background:#4ade80"></i>FPS (üst sınır ${Math.round(fpsMax)})</span><span><i style="background:#5aa9ff"></i>Ekran kartı yükü %</span><span><i style="background:#ffb070"></i>${R.oyun?'Oyunun ana iş parçacığı % (bir çekirdeğin)':'Toplam işlemci yükü %'}</span></div></div></section>
+ ${cizgi(x=>x.FPS,fpsMax,'#4ade80')}${cizgi(x=>x.GPU,100,'#5aa9ff')}${cizgi(x=>R.oyun?x.Thread:x.CPU,100,'#ffb070')}${cpuIsiVar?cizgi(x=>x.CPUC||0,100,'#ff5d5d'):''}</svg>
+ <div class="lejant"><span><i style="background:#4ade80"></i>FPS (üst sınır ${Math.round(fpsMax)})</span><span><i style="background:#5aa9ff"></i>Ekran kartı yükü %</span><span><i style="background:#ffb070"></i>${R.oyun?'Oyunun ana iş parçacığı % (bir çekirdeğin)':'Toplam işlemci yükü %'}</span>${cpuIsiVar?'<span><i style="background:#ff5d5d"></i>İşlemci °C (100 °C üst)</span>':''}</div></div></section>
 <section class="sekme" id="sistem"><h2>Sistem</h2><table>
 ${sat('İşlemci',S.cpu?`${e(S.cpu.ad)} · ${S.cpu.cekirdek} çekirdek / ${S.cpu.izlek} iş parçacığı`:'')}
 ${sat('Ekran kartı',e(S.gpu||(S.ekranKartlari||[]).map(g=>g.ad).join(', '))+(S.nvidiaSurucu?` · sürücü ${e(S.nvidiaSurucu)}`:''))}
@@ -117,7 +120,7 @@ ${sat('Sürücüler',(S.suruculer||[]).filter(d=>/DISPLAY|NET|MEDIA/.test(d.sini
 ${sat('Donanım hızlandırmalı GPU zamanlama',S.hags===undefined?'':(S.hags?'Açık':'Kapalı'))}
 ${sat('Oyun modu',S.oyunModu===undefined?'':(S.oyunModu?'Açık':'Kapalı'))}
 </table></section>
-<p class="not">Bu sayfa kayıttan otomatik çıkarıldı. Yorum için bu dosyanın yanındaki aynı isimli .json dosyasını gönder. İşlemci sıcaklığı bu programda ölçülmez (Windows sürücüsüz vermiyor). Beklenen FPS aralıkları kaba tahmindir.</p>`;
+<p class="not">Bu sayfa kayıttan otomatik çıkarıldı. Yorum için bu dosyanın yanındaki aynı isimli .json dosyasını gönder. ${cpuIsiVar?'İşlemci sıcaklığı Slayer Control Center’dan okundu. ':'İşlemci sıcaklığı Slayer Control Center açıkken ölçülür (Windows sürücüsüz vermiyor). '}Beklenen FPS aralıkları kaba tahmindir.</p>`;
 const sekmeAc=b=>{document.querySelectorAll('.sekmeler button,.sekme').forEach(x=>x.classList.remove('secili'));b.classList.add('secili');document.getElementById(b.dataset.s).classList.add('secili')};
 document.querySelectorAll('.sekmeler button').forEach(b=>b.onclick=()=>sekmeAc(b));
 {const h=location.hash.slice(1);const b=h&&document.querySelector(`.sekmeler button[data-s="${h}"]`);if(b)sekmeAc(b)}

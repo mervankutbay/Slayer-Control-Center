@@ -14,6 +14,7 @@ Dosyalar:
   kayit.go     oyun kaydı ve raporu
   fps.go       FPS (ETW)          nvml.go  NVIDIA kart     sinir.go  ısı sınırı, işlemci hızı/gücü
   gucmodu.go   Windows güç modu (prizde/pilde)
+  performanstesti.go  ⏺ kaydı Performans Testi'yle, /api/isi, Performans Testi raporlarının listesi
   profil.go    oyun profilleri (oyun açılınca mod/güç modu/ısı sınırı, kapanınca geri)
   helper.ps1   kontrol çipi yardımcısı (son exe'dekiyle birebir aynı)
   web/index.html arayüz (son exe'dekiyle birebir aynı)
