@@ -169,6 +169,9 @@ func gucKaynagiIzle() {
 			mod := ayar.GucPil
 			if p == 1 {
 				mod = ayar.GucPriz
+				if profAktif != nil && profAktif.GucPriz != "" { // oyun profili açık
+					mod = profAktif.GucPriz
+				}
 			}
 			ayarMu.Unlock()
 			if g, ok := gucModlari[mod]; ok {
