@@ -988,7 +988,12 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 					not += " Bu, dizüstü işlemcinin turbo hızının belirgin altında: güç modu (Dengeli/sessiz), ısı sınırlayıcı ya da düşük güç sınırı işlemciyi kısıyor olabilir. Yüksek performans modunda, sınırlayıcılar kapalıyken tekrar ölçmek farkı gösterir."
 				}
 			}
-			bul("cpu_darbogaz", "sorun", "İşlemci darboğazı", "Zamanın %%%.0f'inde ekran kartı boşta bekledi (ortalama %%%.0f) ve oyunun ana iş parçacığı bir çekirdeği doldurdu (ortalama %%%.0f, en yoğun çekirdek ortalama %%%.0f). Kareleri işlemci yetiştiremiyor; toplam işlemci yükü düşük görünse de oyunlar tek çekirdeğe yaslanır.%s", 100*cpuBekle, r.GPUOrt, r.ThreadOrt, ort(cekirdek), not)
+			if hz := sayi(s["monitorHz"]); hz > 0 && r.FPSOrt >= hz {
+				// FPS zaten monitörün yenileme hızının üstünde: darboğaz var ama ekranda görülmez
+				bul("cpu_darbogaz", "bilgi", "FPS'i işlemci sınırlıyor ama monitörün üstünde", "Ekran kartı ortalama %%%.0f yükte bekliyor, FPS'i oyunun ana iş parçacığı belirliyor (ortalama %%%.0f). Ama ortalama %.0f FPS zaten monitörünün %.0f Hz'inin üstünde, yani bu fark ekranda görünmez. İstersen FPS'i %.0f civarına kilitle: işlemci rahatlar, ısı düşer, %%1 düşük daha düzgün olur.%s", r.GPUOrt, r.ThreadOrt, r.FPSOrt, hz, hz, not)
+			} else {
+				bul("cpu_darbogaz", "sorun", "İşlemci darboğazı", "Zamanın %%%.0f'inde ekran kartı boşta bekledi (ortalama %%%.0f) ve oyunun ana iş parçacığı bir çekirdeği doldurdu (ortalama %%%.0f, en yoğun çekirdek ortalama %%%.0f). Kareleri işlemci yetiştiremiyor; toplam işlemci yükü düşük görünse de oyunlar tek çekirdeğe yaslanır.%s", 100*cpuBekle, r.GPUOrt, r.ThreadOrt, ort(cekirdek), not)
+			}
 		default:
 			if oran(func(x ornek) bool { return x.GPU >= 0 && x.GPU < 75 }) > 0.5 {
 				not := "Oyun içi FPS sınırı, V-Sync ya da arka planda çalışan programlar olabilir."
@@ -1008,10 +1013,14 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 		}
 		bul("cpu_yavas", "sorun", "İşlemci yük altında yavaşlıyor", "Zamanın %%%.0f'inde en hızlı çekirdek bile anma hızının %%80'inin altına düştü. %s", 100*cpuYavas, not)
 	}
-	// %1 düşük
-	if r.Dusuk > 0 && r.FPSOrt*0.5 > r.Dusuk {
+	// %1 düşük: ortalamaya göre; FPS monitörün üstündeyse monitör Hz'ine göre (ekranda görülmeyen kareler dalgalanma sayılmaz)
+	dusukRef := r.FPSOrt
+	if hz := sayi(s["monitorHz"]); hz > 0 && hz < dusukRef {
+		dusukRef = hz
+	}
+	if r.Dusuk > 0 && dusukRef*0.5 > r.Dusuk {
 		bul("dusuk_cok", "sorun", "%1 düşük FPS çok düşük", "Ortalama %.0f FPS ama %%1 düşük %.0f: oyun ara ara belirgin şekilde yavaşlıyor (dalgalı his buradan gelir).", r.FPSOrt, r.Dusuk)
-	} else if r.Dusuk > 0 && r.FPSOrt*0.7 > r.Dusuk {
+	} else if r.Dusuk > 0 && dusukRef*0.7 > r.Dusuk {
 		bul("dusuk_biraz", "uyari", "%1 düşük FPS biraz düşük", "Ortalama %.0f FPS, %%1 düşük %.0f. Hafif dalgalanma var.", r.FPSOrt, r.Dusuk)
 	}
 	// ===== Takılmalar =====
