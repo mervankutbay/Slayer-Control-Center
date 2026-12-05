@@ -168,7 +168,7 @@ func kayitBaslat() {
 	kyt.bas = time.Now().Add(24 * time.Hour)
 	kyt.ornek, kyt.surecTop, kyt.surecSay = nil, map[string]float64{}, 0
 	kyt.Unlock()
-	go pBeep.Call(880, 120)
+	go pMessageBeep.Call(0x40) // Windows bilgi sesi: ses seviyesine uyar (eski Beep hoparlörden tam sesle çalıyordu)
 	go func() {
 		// Sistem bilgisi (açılışta okunmaya başlandı) bitsin; en fazla 75 sn bekle
 		select {
@@ -223,7 +223,7 @@ func kayitBitir() string {
 	kyt.aktif, kyt.basladi = false, false
 	kyt.ornek, kyt.surecTop, kyt.surecSay = nil, nil, 0
 	kyt.Unlock()
-	go pBeep.Call(440, 220)
+	go pMessageBeep.Call(0x40)
 	// Son 3 sn: oyundan çıkıp kaydı durdurma anı
 	for len(o) > 0 && o[len(o)-1].T > int64(time.Since(bas).Seconds())-3 {
 		o = o[:len(o)-1]
