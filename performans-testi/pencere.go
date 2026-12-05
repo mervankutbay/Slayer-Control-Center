@@ -177,7 +177,6 @@ func kayitDegistir() {
 		kyt.aktif, kyt.basladi = false, false
 		kyt.Unlock()
 		kayitIsareti(false)
-		go pMessageBeep.Call(0x40)
 		bildir("Kayıt iptal edildi")
 		pencereYenile()
 		return
