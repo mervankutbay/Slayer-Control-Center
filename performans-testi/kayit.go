@@ -741,7 +741,14 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 	if ilk("turboModu") == 0 {
 		bul("turbo_kapali", "sorun", "İşlemci turbo modu kapalı (güç planı)", "Güç planının gizli 'işlemci performans artırma modu' ayarı 'Devre dışı'. İşlemci taban hızının üstüne çıkamaz.")
 	}
-	if m := ilk("mhzSiniri"); m > 0 {
+	slayerIsiSiniri := 0
+	for _, x := range hepsi {
+		slayerIsiSiniri = max(slayerIsiSiniri, x.IsiHedef)
+	}
+	if m := ilk("mhzSiniri"); m > 0 && slayerIsiSiniri > 0 {
+		// Slayer Control Center'ın ısı sınırı bu ayarla çalışır: sınır anlık, bilerek konmuş
+		bul("mhz_siniri", "bilgi", fmt.Sprintf("İşlemci hızını Slayer'ın ısı sınırı ayarlıyor (o an %.0f MHz)", m), "Slayer Control Center'ın %d °C ısı sınırı, işlemci ısındıkça Windows'un 'en yüksek işlemci hızı' ayarını kısıp serbest bırakarak çalışır. Bu ayar bilerek konmuş, kalıntı değil. Etkisi aşağıdaki ısı sınırı bulgusunda.", slayerIsiSiniri)
+	} else if m > 0 {
 		bul("mhz_siniri", "uyari", fmt.Sprintf("Güç planında işlemci hızı %.0f MHz ile sınırlı", m), "Bir program (ısı sınırlayıcı, ayar aracı) Windows'un gizli 'en yüksek işlemci hızı' ayarını kısmış ve bırakmış olabilir.")
 	}
 	// Sorunlu aygıtlar
@@ -963,7 +970,10 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 		switch {
 		case sinirli && gpuDolu <= 0.6:
 			bul("fps_sinirli", "iyi", "FPS sınırında sabit", "FPS zamanın %%%.0f'inde %.0f civarında sabit kaldı: oyunun ya da sürücünün FPS sınırına takılı. Donanım daha fazlasını verebiliyor; darboğaz yok.", 100*float64(enCok)/float64(len(fps)), sinir)
-			if monHz > 0 && monHz-5 > sinir {
+			if gs := monHz - monHz*monHz/3600; monHz > 0 && sinir < monHz && sinir >= gs-4 {
+				// G-SYNC/FreeSync + Reflex/düşük gecikme: NVIDIA FPS'i Hz'in biraz altına kendisi kilitler (180 Hz → 171)
+				bul("fps_sinir_gsync", "iyi", fmt.Sprintf("FPS %.0f'de, monitörün (%.0f Hz) hemen altında sınırlı", sinir, monHz), "G-SYNC/FreeSync açıkken en iyi ayar bu: FPS'in monitörün Hz'inin biraz altında kalması değişken yenilemeyi devrede tutar, gecikmeyi en aza indirir. NVIDIA Reflex ya da düşük gecikme modu bu sınırı kendisi koyar.")
+			} else if monHz > 0 && monHz-5 > sinir {
 				bul("fps_sinir_dusuk", "uyari", fmt.Sprintf("FPS sınırı (%.0f) monitörün Hz'inden (%.0f) düşük", sinir, monHz), "Monitör saniyede %.0f kare gösterebiliyor ama oyun %.0f'de sınırlı: ekran potansiyelinin altında akıyor.", monHz, sinir)
 			} else if monHz > 0 && math.Abs(sinir-monHz) <= 3 {
 				bul("vsync", "bilgi", "FPS monitörün Hz'ine kilitli", "FPS tam %.0f'de (monitör %.0f Hz): V-Sync açık ya da sınır monitöre eşit. Rekabetçi oyunlarda V-Sync kapalı + daha yüksek sınır daha az gecikme verir.", sinir, monHz)
@@ -1025,7 +1035,14 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 			if x.IsiHedef > hedef {
 				hedef = x.IsiHedef
 			}
-			if x.Sinir > 0 {
+		}
+		// Sınır açıkken Slayer serbest kaldığında da en yüksek değeri yazar; gerçekten kıstığı anlar onun belirgin altı
+		enYuksekSinir := 0
+		for _, x := range o {
+			enYuksekSinir = max(enYuksekSinir, x.Sinir)
+		}
+		for _, x := range o {
+			if x.Sinir > 0 && float64(x.Sinir) < 0.93*float64(enYuksekSinir) {
 				kisti++
 				if enDusukSinir == 0 || x.Sinir < enDusukSinir {
 					enDusukSinir = x.Sinir
@@ -1056,10 +1073,27 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 						fpsKaybi = true
 					}
 				}
+				// Kısılan anlarla serbest anların FPS'ini karşılaştır (FPS kilidinde bile kısılınca kilidin altına düşebilir)
+				var kFPS, sFPS []float64
+				for _, x := range o {
+					if x.Sinir > 0 && float64(x.Sinir) < 0.93*float64(enYuksekSinir) {
+						kFPS = append(kFPS, x.FPS)
+					} else {
+						sFPS = append(sFPS, x.FPS)
+					}
+				}
+				fark := ""
+				if len(kFPS) >= 10 && len(sFPS) >= 10 {
+					ko, so := ort(kFPS), ort(sFPS)
+					if so > 0 && (so-ko)/so > 0.03 {
+						fpsKaybi = true
+						fark = fmt.Sprintf(" Kısıldığı anlarda ortalama %.0f FPS, serbestken %.0f FPS.", ko, so)
+					}
+				}
 				if fpsKaybi {
-					bul("isi_sinir_kisti", "uyari", fmt.Sprintf("Isı sınırı işlemciyi kıstı, FPS'e yansıdı (zamanın %%%.0f'i)", 100*oran), "%d °C ısı sınırı işlemciyi zamanın %%%.0f'inde yavaşlattı (en düşük %.1f GHz'e kadar). Bu oyunda FPS'i işlemci belirlediği için bu doğrudan FPS kaybı demek. Daha çok FPS istiyorsan ısı sınırını birkaç derece yükselt; serin kalması öncelikse böyle kalabilir.", hedef, 100*oran, float64(enDusukSinir)/1000)
+					bul("isi_sinir_kisti", "uyari", fmt.Sprintf("Isı sınırı işlemciyi kıstı, FPS'e yansıdı (zamanın %%%.0f'inde)", 100*oran), "%d °C ısı sınırı işlemciyi zamanın %%%.0f'inde yavaşlattı (en düşük %.1f GHz'e kadar) ve bu FPS'e yansıdı. Daha çok FPS istiyorsan ısı sınırını birkaç derece yükselt; serin kalması öncelikse böyle kalabilir.%s", hedef, 100*oran, float64(enDusukSinir)/1000, fark)
 				} else {
-					bul("isi_sinir_kisti", "bilgi", fmt.Sprintf("Isı sınırı zamanın %%%.0f'inde devredeydi", 100*oran), "%d °C ısı sınırı işlemciyi zaman zaman yavaşlattı (en düşük %.1f GHz), ama bu kayıtta FPS'i işlemci sınırlamadığı için oyuna etkisi yok.", hedef, 100*oran, float64(enDusukSinir)/1000)
+					bul("isi_sinir_kisti", "bilgi", fmt.Sprintf("Isı sınırı zamanın %%%.0f'inde devredeydi", 100*oran), "%d °C ısı sınırı işlemciyi zaman zaman yavaşlattı (en düşük %.1f GHz), ama bu kayıtta FPS'i işlemci sınırlamadığı için oyuna etkisi yok.", hedef, float64(enDusukSinir)/1000)
 				}
 			}
 		}
