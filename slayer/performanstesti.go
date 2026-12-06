@@ -100,7 +100,7 @@ func ptKayitDegistir() bool {
 func isiAnlik() map[string]any {
 	s := sinirBilgi()
 	if c, _ := s["cpuC"].(int); c > 0 {
-		return map[string]any{"ok": true, "cpuC": c, "sinirMHz": s["sinirMHz"], "hedef": s["hedef"]}
+		return map[string]any{"ok": true, "cpuC": c, "sinirMHz": s["sinirMHz"], "hedef": s["hedef"], "tavan": s["tavan"]}
 	}
 	isiMu.Lock()
 	defer isiMu.Unlock()
@@ -111,7 +111,7 @@ func isiAnlik() map[string]any {
 	isiOnbellek = map[string]any{"ok": false}
 	if r, err := yard.sor("isi"); err == nil {
 		if ok, _ := r["ok"].(bool); ok {
-			isiOnbellek = map[string]any{"ok": true, "cpuC": int(sayiAl(r["cpu"])), "sinirMHz": 0, "hedef": 0}
+			isiOnbellek = map[string]any{"ok": true, "cpuC": int(sayiAl(r["cpu"])), "sinirMHz": 0, "hedef": 0, "tavan": profilTavan()}
 		}
 	}
 	return isiOnbellek

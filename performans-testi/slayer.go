@@ -25,8 +25,9 @@ var (
 	slayerIstemci = &http.Client{Timeout: 400 * time.Millisecond}
 )
 
-// İşlemci °C, ısı sınırının hız sınırı (MHz, 0 = kısmıyor), ısı hedefi (°C, 0 = kapalı). Okunamazsa ok=false.
-func slayerIsi() (cpuC, sinirMHz, hedef int, ok bool) {
+// İşlemci °C, ısı sınırının hız sınırı (MHz, 0 = kısmıyor), ısı hedefi (°C, 0 = kapalı), oyun profilinin sabit
+// hız tavanı (MHz, 0 = yok). Okunamazsa ok=false.
+func slayerIsi() (cpuC, sinirMHz, hedef, tavan int, ok bool) {
 	if slayerAnahtar == "" {
 		if time.Now().Before(slayerDene) {
 			return
@@ -57,11 +58,12 @@ func slayerIsi() (cpuC, sinirMHz, hedef int, ok bool) {
 		CPUC     int `json:"cpuC"`
 		SinirMHz int `json:"sinirMHz"`
 		Hedef    int `json:"hedef"`
+		Tavan    int `json:"tavan"`
 	}
 	if json.NewDecoder(yanit.Body).Decode(&v) != nil || v.CPUC <= 0 {
 		return
 	}
-	return v.CPUC, v.SinirMHz, v.Hedef, true
+	return v.CPUC, v.SinirMHz, v.Hedef, v.Tavan, true
 }
 
 // ---------- Slayer'ın ⏺ düğmesi ----------

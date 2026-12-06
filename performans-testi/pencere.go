@@ -237,8 +237,8 @@ func veriDongusu() {
 		o.CPU = cpuToplam()
 		o.Cekirdek, o.Perf, o.DPC, o.Kesme, o.Disk, o.DiskMS, o.MHz, o.CPUW, o.Sayfa = pdhOku()
 		o.Pilde = !prizde()
-		if c, s, h, ok := slayerIsi(); ok { // Slayer açıksa işlemci sıcaklığı ve ısı sınırı
-			o.CPUC, o.Sinir, o.IsiHedef = c, s, h
+		if c, s, h, t, ok := slayerIsi(); ok { // Slayer açıksa işlemci sıcaklığı, ısı sınırı, hız tavanı
+			o.CPUC, o.Sinir, o.IsiHedef, o.Tavan = c, s, h, t
 		}
 		if i%5 == 0 { // arka plan programları: 5 sn'de bir
 			kayitSurecEkle(surecTara())

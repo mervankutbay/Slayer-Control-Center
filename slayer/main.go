@@ -797,6 +797,9 @@ func sunucu(dinleyici net.Listener) {
 			if p.IsiHedef != -1 && (p.IsiHedef < 60 || p.IsiHedef > 95) {
 				p.IsiHedef = 0
 			}
+			if mhz, _ := g["maxMHz"].(float64); mhz >= 3000 && mhz <= enYuksekMHz {
+				p.MaxMHz = int(mhz)
+			}
 			if i >= 0 {
 				ayar.Profiller[i] = p
 			} else {

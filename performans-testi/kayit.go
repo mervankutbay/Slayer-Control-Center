@@ -36,7 +36,7 @@ type ornek struct {
 	Pilde                                      bool
 	Kisma                                      uint64
 	PCIeNesil, PCIeGen                         int
-	CPUC, Sinir, IsiHedef                      int // Slayer açıksa: işlemci °C, ısı sınırının hız sınırı (MHz), ısı hedefi (°C)
+	CPUC, Sinir, IsiHedef, Tavan               int // Slayer açıksa: işlemci °C, ısı sınırının hız sınırı (MHz), ısı hedefi (°C), profil hız tavanı (MHz)
 	Oyun                                       string
 }
 
@@ -740,11 +740,17 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 	if ilk("turboModu") == 0 {
 		bul("turbo_kapali", "sorun", "İşlemci turbo modu kapalı (güç planı)", "Güç planının gizli 'işlemci performans artırma modu' ayarı 'Devre dışı'. İşlemci taban hızının üstüne çıkamaz.")
 	}
-	slayerIsiSiniri := 0
+	slayerIsiSiniri, slayerTavan := 0, 0
 	for _, x := range hepsi {
 		slayerIsiSiniri = max(slayerIsiSiniri, x.IsiHedef)
+		slayerTavan = max(slayerTavan, x.Tavan)
 	}
-	if m := ilk("mhzSiniri"); m > 0 && slayerIsiSiniri > 0 {
+	if slayerTavan > 0 {
+		bul("hiz_tavani", "bilgi", fmt.Sprintf("Oyun profili işlemciyi %.1f GHz ile sınırladı", float64(slayerTavan)/1000), "Slayer Control Center'daki oyun profilinin sabit hız tavanı. İşlemcinin en yüksek hızı bilerek düşürüldü: biraz performans karşılığında daha düşük voltaj ve ısı. FPS'i işlemci sınırlıyorsa tavanı biraz yükseltmek FPS'i artırır.")
+	}
+	if m := ilk("mhzSiniri"); m > 0 && slayerTavan > 0 && slayerIsiSiniri == 0 {
+		bul("mhz_siniri", "bilgi", fmt.Sprintf("İşlemci hızını Slayer'ın oyun profili sınırlıyor (%.0f MHz)", m), "Bu, oyun profilindeki sabit hız tavanı; bilerek konmuş, kalıntı değil.")
+	} else if m > 0 && slayerIsiSiniri > 0 {
 		// Slayer Control Center'ın ısı sınırı bu ayarla çalışır: sınır anlık, bilerek konmuş
 		bul("mhz_siniri", "bilgi", fmt.Sprintf("İşlemci hızını Slayer'ın ısı sınırı ayarlıyor (o an %.0f MHz)", m), "Slayer Control Center'ın %d °C ısı sınırı, işlemci ısındıkça Windows'un 'en yüksek işlemci hızı' ayarını kısıp serbest bırakarak çalışır. Bu ayar bilerek konmuş, kalıntı değil. Etkisi aşağıdaki ısı sınırı bulgusunda.", slayerIsiSiniri)
 	} else if m > 0 {

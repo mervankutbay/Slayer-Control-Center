@@ -21,6 +21,7 @@ type OyunProfili struct {
 	Mod      string `json:"mod"`      // performans/dengeli/silent/pil, "" = dokunma
 	GucPriz  string `json:"gucPriz"`  // verimli/dengeli/performans, "" = dokunma (sadece prize takılıyken)
 	IsiHedef int    `json:"isiHedef"` // 70/75/80/85; 0 = dokunma, -1 = ısı sınırı kapalı
+	MaxMHz   int    `json:"maxMHz"`   // sabit hız tavanı (P çekirdekler, MHz); 0 = dokunma
 	Kapali   bool   `json:"kapali"`   // profil devre dışı
 }
 
@@ -82,6 +83,16 @@ func profilIsi() int {
 		return 0
 	}
 	return profAktif.IsiHedef
+}
+
+// Profilin sabit hız tavanı (MHz); 0 = yok
+func profilTavan() int {
+	ayarMu.Lock()
+	defer ayarMu.Unlock()
+	if profAktif == nil {
+		return 0
+	}
+	return profAktif.MaxMHz
 }
 
 // Profil açıkken prizdeki güç modu (gucKaynagiIzle kablo takılınca bunu uygular)

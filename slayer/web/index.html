@@ -108,6 +108,7 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
 .prof-form{background:var(--kart2);border:1px solid var(--turuncu);border-radius:10px;padding:11px;margin-bottom:8px;display:grid;grid-template-columns:110px 1fr;gap:8px 10px;align-items:center}
 .prof-form.gizli{display:none}.prof-form label{color:var(--soluk);font-size:12px}.prof-form select,.prof-form input{width:100%;box-sizing:border-box}
 .prof-form input{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radius:8px;padding:6px 10px;font:inherit;user-select:text}
+.prof-form .pf-not{grid-column:2;color:var(--soluk);font-size:11.5px;line-height:1.4;margin-top:-4px}
 .prof-form .dugmeler{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
 .prof-rozet{font-size:11px;font-weight:700;color:#1a0d02;background:var(--yesil);border-radius:20px;padding:1px 8px;margin-left:6px;vertical-align:1px}
 .satir.prof-kapali .metin b{color:var(--soluk)}
@@ -283,7 +284,8 @@ function ciz(d) {
       : !s.hedefAyar ? 'Kapalı: Yüksek Performans sınırsız çalışır'
       : !s.aktif ? `${s.hedefAyar} °C · başlıyor…`
       : s.sinirMHz ? `${s.hedefAyar} °C tutuluyor · işlemci şu an ${s.cpuC} °C, hız sınırı ${ghz(s.sinirMHz)}${s.mhz ? ` (çalışan ${ghz(s.mhz)})` : ''}`
-      : `${s.hedefAyar} °C · işlemci ${s.cpuC} °C, sınır yok${s.mhz ? ` (${ghz(s.mhz)})` : ''}`; }
+      : `${s.hedefAyar} °C · işlemci ${s.cpuC} °C, sınır yok${s.mhz ? ` (${ghz(s.mhz)})` : ''}`;
+    if (s.tavan) $('#sinirNot').textContent += ` · ${d.profil.aktif || 'profil'} hız tavanı ${ghz(s.tavan)}`; }
   profCiz(d.profil);
   if (ptKayitOnce && !d.ptKayit) setTimeout(kayitlariYukle, 5000); ptKayitOnce = !!d.ptKayit;
   if (d.kayit && d.kayit.yeniRapor && d.kayit.yeniRapor !== sonGosterilen) { sonGosterilen = d.kayit.yeniRapor; kayitlariYukle(); raporAc(d.kayit.yeniRapor); }
@@ -322,7 +324,8 @@ $('#gucPil').onchange = e => yap(async () => { const r = await api('/api/gucmodu
 const modAd = { performans: 'Yüksek Performans', dengeli: 'Dengeli', silent: 'Silent', pil: 'Süper Pil Ömrü' };
 let profVeri = null, profAnahtar = '';
 const profOzet = p => [p.mod ? modAd[p.mod] : null, p.gucPriz ? 'prizde ' + gucAd[p.gucPriz].toLowerCase() : null,
-  p.isiHedef > 0 ? `ısı sınırı ${p.isiHedef} °C` : p.isiHedef === -1 ? 'ısı sınırı kapalı' : null].filter(Boolean).join(' · ') || 'hiçbir ayara dokunmaz';
+  p.isiHedef > 0 ? `ısı sınırı ${p.isiHedef} °C` : p.isiHedef === -1 ? 'ısı sınırı kapalı' : null,
+  p.maxMHz > 0 ? `en fazla ${(p.maxMHz / 1000).toFixed(1)} GHz` : null].filter(Boolean).join(' · ') || 'hiçbir ayara dokunmaz';
 function profCiz(pv) {
   if (!pv) return;
   const k = JSON.stringify([pv.liste, pv.aktif || '']);
@@ -345,6 +348,8 @@ function profFormAc(p) {
     <label>Mod</label>${sec('pfMod', p.mod, [['', 'Dokunma'], ['performans', 'Yüksek Performans'], ['dengeli', 'Dengeli'], ['silent', 'Silent'], ['pil', 'Süper Pil Ömrü']])}
     <label>Prizde güç modu</label>${sec('pfGuc', p.gucPriz, [['', 'Dokunma'], ['performans', 'En iyi performans'], ['dengeli', 'Dengeli'], ['verimli', 'En iyi güç verimliliği']])}
     <label>Isı sınırı</label>${sec('pfIsi', p.isiHedef, [[0, 'Dokunma (genel ayar)'], [-1, 'Kapalı'], [70, '70 °C'], [75, '75 °C'], [80, '80 °C'], [85, '85 °C']])}
+    <label>Hız tavanı</label>${sec('pfTavan', p.maxMHz || 0, [[0, 'Dokunma (5,5 GHz)'], [5200, '5,2 GHz'], [5000, '5,0 GHz (önerilen)'], [4800, '4,8 GHz'], [4600, '4,6 GHz'], [4400, '4,4 GHz'], [4200, '4,2 GHz'], [4000, '4,0 GHz']])}
+    <small class="pf-not">Sabit tavan: işlemcinin en yüksek hızını baştan sınırlar. Son birkaç yüz MHz çok voltaj ister; 5,0 GHz oyunda ~%3-5 performans, 8-12 °C serinlik demek. Isı sınırıyla birlikte çalışır.</small>
     <div class="dugmeler">${yeni ? '' : '<button class="dugme" id="pfSil">Sil</button>'}<button class="dugme" id="pfIptal">İptal</button><button class="dugme ana" id="pfKaydet">Kaydet</button></div>`;
   const diger = () => f.querySelectorAll('.pf-diger').forEach(x => x.style.display = $('#pfOyun').value === '_' ? '' : 'none');
   $('#pfOyun').onchange = diger; diger();
@@ -356,7 +361,7 @@ function profFormAc(p) {
     if (!exe) { bildir('Oyunun exe adını yaz', true); return; }
     const ad = o === '_' ? (exe.replace(/\.exe$/i, '')) : bil.find(b => b[0] === o)[1];
     if (!yeni && p.exe !== exe.toLowerCase()) api('/api/profil', { islem: 'sil', exe: p.exe }).catch(() => {});
-    profKaydet({ exe, ad, mod: $('#pfMod').value, gucPriz: $('#pfGuc').value, isiHedef: +$('#pfIsi').value, kapali: !!p.kapali }, `${ad} profili kaydedildi`);
+    profKaydet({ exe, ad, mod: $('#pfMod').value, gucPriz: $('#pfGuc').value, isiHedef: +$('#pfIsi').value, maxMHz: +$('#pfTavan').value, kapali: !!p.kapali }, `${ad} profili kaydedildi`);
     f.classList.add('gizli');
   };
 }

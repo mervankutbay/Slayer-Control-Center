@@ -172,6 +172,11 @@ func isiSinirlayici() {
 			}
 		}
 		mhz := gercekMHz()
+		tavan := profilTavan() // oyun profilinin sabit hız tavanı (ısıdan bağımsız, baştan uygulanır)
+		ust := enYuksekMHz
+		if tavan > 0 {
+			ust = tavan
+		}
 		if !aktif {
 			sinir, soguk = 0, 0
 		} else if cpuC >= hedef-1 {
@@ -180,7 +185,7 @@ func isiSinirlayici() {
 				adim = 500
 			}
 			if sinir == 0 {
-				sinir = enYuksekMHz
+				sinir = ust
 				if mhz > 0 && mhz < sinir {
 					sinir = mhz // şu anki hızdan kısmaya başla (yoksa ilk adımlar boşa gider)
 				}
@@ -191,23 +196,27 @@ func isiSinirlayici() {
 			if soguk++; soguk > 2 { // 6 sn boyunca serinse biraz aç
 				sinir += 500
 				soguk = 0
-				if sinir >= enYuksekMHz {
+				if sinir >= ust {
 					sinir = 0
 				}
 			}
 		} else {
 			soguk = 0
 		}
-		if sinir != yazilan {
-			if err := frekansSiniri(sinir); err == nil {
-				yazilan = sinir
+		uygula := sinir // ısı sınırının kıstığı değer ile profil tavanının küçüğü
+		if tavan > 0 && (uygula == 0 || tavan < uygula) {
+			uygula = tavan
+		}
+		if uygula != yazilan {
+			if err := frekansSiniri(uygula); err == nil {
+				yazilan = uygula
 			}
 		}
 		if aktif && (sinir > 0 || cpuC >= hedef-3) {
 			kayitYaz(fmt.Sprintf("%s;%d;%d;%d;%d;%d;%.0f", time.Now().Format("2006-01-02 15:04:05"), hedef, cpuC, gpuC, sinir, mhz, cpuYuzde()))
 		}
 		sinirMu.Lock()
-		sinirDurum = map[string]any{"aktif": aktif, "hedef": hedef, "sinirMHz": sinir, "mhz": mhz, "cpuC": cpuC}
+		sinirDurum = map[string]any{"aktif": aktif, "hedef": hedef, "sinirMHz": sinir, "tavan": tavan, "mhz": mhz, "cpuC": cpuC}
 		sinirMu.Unlock()
 		if hedef > 0 {
 			time.Sleep(2 * time.Second)
