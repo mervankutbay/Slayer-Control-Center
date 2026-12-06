@@ -80,21 +80,22 @@ func mesaj(baslik, metin string) {
 
 // ---------- Ayarlar (uygulamanın kendi tuttukları) ----------
 type Ayar struct {
-	WinKilit        bool            `json:"winKilit"`
-	Ozet            bool            `json:"ozet"`      // özet ekranı açık
-	OzetX           int             `json:"ozetX"`     // özet ekranının yeri
-	OzetY           int             `json:"ozetY"`     //
-	OzetKonum       bool            `json:"ozetKonum"` // yer kaydedildi mi
-	OzetFPS         bool            `json:"ozetFps"`   // özet ekranında FPS göster (FPS ölçümü açık)
-	OzetGizli       map[string]bool `json:"ozetGizli,omitempty"`
-	Pencere         [4]int          `json:"pencere"` // x, y, genişlik, yükseklik
-	IsiHedef        int             `json:"isiHedef"`
-	IsiSinirKapali  bool            `json:"isiSinirKapali"`
-	GucPriz         string          `json:"gucPriz,omitempty"`         // seçilen Windows güç modu (prizde)
-	GucPil          string          `json:"gucPil,omitempty"`          // (pilde)
-	Silent          bool            `json:"silent"`                    // Silent modu seçildi (turbo kapalı)
-	Profiller       []OyunProfili   `json:"profiller"`                 // oyun profilleri (nil = ilk açılış: PUBG örneği eklenir)
-	ProfilOncekiMod string          `json:"profilOncekiMod,omitempty"` // profil açılmadan önceki mod (yarıda kalırsa geri almak için)
+	WinKilit            bool            `json:"winKilit"`
+	Ozet                bool            `json:"ozet"`      // özet ekranı açık
+	OzetX               int             `json:"ozetX"`     // özet ekranının yeri
+	OzetY               int             `json:"ozetY"`     //
+	OzetKonum           bool            `json:"ozetKonum"` // yer kaydedildi mi
+	OzetFPS             bool            `json:"ozetFps"`   // özet ekranında FPS göster (FPS ölçümü açık)
+	OzetGizli           map[string]bool `json:"ozetGizli,omitempty"`
+	Pencere             [4]int          `json:"pencere"` // x, y, genişlik, yükseklik
+	IsiHedef            int             `json:"isiHedef"`
+	IsiSinirKapali      bool            `json:"isiSinirKapali"`
+	GucPriz             string          `json:"gucPriz,omitempty"`             // seçilen Windows güç modu (prizde)
+	GucPil              string          `json:"gucPil,omitempty"`              // (pilde)
+	Silent              bool            `json:"silent"`                        // Silent modu seçildi (turbo kapalı)
+	Profiller           []OyunProfili   `json:"profiller"`                     // oyun profilleri (nil = ilk açılış: PUBG örneği eklenir)
+	ProfilOncekiMod     string          `json:"profilOncekiMod,omitempty"`     // profil açılmadan önceki mod (yarıda kalırsa geri almak için)
+	VanguardHazirKapali bool            `json:"vanguardHazirKapali,omitempty"` // Vanguard bekçisi kapalı (varsayılan açık)
 }
 
 var (
@@ -361,6 +362,9 @@ func durum() map[string]any {
 	d["mod"] = modBul(ec)
 	ayarMu.Lock()
 	d["winKilit"] = ayar.WinKilit
+	d["vanguardHazir"] = !ayar.VanguardHazirKapali
+	d["vgc"] = vgcDurum.Load()
+	d["vgcBaslatma"] = vgcBaslatma.Load()
 	ayarMu.Unlock()
 	// Zamanlanmış görev sorguları program çalıştırır: 5 sn'de bir yeter
 	otoMu.Lock()
@@ -670,6 +674,14 @@ func sunucu(dinleyici net.Listener) {
 			jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
 			return
 		}
+		jsonYaz(w, map[string]any{"ok": true}, 200)
+	}))
+	mux.HandleFunc("/api/vanguard", korumali(func(w http.ResponseWriter, r *http.Request) {
+		a, _ := govde(r)["acik"].(bool)
+		ayarMu.Lock()
+		ayar.VanguardHazirKapali = !a
+		ayarKaydet()
+		ayarMu.Unlock()
 		jsonYaz(w, map[string]any{"ok": true}, 200)
 	}))
 	mux.HandleFunc("/api/winkilit", korumali(func(w http.ResponseWriter, r *http.Request) {
@@ -1014,6 +1026,7 @@ func main() {
 	go isiSinirlayici()
 	go gucKaynagiIzle()
 	go profilIzle()
+	go vanguardIzle()
 	go yard.sor("durum") // yardımcıyı önceden ısıt
 	if err := webviewBaslat(); err != nil {
 		// WebView2 yok/bozuk: Edge'e düşeriz; sebebi bir kenara yaz

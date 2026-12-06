@@ -174,6 +174,8 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
         <button class="anahtar" id="fn" role="switch" aria-label="Fn ve Windows tuşu takası"></button></div>
       <div class="satir"><div class="metin"><b>Windows tuşunu kilitle</b><small>Oyunda yanlışlıkla basınca masaüstüne düşmezsin (uygulama açıkken)</small></div>
         <button class="anahtar" id="winKilit" role="switch" aria-label="Windows tuşu kilidi"></button></div>
+      <div class="satir"><div class="metin"><b>LoL / Valorant hızlı açılsın</b><small id="vgcNot">Vanguard servisini hazır tutar; Oyna'ya basınca 30 sn beklemezsin</small></div>
+        <button class="anahtar" id="vanguard" role="switch" aria-label="Vanguard'ı hazır tut"></button></div>
       <div class="satir"><div class="metin"><b>Windows açılınca başlasın</b><small>Arka planda sessizce çalışır; Windows tuşu kilidi hep geçerli olur, açınca anında gelir</small></div>
         <button class="anahtar" id="otomatik" role="switch" aria-label="Windows açılınca başlasın"></button></div>
       <div class="satir"><div class="metin"><b>ThrottleStop</b><small id="tsNot">Aranıyor…</small></div>
@@ -270,6 +272,9 @@ function ciz(d) {
     if (ec.ok) $('#pil').value = String(ec.d7 - 128);
     $('#fn').classList.toggle('acik', ec.ok && (ec.e8 & 0x10) !== 0);
     $('#winKilit').classList.toggle('acik', !!d.winKilit);
+    $('#vanguard').classList.toggle('acik', !!d.vanguardHazir);
+    $('#vgcNot').textContent = !d.vanguardHazir ? "Kapalı: Vanguard her Oyna'da baştan başlar (~30 sn)"
+      : ({ calisiyor: 'Vanguard hazır ✓ Oyna anında açılır', baslatiliyor: 'Vanguard arka planda başlatılıyor…', yok: 'Vanguard kurulu değil', hata: 'Vanguard başlatılamadı', durdu: 'Vanguard durdu' }[d.vgc] || "Vanguard servisini hazır tutar; Oyna'ya basınca 30 sn beklemezsin");
     $('#otomatik').classList.toggle('acik', !!d.otomatik);
     $('#tsOto').classList.toggle('acik', !!d.tsOtomatik); $('#tsOto').disabled = !d.tsYol;
     $('#ozet').classList.toggle('acik', !!d.ozet);
@@ -370,6 +375,7 @@ $('#profEkle').onclick = () => profFormAc(null);
 $('#isiSinir').onchange = e => yap(() => api('/api/isisinir', { hedef: +e.target.value }), +e.target.value ? `Isı sınırı ${e.target.value} °C` : 'Isı sınırı kapandı');
 $('#pil').onchange = e => yap(() => api('/api/pil', { yuzde: +e.target.value }), `Pil sınırı %${e.target.value}`);
 $('#fn').onclick = () => { const a = !$('#fn').classList.contains('acik'); $('#fn').classList.toggle('acik', a); yap(() => api('/api/fn', { acik: a }), a ? 'Fn ve Windows tuşu yer değiştirdi' : 'Fn ve Windows tuşu eski yerinde'); };
+$('#vanguard').onclick = () => { const a = !$('#vanguard').classList.contains('acik'); $('#vanguard').classList.toggle('acik', a); yap(() => api('/api/vanguard', { acik: a }), a ? 'Vanguard hazır tutulacak' : 'Vanguard bekçisi kapatıldı'); };
 $('#winKilit').onclick = () => { const a = !$('#winKilit').classList.contains('acik'); $('#winKilit').classList.toggle('acik', a); yap(() => api('/api/winkilit', { kilit: a }), a ? 'Windows tuşu kilitlendi' : 'Windows tuşu açıldı'); };
 $('#otomatik').onclick = () => { const a = !$('#otomatik').classList.contains('acik'); $('#otomatik').classList.toggle('acik', a); yap(() => api('/api/otomatik', { ac: a }), a ? 'Windows açılınca arka planda başlayacak' : 'Otomatik açılış kapandı'); };
 $('#tsOto').onclick = () => { const a = !$('#tsOto').classList.contains('acik'); $('#tsOto').classList.toggle('acik', a); yap(() => api('/api/tsotomatik', { ac: a }), a ? 'ThrottleStop artık Windows açılınca başlayacak' : 'ThrottleStop otomatik başlamayacak'); };
