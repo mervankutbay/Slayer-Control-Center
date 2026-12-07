@@ -22,6 +22,7 @@ type OyunProfili struct {
 	GucPriz  string `json:"gucPriz"`  // verimli/dengeli/performans, "" = dokunma (sadece prize takılıyken)
 	IsiHedef int    `json:"isiHedef"` // 70/75/80/85; 0 = dokunma, -1 = ısı sınırı kapalı
 	MaxMHz   int    `json:"maxMHz"`   // sabit hız tavanı (P çekirdekler, MHz); 0 = dokunma
+	TsW      int    `json:"tsW"`      // ThrottleStop güç sınırı PL1 = PL2 (W); 0 = dokunma
 	Kapali   bool   `json:"kapali"`   // profil devre dışı
 }
 
@@ -128,6 +129,14 @@ func profilUygula(p OyunProfili) {
 	}
 	taze()
 	trayIpucu()
+	ayarMu.Lock()
+	tsKalan := ayar.ProfilTsOnceki != nil
+	ayarMu.Unlock()
+	if p.TsW > 0 {
+		tsProfilUygula(p.TsW)
+	} else if tsKalan { // önceki profilin ThrottleStop sınırı kalmasın
+		tsProfilGeriAl()
+	}
 }
 
 func profilBitir() {
@@ -155,6 +164,7 @@ func profilBitir() {
 	}
 	taze()
 	trayIpucu()
+	tsProfilGeriAl() // profilde ThrottleStop sınırı yoksa bir şey yapmaz
 }
 
 func profilIzle() {
@@ -162,6 +172,7 @@ func profilIzle() {
 	ayarMu.Lock()
 	kalan := ayar.ProfilOncekiMod
 	ayarMu.Unlock()
+	go tsProfilGeriAl() // ThrottleStop sınırı yarıda kaldıysa geri al
 	if kalan != "" {
 		time.Sleep(3 * time.Second)
 		modUygula(kalan)
@@ -216,7 +227,7 @@ func profilDurumu() map[string]any {
 	ayarMu.Lock()
 	defer ayarMu.Unlock()
 	liste := append([]OyunProfili{}, ayar.Profiller...)
-	d := map[string]any{"liste": liste, "bilinen": bilinenOyunlar}
+	d := map[string]any{"liste": liste, "bilinen": bilinenOyunlar, "ts": tsGenelSinir()}
 	if profAktif != nil {
 		d["aktif"] = profAktif.Ad
 	}

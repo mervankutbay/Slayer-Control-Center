@@ -95,6 +95,7 @@ type Ayar struct {
 	Silent              bool            `json:"silent"`                        // Silent modu seçildi (turbo kapalı)
 	Profiller           []OyunProfili   `json:"profiller"`                     // oyun profilleri (nil = ilk açılış: PUBG örneği eklenir)
 	ProfilOncekiMod     string          `json:"profilOncekiMod,omitempty"`     // profil açılmadan önceki mod (yarıda kalırsa geri almak için)
+	ProfilTsOnceki      *tsOnceki       `json:"profilTsOnceki,omitempty"`      // profil ThrottleStop sınırını değiştirmeden önceki ini değerleri
 	VanguardHazirKapali bool            `json:"vanguardHazirKapali,omitempty"` // Vanguard bekçisi kapalı (varsayılan açık)
 }
 
@@ -839,6 +840,9 @@ func sunucu(dinleyici net.Listener) {
 			}
 			if mhz, _ := g["maxMHz"].(float64); mhz >= 3000 && mhz <= enYuksekMHz {
 				p.MaxMHz = int(mhz)
+			}
+			if tw, _ := g["tsW"].(float64); tw >= 15 && tw <= 115 {
+				p.TsW = int(tw)
 			}
 			if i >= 0 {
 				ayar.Profiller[i] = p

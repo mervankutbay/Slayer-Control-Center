@@ -24,8 +24,8 @@ import (
 )
 
 const (
-	surumNo     = 20261209
-	surumAd     = "8 Aralık 2026 · 2"
+	surumNo     = 20261210
+	surumAd     = "8 Aralık 2026 · 3"
 	guncelBilgi = "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/main/guncelleme/slayer.json"
 )
 
