@@ -24,9 +24,11 @@ import (
 )
 
 const (
-	surumNo     = 20261210
-	surumAd     = "8 Aralık 2026 · 3"
+	surumNo     = 20261211
+	surumAd     = "8 Aralık 2026 · 4"
 	guncelBilgi = "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/main/guncelleme/slayer.json"
+	// GitHub API önbelleksiz (yayından hemen sonra görünür); saatte 60 istek sınırı var, aşılırsa raw'a düşer
+	guncelAPI = "https://api.github.com/repos/mervankutbay/Slayer-Control-Center/contents/guncelleme/slayer.json"
 )
 
 type surumBilgisi struct {
@@ -75,9 +77,22 @@ func guncellemeDenetle() error {
 		gnMu.Unlock()
 		return err
 	}
-	istek, _ := http.NewRequest("GET", guncelBilgi+fmt.Sprintf("?t=%d", time.Now().Unix()/600), nil)
-	istek.Header.Set("Cache-Control", "no-cache")
-	c, err := (&http.Client{Timeout: 20 * time.Second}).Do(istek)
+	al := func(url string, api bool) (*http.Response, error) {
+		istek, _ := http.NewRequest("GET", url, nil)
+		istek.Header.Set("Cache-Control", "no-cache")
+		istek.Header.Set("User-Agent", "SlayerControlCenter")
+		if api {
+			istek.Header.Set("Accept", "application/vnd.github.raw")
+		}
+		return (&http.Client{Timeout: 20 * time.Second}).Do(istek)
+	}
+	c, err := al(guncelAPI, true)
+	if err != nil || c.StatusCode != 200 {
+		if c != nil {
+			c.Body.Close()
+		}
+		c, err = al(guncelBilgi+fmt.Sprintf("?t=%d", time.Now().Unix()/600), false)
+	}
 	if err != nil {
 		return hata(errors.New("bağlantı yok"))
 	}

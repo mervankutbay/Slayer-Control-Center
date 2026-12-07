@@ -113,6 +113,7 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
 .prof-rozet{font-size:11px;font-weight:700;color:#1a0d02;background:var(--yesil);border-radius:20px;padding:1px 8px;margin-left:6px;vertical-align:1px}
 .satir.prof-kapali .metin b{color:var(--soluk)}
 .guncel-bant.gizli{display:none}
+body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";position:fixed;inset:10px;border:2px dashed var(--turuncu);border-radius:14px;background:rgba(20,20,24,.82);display:grid;place-items:center;font-size:18px;font-weight:600;color:var(--turuncu2);z-index:50;pointer-events:none}
 .guncel-bant{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 12px;border:1px solid var(--turuncu);border-radius:10px;background:rgba(255,122,26,.10)}
 .guncel-bant .metin{flex:1;min-width:0}.guncel-bant small{display:block;color:var(--soluk);font-size:11.5px}
 .sg-tablo{width:100%;border-collapse:collapse;font-size:12.5px}.sg-tablo td,.sg-tablo th{padding:5px 6px;text-align:left}.sg-tablo th{color:var(--soluk);font-weight:500}
@@ -164,7 +165,7 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
     <div class="baslik-satir"><h2>🎮 Oyun profilleri</h2><button class="dugme kucuk" id="profEkle">+ Profil ekle</button></div>
     <div id="profForm" class="prof-form gizli"></div>
     <div id="profListe"></div>
-    <p class="ipucu">Profili olan oyun açılınca mod, güç modu ve ısı sınırı kendiliğinden geçer; oyun kapanınca 10 sn sonra eski hâline döner. Güç modu ve ısı sınırı geçici uygulanır, yukarıdaki seçimlerin değişmez.</p>
+    <p class="ipucu">Yeni profil için oyunun kısayolunu ya da exe'sini pencereye sürükle. Profili olan oyun açılınca mod, güç modu ve ısı sınırı kendiliğinden geçer; oyun kapanınca 10 sn sonra eski hâline döner. Güç modu ve ısı sınırı geçici uygulanır, yukarıdaki seçimlerin değişmez.</p>
 
     <div class="satir"><div class="metin"><b>🖥️ Özet ekranı</b><small>Her zaman üstte, yarı saydam: mod, CPU/GPU, VRAM, RAM, fan, pil. Tutup istediğin ekrana sürükle. ⚙ çarkından nelerin görüneceğini (FPS dahil) seçersin</small></div>
       <button class="anahtar" id="ozet" role="switch" aria-label="Özet ekranı"></button></div>
@@ -352,39 +353,86 @@ function profCiz(pv) {
   $('#profListe').innerHTML = l.length ? l.map((p, i) => `<div class="satir${p.kapali ? ' prof-kapali' : ''}"><div class="metin"><b>${esc(p.ad)}${pv.aktif === p.ad && !p.kapali ? '<span class="prof-rozet">AKTİF</span>' : ''}</b><small>${esc(profOzet(p))} · ${esc(p.exe)}</small></div>
     <button class="dugme kucuk" data-prof-duz="${i}">Düzenle</button><button class="anahtar${p.kapali ? '' : ' acik'}" data-prof-ac="${i}" role="switch" aria-label="${esc(p.ad)} profili"></button></div>`).join('')
     : '<div class="ipucu">Henüz profil yok.</div>';
-  document.querySelectorAll('[data-prof-duz]').forEach(b => b.onclick = () => profFormAc(l[+b.dataset.profDuz]));
+  document.querySelectorAll('[data-prof-duz]').forEach(b => b.onclick = () => profFormAc({ ...l[+b.dataset.profDuz], _kayitli: true }));
   document.querySelectorAll('[data-prof-ac]').forEach(b => b.onclick = () => { const p = { ...l[+b.dataset.profAc] }; p.kapali = !p.kapali; profKaydet(p, p.kapali ? `${p.ad} profili kapandı` : `${p.ad} profili açıldı`); });
 }
 const tsNot = () => { const t = profVeri && profVeri.ts; return t && t.pl1 ? `ThrottleStop'un kendi ayarına (${t.pl1}/${t.pl2} W) döner, oyundan önce kapalıysa yine kapanır` : `ThrottleStop'un kendi ayarına döner`; };
 function profFormAc(p) {
-  const yeni = !p; p = p || { exe: '', ad: '', mod: 'performans', gucPriz: 'performans', isiHedef: 0 };
-  const bil = (profVeri && profVeri.bilinen) || [], bilinir = bil.some(b => b[0] === p.exe);
+  const yeni = !p || !p._kayitli; p = p || {};
+  p = { exe: '', ad: '', mod: 'performans', gucPriz: 'performans', isiHedef: 0, maxMHz: 0, tsW: 0, ...p };
+  const bil = (profVeri && profVeri.bilinen) || [];
   const sec = (id, v, ops) => `<select id="${id}">${ops.map(([d, a]) => `<option value="${d}"${String(d) === String(v) ? ' selected' : ''}>${a}</option>`).join('')}</select>`;
   const f = $('#profForm');
-  f.innerHTML = `<label>Oyun</label>${sec('pfOyun', yeni ? 'tslgame.exe' : bilinir ? p.exe : '_', [...bil.map(b => [b[0], b[1]]), ['_', 'Diğer (exe adını yaz)…']])}
-    <label class="pf-diger">Exe adı</label><input class="pf-diger" id="pfExe" placeholder="ornek.exe (Görev Yöneticisi › Ayrıntılar)" value="${esc(p.exe)}">
+  f.innerHTML = `<label>Profil adı</label><input id="pfAd" placeholder="ör. LoL" value="${esc(p.ad)}">
+    <label>Oyunun exe'si</label><input id="pfExe" placeholder="ör. League of Legends.exe" value="${esc(p.exe)}">
+    <small class="pf-not">Oyunun kısayolunu ya da exe'sini bu pencereye sürükleyip bırakabilirsin. Bu exe çalışmaya başlayınca profil açılır.</small>
+    <label>Hazır listeden</label>${sec('pfOyun', '', [['', 'Seç (isteğe bağlı)…'], ...bil.map(b => [b[0], b[1]])])}
     <label>Mod</label>${sec('pfMod', p.mod, [['', 'Dokunma'], ['performans', 'Yüksek Performans'], ['dengeli', 'Dengeli'], ['silent', 'Silent'], ['pil', 'Süper Pil Ömrü']])}
     <label>Prizde güç modu</label>${sec('pfGuc', p.gucPriz, [['', 'Dokunma'], ['performans', 'En iyi performans'], ['dengeli', 'Dengeli'], ['verimli', 'En iyi güç verimliliği']])}
     <label>Isı sınırı</label>${sec('pfIsi', p.isiHedef, [[0, 'Dokunma (genel ayar)'], [-1, 'Kapalı'], [70, '70 °C'], [75, '75 °C'], [80, '80 °C'], [85, '85 °C']])}
     <label>Hız tavanı</label>${sec('pfTavan', p.maxMHz || 0, [[0, 'Dokunma (5,5 GHz)'], [5200, '5,2 GHz'], [5000, '5,0 GHz (önerilen)'], [4800, '4,8 GHz'], [4600, '4,6 GHz'], [4400, '4,4 GHz'], [4200, '4,2 GHz'], [4000, '4,0 GHz']])}
-    <label>Güç sınırı</label>${sec('pfTs', p.tsW || 0, [[0, 'Dokunma'], [25, '25 W'], [30, '30 W'], [35, '35 W'], [40, '40 W'], [45, '45 W'], [55, '55 W'], [65, '65 W']])}
+    <label>ThrottleStop gücü</label>${sec('pfTs', p.tsW || 0, [[0, 'Dokunma'], ...[20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 75, 85].map(w => [w, w + ' W'])])}
     <small class="pf-not">ThrottleStop ile işlemcinin gücünü sabitler (PL1 = PL2). Oyun açılınca ThrottleStop bu değerle yeniden başlar; oyun kapanınca ${tsNot()}.${(profVeri && profVeri.ts && !profVeri.ts.var) ? ' <b>ThrottleStop bulunamadı (İndirilenler\\ThrottleStop_9.6).</b>' : ''}</small>
-    <small class="pf-not">Sabit tavan: işlemcinin en yüksek hızını baştan sınırlar. Son birkaç yüz MHz çok voltaj ister; 5,0 GHz oyunda ~%3-5 performans, 8-12 °C serinlik demek. Isı sınırıyla birlikte çalışır.</small>
     <div class="dugmeler">${yeni ? '' : '<button class="dugme" id="pfSil">Sil</button>'}<button class="dugme" id="pfIptal">İptal</button><button class="dugme ana" id="pfKaydet">Kaydet</button></div>`;
-  const diger = () => f.querySelectorAll('.pf-diger').forEach(x => x.style.display = $('#pfOyun').value === '_' ? '' : 'none');
-  $('#pfOyun').onchange = diger; diger();
+  $('#pfOyun').onchange = e => { const b = bil.find(x => x[0] === e.target.value); if (b) { $('#pfExe').value = b[0]; if (!$('#pfAd').value.trim()) $('#pfAd').value = b[1]; } };
   f.classList.remove('gizli');
+  f.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (!$('#pfAd').value) $('#pfAd').focus(); else if (yeni) { $('#pfAd').focus(); $('#pfAd').select(); }
   $('#pfIptal').onclick = () => f.classList.add('gizli');
   if (!yeni) $('#pfSil').onclick = () => yap(async () => { await api('/api/profil', { islem: 'sil', exe: p.exe }); f.classList.add('gizli'); profAnahtar = ''; }, `${p.ad} profili silindi`);
   $('#pfKaydet').onclick = () => {
-    const o = $('#pfOyun').value, exe = o === '_' ? $('#pfExe').value.trim() : o;
-    if (!exe) { bildir('Oyunun exe adını yaz', true); return; }
-    const ad = o === '_' ? (exe.replace(/\.exe$/i, '')) : bil.find(b => b[0] === o)[1];
+    let exe = $('#pfExe').value.trim().replace(/^.*[\\/]/, '');
+    if (!exe) { bildir("Oyunun exe adını yaz ya da kısayolunu sürükle", true); return; }
+    if (!/\.exe$/i.test(exe)) exe += '.exe';
+    const ad = $('#pfAd').value.trim() || exe.replace(/\.exe$/i, '');
+    const var_ = ((profVeri && profVeri.liste) || []).find(x => x.exe === exe.toLowerCase());
+    if (var_ && (yeni || p.exe !== exe.toLowerCase()) && !confirm(`${exe} için zaten "${var_.ad}" profili var. Üstüne yazılsın mı?`)) return;
     if (!yeni && p.exe !== exe.toLowerCase()) api('/api/profil', { islem: 'sil', exe: p.exe }).catch(() => {});
     profKaydet({ exe, ad, mod: $('#pfMod').value, gucPriz: $('#pfGuc').value, isiHedef: +$('#pfIsi').value, maxMHz: +$('#pfTavan').value, tsW: +$('#pfTs').value, kapali: !!p.kapali }, `${ad} profili kaydedildi`);
     f.classList.add('gizli');
   };
 }
+// 🖱️ Sürükle-bırak: oyunun exe'si ya da kısayolu (.lnk / Steam .url) bırakılınca profil formu açılır
+const baslatici = [ // kısayol bir başlatıcıyı gösteriyorsa asıl oyunun exe'si
+  [/riotclientservices\.exe/i, /launch-product=league_of_legends/i, 'League of Legends.exe', 'League of Legends'],
+  [/riotclientservices\.exe/i, /launch-product=valorant/i, 'VALORANT-Win64-Shipping.exe', 'Valorant'],
+  [/leagueclient\.exe/i, null, 'League of Legends.exe', 'League of Legends']];
+const steamOyun = { 578080: ['TslGame.exe', 'PUBG'], 730: ['cs2.exe', 'Counter-Strike 2'], 570: ['dota2.exe', 'Dota 2'], 1172470: ['r5apex.exe', 'Apex Legends'], 271590: ['GTA5.exe', 'GTA V'], 1245620: ['eldenring.exe', 'Elden Ring'], 1091500: ['Cyberpunk2077.exe', 'Cyberpunk 2077'], 1174180: ['RDR2.exe', 'Red Dead Redemption 2'], 252950: ['RocketLeague.exe', 'Rocket League'] };
+function lnkCoz(buf) { // Windows kısayolunu oku: hedef yol + parametreler
+  const v = new DataView(buf); if (v.byteLength < 0x4C || v.getUint32(0, true) !== 0x4C) return null;
+  const bay = v.getUint32(0x14, true), uni = !!(bay & 0x80); let o = 0x4C, hedef = '', arg = '';
+  const ansi = s => { let t = ''; for (let i = s; i < v.byteLength && v.getUint8(i); i++) t += String.fromCharCode(v.getUint8(i)); return t; };
+  const u16 = s => { let t = ''; for (let i = s; i + 1 < v.byteLength && v.getUint16(i, true); i += 2) t += String.fromCharCode(v.getUint16(i, true)); return t; };
+  if (bay & 1) o += 2 + v.getUint16(o, true);
+  if (bay & 2) { const bas = o, boy = v.getUint32(o, true), hb = v.getUint32(o + 4, true);
+    hedef = hb >= 0x24 && v.getUint32(o + 28, true) ? u16(bas + v.getUint32(o + 28, true)) : ansi(bas + v.getUint32(o + 16, true)); o += boy; }
+  const dizgi = () => { const n = v.getUint16(o, true); o += 2; let t = ''; for (let i = 0; i < n; i++) { t += uni ? String.fromCharCode(v.getUint16(o, true)) : String.fromCharCode(v.getUint8(o)); o += uni ? 2 : 1; } return t; };
+  for (const [bit, ad] of [[4, 'isim'], [8, 'goreli'], [16, 'klasor'], [32, 'arg']]) if (bay & bit) { const t = dizgi(); if (ad === 'goreli' && !hedef) hedef = t; if (ad === 'arg') arg = t; }
+  return { hedef, arg };
+}
+async function suruklenen(dosya) {
+  const ad0 = dosya.name.replace(/\.(lnk|url|exe)$/i, '');
+  let exe = '', ad = ad0;
+  if (/\.exe$/i.test(dosya.name)) exe = dosya.name;
+  else if (/\.lnk$/i.test(dosya.name)) {
+    const l = lnkCoz(await dosya.arrayBuffer());
+    if (!l || !l.hedef) { bildir('Bu kısayolun hedefi okunamadı, exe adını elle yaz', true); profFormAc({ ad }); return; }
+    exe = l.hedef.replace(/^.*[\\/]/, '');
+    for (const [h, a, e, n] of baslatici) if (h.test(exe) && (!a || a.test(l.arg))) { exe = e; break; }
+  } else if (/\.url$/i.test(dosya.name)) {
+    const m = (await dosya.text()).match(/rungameid\/(\d+)/i);
+    if (m && steamOyun[m[1]]) exe = steamOyun[m[1]][0];
+    else { bildir('Steam/Epic kısayolunda exe adı yok: oyun açıkken Görev Yöneticisi › Ayrıntılar\'dan bakıp yaz', true); }
+  } else { bildir('Oyunun .exe dosyasını ya da kısayolunu bırak', true); return; }
+  const var_ = ((profVeri && profVeri.liste) || []).find(x => x.exe === exe.toLowerCase());
+  profFormAc(var_ ? { ...var_, _kayitli: true } : { exe, ad });
+  if (exe) bildir(var_ ? `${exe} için profil zaten var, düzenleyebilirsin` : `${exe} algılandı: adını yazıp kaydet`);
+}
+let surukSay = 0;
+addEventListener('dragenter', e => { e.preventDefault(); if (++surukSay === 1) document.body.classList.add('surukle'); });
+addEventListener('dragleave', e => { if (--surukSay <= 0) { surukSay = 0; document.body.classList.remove('surukle'); } });
+addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+addEventListener('drop', e => { e.preventDefault(); surukSay = 0; document.body.classList.remove('surukle'); const d = e.dataTransfer.files[0]; if (d) suruklenen(d); });
 function profKaydet(p, mesaj) { yap(async () => { await api('/api/profil', p); profAnahtar = ''; }, mesaj); }
 $('#profEkle').onclick = () => profFormAc(null);
 $('#isiSinir').onchange = e => yap(() => api('/api/isisinir', { hedef: +e.target.value }), +e.target.value ? `Isı sınırı ${e.target.value} °C` : 'Isı sınırı kapandı');
