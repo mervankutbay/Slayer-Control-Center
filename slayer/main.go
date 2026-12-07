@@ -676,6 +676,34 @@ func sunucu(dinleyici net.Listener) {
 		}
 		jsonYaz(w, map[string]any{"ok": true}, 200)
 	}))
+	mux.HandleFunc("/api/guncelle", korumali(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" {
+			switch islem, _ := govde(r)["islem"].(string); islem {
+			case "denetle":
+				guncellemeDenetle()
+			case "kur":
+				if err := guncellemeKur(); err != nil {
+					jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 200)
+					return
+				}
+				jsonYaz(w, map[string]any{"ok": true, "kuruluyor": true}, 200)
+				return
+			}
+		}
+		d := guncellemeDurumu()
+		d["ok"] = true
+		jsonYaz(w, d, 200)
+	}))
+	mux.HandleFunc("/api/sogutma", korumali(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" {
+			if islem, _ := govde(r)["islem"].(string); islem == "sifirla" {
+				sogutmaSifirla()
+			}
+		}
+		d := sogutmaDurumu()
+		d["ok"] = true
+		jsonYaz(w, d, 200)
+	}))
 	mux.HandleFunc("/api/vanguard", korumali(func(w http.ResponseWriter, r *http.Request) {
 		a, _ := govde(r)["acik"].(bool)
 		ayarMu.Lock()
@@ -983,7 +1011,8 @@ func pencereAc() {
 }
 
 func main() {
-	arkaplan := len(os.Args) > 1 && os.Args[1] == "--arkaplan" // Windows açılışında: pencere açmadan tepside başla
+	arkaplan := len(os.Args) > 1 && os.Args[1] == "--arkaplan"       // Windows açılışında: pencere açmadan tepside başla
+	guncellendi := len(os.Args) > 1 && os.Args[1] == "--guncellendi" // eski sürüm kendini kapatırken başlattı
 	if !yoneticiMi() {
 		yoneticiOlarakYenidenAc()
 		return
@@ -993,6 +1022,10 @@ func main() {
 	oturum := filepath.Join(klasor(), "oturum")
 
 	dinleyici, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	for i := 0; err != nil && guncellendi && i < 30; i++ { // eski sürümün kapanmasını bekle
+		time.Sleep(500 * time.Millisecond)
+		dinleyici, err = net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	}
 	if err != nil {
 		// Zaten çalışıyor: çalışanın penceresini öne getir
 		if arkaplan || calisanaGoster() {
@@ -1027,6 +1060,8 @@ func main() {
 	go gucKaynagiIzle()
 	go profilIzle()
 	go vanguardIzle()
+	go sogutmaIzle()
+	go guncellemeIzle()
 	go yard.sor("durum") // yardımcıyı önceden ısıt
 	if err := webviewBaslat(); err != nil {
 		// WebView2 yok/bozuk: Edge'e düşeriz; sebebi bir kenara yaz
@@ -1056,12 +1091,17 @@ func main() {
 
 // Tamamen kapat: sınırları geri al, simgeyi kaldır
 func cikis() {
+	cikisHazirla()
+	os.Exit(0)
+}
+
+func cikisHazirla() {
 	frekansSiniri(0)
 	fpsDurdur()
 	trayKaldir()
 	yard.kapat()
+	sogutmaKaydet()
 	os.Remove(filepath.Join(klasor(), "oturum"))
-	os.Exit(0)
 }
 
 // Eski adla (GG Feature Manager) kurulmuş açılış görevini yeni ada taşı

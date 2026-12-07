@@ -112,6 +112,11 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
 .prof-form .dugmeler{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
 .prof-rozet{font-size:11px;font-weight:700;color:#1a0d02;background:var(--yesil);border-radius:20px;padding:1px 8px;margin-left:6px;vertical-align:1px}
 .satir.prof-kapali .metin b{color:var(--soluk)}
+.guncel-bant.gizli{display:none}
+.guncel-bant{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 12px;border:1px solid var(--turuncu);border-radius:10px;background:rgba(255,122,26,.10)}
+.guncel-bant .metin{flex:1;min-width:0}.guncel-bant small{display:block;color:var(--soluk);font-size:11.5px}
+.sg-tablo{width:100%;border-collapse:collapse;font-size:12.5px}.sg-tablo td,.sg-tablo th{padding:5px 6px;text-align:left}.sg-tablo th{color:var(--soluk);font-weight:500}
+.sg-tablo tr+tr td{border-top:1px solid var(--cizgi)}.sg-iyi{color:var(--yesil)}.sg-dikkat{color:var(--turuncu2)}.sg-uyari{color:var(--kirmizi);font-weight:600}
 </style>
 </head>
 <body>
@@ -123,6 +128,7 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
 </header>
 <main>
   <section class="sutun">
+    <div class="guncel-bant gizli" id="guncelBant"><div class="metin"><b id="guncelBaslik">Yeni sürüm hazır</b><small id="guncelNot"></small></div><button class="dugme ana" id="guncelKur">Güncelle</button></div>
     <div class="baslik-satir"><h2>Donanım İzleme</h2><button class="dugme ana kucuk" id="ram" title="Programların kullanmadığı belleği boşaltır (hiçbiri kapanmaz)">🧠 RAM'i temizle</button></div>
     <div class="kart">
       <div class="halkalar">
@@ -178,11 +184,17 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
         <button class="anahtar" id="vanguard" role="switch" aria-label="Vanguard'ı hazır tut"></button></div>
       <div class="satir"><div class="metin"><b>Windows açılınca başlasın</b><small>Arka planda sessizce çalışır; Windows tuşu kilidi hep geçerli olur, açınca anında gelir</small></div>
         <button class="anahtar" id="otomatik" role="switch" aria-label="Windows açılınca başlasın"></button></div>
+      <div class="satir"><div class="metin"><b>Sürüm</b><small id="surumNot">…</small></div>
+        <button class="dugme" id="guncelDenetle">Güncellemeleri denetle</button></div>
       <div class="satir"><div class="metin"><b>ThrottleStop</b><small id="tsNot">Aranıyor…</small></div>
         <button class="dugme" id="ts">Başlat</button></div>
       <div class="satir"><div class="metin"><b>ThrottleStop Windows açılınca başlasın</b><small>30 W güç sınırın sadece ThrottleStop açıkken geçerli; girişten 20 sn sonra kendiliğinden açılır</small></div>
         <button class="anahtar" id="tsOto" role="switch" aria-label="ThrottleStop otomatik başlasın"></button></div>
     </div>
+
+    <div class="baslik-satir"><h2>🧊 Soğutma sağlığı</h2><button class="dugme kucuk" id="sgSifirla" title="Termal macunu/putty'yi yeniledikten sonra bas: yeni temel ölçüm alınır">Macunu yeniledim</button></div>
+    <div class="kart" id="sgKart"><div class="ipucu">Yükleniyor…</div></div>
+    <p class="ipucu">Aynı güçteki (≈30 W hafif yük, ≈50 W oyun) işlemci sıcaklığını kendiliğinden toplar; macun bozuldukça bu değer yükselir. Ek yük üretmez, özet ekranı ya da bu pencere açıkken ölçer. Oda sıcaklığı da etkiler: yazın 2–4 °C artış normaldir.</p>
 
     <h2>Araçlar</h2>
     <div class="araclar">
@@ -448,6 +460,34 @@ async function raporAc(id) {
 }
 $('#rapor').onclick = e => { if (e.target.id === 'rapor') $('#rapor').classList.add('gizli'); };
 $('#kayitYenile').onclick = kayitlariYukle;
+// ⬆️ Kendi kendini güncelleme
+function guncelCiz(g) {
+  $('#surumNot').textContent = `${g.surumAd}` + (g.mesgul ? ' · denetleniyor…' : g.hata ? ` · denetlenemedi (${g.hata})` : g.yeni ? ` · yeni sürüm hazır: ${g.yeni.ad}` : g.denetim ? ` · güncel (son denetim ${g.denetim})` : '');
+  $('#guncelBant').classList.toggle('gizli', !g.yeni);
+  if (g.yeni) { $('#guncelBaslik').textContent = `Yeni sürüm hazır: ${g.yeni.ad}`; $('#guncelNot').textContent = g.yeni.notlar || 'İndirildi ve doğrulandı. Güncelle deyince uygulama birkaç saniyeliğine kapanıp açılır.'; }
+}
+async function guncelYukle() { try { guncelCiz(await api('/api/guncelle')); } catch { } }
+$('#guncelDenetle').onclick = () => { $('#surumNot').textContent = 'Denetleniyor…'; yap(async () => { const g = await api('/api/guncelle', { islem: 'denetle' }); guncelCiz(g); bildir(g.yeni ? 'Yeni sürüm indirildi: yukarıdan güncelleyebilirsin' : g.hata ? 'Denetlenemedi: ' + g.hata : 'Zaten en yeni sürüm'); }, null); };
+$('#guncelKur').onclick = () => { $('#guncelKur').disabled = true; yap(async () => { await api('/api/guncelle', { islem: 'kur' }); bildir('Güncelleniyor, birkaç saniye içinde yeniden açılacak…'); }, null).finally(() => setTimeout(() => $('#guncelKur').disabled = false, 15000)); };
+guncelYukle(); setInterval(guncelYukle, 10 * 60 * 1000);
+// 🧊 Soğutma sağlığı
+const sgSeviye = { iyi: ['sg-iyi', 'İyi'], dikkat: ['sg-dikkat', 'Biraz ısınmış'], uyari: ['sg-uyari', 'Macun bozuluyor olabilir'], temel: ['', 'Temel alındı'], toplaniyor: ['', 'Veri toplanıyor'] };
+const tarihKisa = g => g ? new Date(g + 'T12:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : '';
+function sgCiz(s) {
+  const k = $('#sgKart');
+  if (!s.satirlar || !s.satirlar.length) { k.innerHTML = `<div class="ipucu">Henüz sabit yük ölçümü yok. Özet ekranı açıkken normal kullandıkça birikir (temel: ${tarihKisa(s.temelTarih)}'ten beri).</div>`; return; }
+  const d = v => v && v.n ? `${v.t.toFixed(1)} °C <small class="ipucu">(${Math.round(v.n / 6)} dk)</small>` : '<span class="ipucu">—</span>';
+  let html = '<table class="sg-tablo"><tr><th>Durum</th><th>Temel</th><th>Geçen ay</th><th>Son 7 gün</th><th>Fark</th></tr>';
+  for (const r of s.satirlar) {
+    const [sinif, yazi] = sgSeviye[r.seviye] || ['', r.seviye];
+    const fark = r.fark != null ? `<span class="${sinif}">${r.fark > 0 ? '+' : ''}${r.fark.toFixed(1)} °C</span>${r.ayFark != null ? `<br><small class="ipucu">aya göre ${r.ayFark > 0 ? '+' : ''}${r.ayFark.toFixed(1)}</small>` : ''}` : '<span class="ipucu">—</span>';
+    html += `<tr><td><b>${modAd[r.mod] || r.mod} · ${r.bant} W</b><br><small class="${sinif}">${yazi}</small></td><td>${d(r.temel)}${r.temel && r.temel.bas ? `<br><small class="ipucu">${tarihKisa(r.temel.bas)}–${tarihKisa(r.temel.son)}</small>` : ''}</td><td>${d(r.gecenAy)}</td><td>${d(r.son7)}</td><td>${fark}</td></tr>`;
+  }
+  k.innerHTML = html + '</table>' + (s.satirlar.some(r => r.seviye === 'uyari') ? '<div class="ipucu sg-uyari" style="margin-top:8px">Aynı güçte belirgin daha sıcak çalışıyor: termal macun pump-out yapmış ya da fanlar tozlanmış olabilir.</div>' : '');
+}
+async function sgYukle() { try { sgCiz(await api('/api/sogutma')); } catch { } }
+$('#sgSifirla').onclick = () => { if (!confirm('Macunu/putty\'yi yeniledin mi? Yeni temel ölçüm bugünden başlar.')) return; yap(async () => { sgCiz(await api('/api/sogutma', { islem: 'sifirla' })); }, 'Yeni temel ölçüm bugünden başlıyor'); };
+sgYukle(); setInterval(sgYukle, 5 * 60 * 1000);
 kayitlariYukle();
 
 </script>
