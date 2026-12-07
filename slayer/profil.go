@@ -28,7 +28,7 @@ type OyunProfili struct {
 
 // Profil eklenirken seçilebilecek bilinen oyunlar (exe → ad)
 var bilinenOyunlar = [][2]string{
-	{"tslgame.exe", "PUBG"}, {"league of legends.exe", "League of Legends"}, {"cs2.exe", "Counter-Strike 2"},
+	{"tslgame.exe", "PUBG"}, {"leagueclient.exe", "League of Legends"}, {"cs2.exe", "Counter-Strike 2"},
 	{"valorant-win64-shipping.exe", "Valorant"}, {"fortniteclient-win64-shipping.exe", "Fortnite"},
 	{"r5apex.exe", "Apex Legends"}, {"r5apex_dx12.exe", "Apex Legends (DX12)"}, {"gta5.exe", "GTA V"},
 	{"gta5_enhanced.exe", "GTA V Enhanced"}, {"cod.exe", "Call of Duty"}, {"overwatch.exe", "Overwatch 2"},

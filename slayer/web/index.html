@@ -394,9 +394,10 @@ function profFormAc(p) {
 }
 // 🖱️ Sürükle-bırak: oyunun exe'si ya da kısayolu (.lnk / Steam .url) bırakılınca profil formu açılır
 const baslatici = [ // kısayol bir başlatıcıyı gösteriyorsa asıl oyunun exe'si
-  [/riotclientservices\.exe/i, /launch-product=league_of_legends/i, 'League of Legends.exe', 'League of Legends'],
+  // LoL: istemci (LeagueClient.exe) maç boyunca da açık kalır → profil LoL'e tıklar tıklamaz açılır, maçta da sürer
+  [/riotclientservices\.exe/i, /launch-product=league_of_legends/i, 'LeagueClient.exe', 'League of Legends'],
   [/riotclientservices\.exe/i, /launch-product=valorant/i, 'VALORANT-Win64-Shipping.exe', 'Valorant'],
-  [/leagueclient\.exe/i, null, 'League of Legends.exe', 'League of Legends']];
+  [/^league of legends\.exe$/i, null, 'LeagueClient.exe', 'League of Legends']];
 const steamOyun = { 578080: ['TslGame.exe', 'PUBG'], 730: ['cs2.exe', 'Counter-Strike 2'], 570: ['dota2.exe', 'Dota 2'], 1172470: ['r5apex.exe', 'Apex Legends'], 271590: ['GTA5.exe', 'GTA V'], 1245620: ['eldenring.exe', 'Elden Ring'], 1091500: ['Cyberpunk2077.exe', 'Cyberpunk 2077'], 1174180: ['RDR2.exe', 'Red Dead Redemption 2'], 252950: ['RocketLeague.exe', 'Rocket League'] };
 function lnkCoz(buf) { // Windows kısayolunu oku: hedef yol + parametreler
   const v = new DataView(buf); if (v.byteLength < 0x4C || v.getUint32(0, true) !== 0x4C) return null;
