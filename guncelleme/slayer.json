@@ -1,8 +1,8 @@
 {
-  "surum": 20261211,
-  "ad": "8 Aralık 2026 · 4",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/01ac276b2f32688cdafe65a95c6b8022365fbff2/guncelleme/SlayerControlCenter.exe",
-  "sha256": "19381bbb6172177d4b038f8cb7af46d57622e31a216168a58d42cd65887b0141",
+  "surum": 20261212,
+  "ad": "8 Aralık 2026 · 5",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/0e682c032933fa461f6a53a60d2af489fc825c04/guncelleme/SlayerControlCenter.exe",
+  "sha256": "addc1b5e58bc7c553020aaab8019e9c6c214c2ca0ab7c5af6ec41e2085a8d9eb",
   "boyut": 7535616,
-  "notlar": "Profil oluşturma: oyunun kısayolunu ya da exe'sini pencereye sürükle. Profillere ThrottleStop güç sınırı eklendi."
+  "notlar": "Profil oluşturma: oyunun kısayolunu ya da exe'sini pencereye sürükle. Profillere ThrottleStop güç sınırı eklendi. Donma hatası düzeltildi."
 }
