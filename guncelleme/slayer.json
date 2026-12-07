@@ -1,8 +1,8 @@
 {
-  "surum": 20261210,
-  "ad": "8 Aralık 2026 · 3",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/4a623d0d76f136e988010a637858cb04678b3dfc/guncelleme/SlayerControlCenter.exe",
-  "sha256": "1d0cfda4307482db4ce234ac7ea07859eb14c1bbbc399529a21064454dff238d",
-  "boyut": 7529472,
-  "notlar": "Oyun profillerine ThrottleStop güç sınırı eklendi (ör. LoL 30 W, PUBG 45 W)."
+  "surum": 20261211,
+  "ad": "8 Aralık 2026 · 4",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/01ac276b2f32688cdafe65a95c6b8022365fbff2/guncelleme/SlayerControlCenter.exe",
+  "sha256": "19381bbb6172177d4b038f8cb7af46d57622e31a216168a58d42cd65887b0141",
+  "boyut": 7535616,
+  "notlar": "Profil oluşturma: oyunun kısayolunu ya da exe'sini pencereye sürükle. Profillere ThrottleStop güç sınırı eklendi."
 }
