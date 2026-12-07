@@ -1,8 +1,8 @@
 {
-  "surum": 20261212,
-  "ad": "8 Aralık 2026 · 5",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/0e682c032933fa461f6a53a60d2af489fc825c04/guncelleme/SlayerControlCenter.exe",
-  "sha256": "addc1b5e58bc7c553020aaab8019e9c6c214c2ca0ab7c5af6ec41e2085a8d9eb",
+  "surum": 20261213,
+  "ad": "8 Aralık 2026 · 6",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/1b17e629e183452efe52ac5f9f4812032d2327e7/guncelleme/SlayerControlCenter.exe",
+  "sha256": "e8429d91e26fd90dc39c179d9e9ec4518b7a1d09677d1cf867060b9bee01fc68",
   "boyut": 7535616,
-  "notlar": "Profil oluşturma: oyunun kısayolunu ya da exe'sini pencereye sürükle. Profillere ThrottleStop güç sınırı eklendi. Donma hatası düzeltildi."
+  "notlar": "LoL profili artık LoL'e tıklayınca (istemci açılınca) devreye giriyor, maç boyunca da sürüyor."
 }
