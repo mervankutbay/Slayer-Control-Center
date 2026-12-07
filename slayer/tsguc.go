@@ -177,10 +177,13 @@ func tsProfilGeriAl() {
 var (
 	tsGenelOnbellek map[string]any
 	tsGenelZ        time.Time
+	tsGenelMu       sync.Mutex
 )
 
 // Arayüz için: ThrottleStop'un oyun dışı (ini'deki) sınırı (dosyayı 30 sn'de bir okur)
 func tsGenelSinir() map[string]any {
+	tsGenelMu.Lock()
+	defer tsGenelMu.Unlock()
 	if time.Since(tsGenelZ) < 30*time.Second && tsGenelOnbellek != nil {
 		return tsGenelOnbellek
 	}

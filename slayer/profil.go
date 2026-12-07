@@ -224,10 +224,11 @@ func profilIzle() {
 }
 
 func profilDurumu() map[string]any {
+	ts := tsGenelSinir() // ayarMu'yu kendisi kilitler: aşağıdaki kilitten önce
 	ayarMu.Lock()
 	defer ayarMu.Unlock()
 	liste := append([]OyunProfili{}, ayar.Profiller...)
-	d := map[string]any{"liste": liste, "bilinen": bilinenOyunlar, "ts": tsGenelSinir()}
+	d := map[string]any{"liste": liste, "bilinen": bilinenOyunlar, "ts": ts}
 	if profAktif != nil {
 		d["aktif"] = profAktif.Ad
 	}
