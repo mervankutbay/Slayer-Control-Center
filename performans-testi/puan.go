@@ -394,15 +394,22 @@ func puanla(r *rapor, s map[string]any) {
 	for _, k := range katSirasi {
 		r.Kategoriler = append(r.Kategoriler, kategori{k, max(0, puan[k])})
 	}
-	// Genel puan: her kategorinin en büyük cezası tam, diğerleri %40 sayılır (kategori başına en çok 70); kategoriler çarpılarak birleşir
+	// Genel puan: her kategorinin en büyük cezası tam, diğerleri %40 sayılır (kategori başına en çok 70); kategoriler çarpılarak birleşir.
+	// Akıcılık ölçülen deneyimdir ve tam ağırlıkta sayılır; diğer kategoriler (donanım/ayar bulguları) %60 ağırlıkta:
+	// bunların asıl etkisi zaten Akıcılık'a (FPS, %1 düşük, takılma) yansıyor, tam sayılınca aynı sorun iki kez düşülüyordu
+	// (ör. 240 Hz'de 220 FPS, takılmasız bir sistem tek RAM + bir çökme yüzünden "Zayıf" çıkıyordu).
 	carpan := 1.0
-	for _, l := range cezalar {
+	for k, l := range cezalar {
 		sort.Sort(sort.Reverse(sort.IntSlice(l)))
 		t := float64(l[0])
 		for _, c := range l[1:] {
 			t += float64(c) * 0.4
 		}
-		carpan *= 1 - min(70, t)/100
+		t = min(70, t)
+		if k != "Akıcılık" {
+			t *= 0.6
+		}
+		carpan *= 1 - t/100
 	}
 	r.Puan = int(math.Round(100 * carpan))
 	switch {

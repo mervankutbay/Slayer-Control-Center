@@ -390,6 +390,15 @@ var dizustuDesen = regexp.MustCompile(`\d{4,5}(HX|HS|H|U|P)\b|RYZEN.*\d{4}(HS|H|
 func dizustuCPU(cpu string) bool { return dizustuDesen.MatchString(strings.ToUpper(cpu)) }
 
 // Program adlarının tanınır hali
+// Oyunların yanında çalışan ve kapatılamayan süreçler: arka plan programı olarak raporlanmaz
+var oyunYardimcisi = map[string]bool{
+	"leagueclient": true, "leagueclientux": true, "leagueclientuxrender": true, "riotclientservices": true, "riotclientux": true,
+	"riotclientuxrender": true, "riotclientcrashhandler": true, "vgc": true, "vgtray": true,
+	"easyanticheat": true, "easyanticheat_eos": true, "beservice": true, "battleye": true, "faceitclient": true, "faceitservice": true,
+	"steam": true, "steamwebhelper": true, "epicgameslauncher": true, "epicwebhelper": true, "eadesktop": true, "eabackgroundservice": true,
+	"battle.net": true, "agent": true, "ubisoftconnect": true, "upc": true,
+}
+
 var programAdlari = map[string]string{
 	"chrome": "Chrome", "msedge": "Edge", "firefox": "Firefox", "opera": "Opera", "discord": "Discord", "obs64": "OBS",
 	"medal": "Medal", "overwolf": "Overwolf", "outplayed": "Outplayed", "icue": "Corsair iCUE",
@@ -844,8 +853,14 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 	if len(r.Surecler) > 8 {
 		r.Surecler = r.Surecler[:8]
 	}
-	var agir, bilinen []string
+	var agir, bilinen, oyunParcasi []string
 	for _, p := range r.Surecler {
+		if oyunYardimcisi[p.Ad] { // oyunun kendi istemcisi / hile koruması: kapatılamaz, arka plan sayılmaz
+			if p.Pay >= 3 {
+				oyunParcasi = append(oyunParcasi, fmt.Sprintf("%s %%%.0f", p.Ad, p.Pay))
+			}
+			continue
+		}
 		ad := programAdlari[p.Ad]
 		if ad != "" {
 			bilinen = append(bilinen, fmt.Sprintf("%s (%%%.1f)", ad, p.Pay))
@@ -855,6 +870,13 @@ func analiz(hepsi []ornek, bas time.Time, s map[string]any, surecPay map[string]
 		if p.Pay >= 5 {
 			agir = append(agir, fmt.Sprintf("%s %%%.0f", ad, p.Pay))
 		}
+	}
+	if len(oyunParcasi) > 0 {
+		ipucu := "Bunlar oyunun kendi parçası (istemci, başlatıcı, hile koruması); kapatılamaz."
+		if strings.Contains(strings.Join(oyunParcasi, " "), "leagueclient") {
+			ipucu = "Bunlar LoL'ün kendi istemcisi; maç sırasında arka planda çalışmaya devam ediyor. İşlemcinin sınırladığı sistemlerde LoL istemcisinde Ayarlar → Genel → 'Oyun sırasında istemciyi kapat' açılırsa bu yük maç boyunca kalkar."
+		}
+		bul("oyun_yardimcisi", "bilgi", "Oyunun yardımcı programları işlemci kullanıyor", "Maç sırasında: %s. %s", strings.Join(oyunParcasi, ", "), ipucu)
 	}
 	if len(agir) > 0 {
 		bul("arka_plan", "uyari", "Arka planda işlemci yiyen program var", "Oyun sırasında şunlar işlemcinin önemli bir kısmını kullandı: %s. Oyun öncesi kapatmak FPS'i ve %%1 düşük değerini doğrudan iyileştirir.", strings.Join(agir, ", "))
