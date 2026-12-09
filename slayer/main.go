@@ -81,11 +81,12 @@ func mesaj(baslik, metin string) {
 // ---------- Ayarlar (uygulamanın kendi tuttukları) ----------
 type Ayar struct {
 	WinKilit            bool            `json:"winKilit"`
-	Ozet                bool            `json:"ozet"`      // özet ekranı açık
-	OzetX               int             `json:"ozetX"`     // özet ekranının yeri
-	OzetY               int             `json:"ozetY"`     //
-	OzetKonum           bool            `json:"ozetKonum"` // yer kaydedildi mi
-	OzetFPS             bool            `json:"ozetFps"`   // özet ekranında FPS göster (FPS ölçümü açık)
+	PilSinir            int             `json:"pilSinir,omitempty"` // seçilen şarj sınırı (60/80/100); 0 = hiç seçilmedi
+	Ozet                bool            `json:"ozet"`               // özet ekranı açık
+	OzetX               int             `json:"ozetX"`              // özet ekranının yeri
+	OzetY               int             `json:"ozetY"`              //
+	OzetKonum           bool            `json:"ozetKonum"`          // yer kaydedildi mi
+	OzetFPS             bool            `json:"ozetFps"`            // özet ekranında FPS göster (FPS ölçümü açık)
 	OzetGizli           map[string]bool `json:"ozetGizli,omitempty"`
 	Pencere             [4]int          `json:"pencere"` // x, y, genişlik, yükseklik
 	IsiHedef            int             `json:"isiHedef"`
@@ -653,6 +654,10 @@ func sunucu(dinleyici net.Listener) {
 			jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
 			return
 		}
+		ayarMu.Lock()
+		ayar.PilSinir = int(y)
+		ayarKaydet()
+		ayarMu.Unlock()
 		jsonYaz(w, map[string]any{"ok": true}, 200)
 	}))
 	mux.HandleFunc("/api/fn", korumali(func(w http.ResponseWriter, r *http.Request) {
@@ -1065,6 +1070,7 @@ func main() {
 	go profilIzle()
 	go vanguardIzle()
 	go sogutmaIzle()
+	go pilIzle()
 	go guncellemeIzle()
 	go yard.sor("durum") // yardımcıyı önceden ısıt
 	if err := webviewBaslat(); err != nil {
