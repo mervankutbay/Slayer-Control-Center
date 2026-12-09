@@ -1,8 +1,8 @@
 {
-  "surum": 20261213,
-  "ad": "8 Aralık 2026 · 6",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/1b17e629e183452efe52ac5f9f4812032d2327e7/guncelleme/SlayerControlCenter.exe",
-  "sha256": "e8429d91e26fd90dc39c179d9e9ec4518b7a1d09677d1cf867060b9bee01fc68",
-  "boyut": 7535616,
-  "notlar": "LoL profili artık LoL'e tıklayınca (istemci açılınca) devreye giriyor, maç boyunca da sürüyor."
+  "surum": 20261214,
+  "ad": "10 Aralık 2026",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/9217a55d1c724fec55b3cbb3681a5f8a5c9af093/guncelleme/SlayerControlCenter.exe",
+  "sha256": "2c96af034ab19ad692b7143987866323929f1fbbab166276219cc286f4cc704f",
+  "boyut": 7538688,
+  "notlar": "Pil şarj sınırı artık hatırlanıyor: bilgisayar açılınca, uykudan uyanınca ve şarj kablosu takılıp çıkınca kendiliğinden yeniden uygulanır."
 }
