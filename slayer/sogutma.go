@@ -78,7 +78,9 @@ func (s *sgSeri) ekle(mod string, w, t, fan float64, mhz int, bantlar []struct{ 
 	for _, x := range s.w {
 		enAz, enCok = math.Min(enAz, x), math.Max(enCok, x)
 	}
-	if enCok-enAz > 4 {
+	// yük bantlarında güç ±4 W sabit olmalı; boşta bandında güç sürekli 10–17 W arası oynadığından
+	// bu şart ölçümü neredeyse hiç kaydettirmiyordu, orada 6 ölçümün de bant içinde olması yeterli
+	if enCok-enAz > 4 && !(enAz >= bantlar[0].alt && enCok <= bantlar[0].ust && bantlar[0].merkez == 15) {
 		return
 	}
 	for _, b := range bantlar {
