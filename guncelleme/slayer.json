@@ -1,10 +1,10 @@
 {
-  "surum": 20261224,
-  "ad": "10 Aralık 2026 · 11",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261224.exe",
-  "sha256": "b58b63afa64a8e8f5d53eb732dd9169bc502c6ac3461c2ffeba53657ef95ae21",
-  "boyut": 7568384,
-  "notlar": "En yüksek işlemci durumu artık sadece Windows ayarlarındaki satırı değiştiriyor.",
+  "surum": 20261225,
+  "ad": "10 Aralık 2026 · 12",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261225.exe",
+  "sha256": "f7422c4b451cfc187149d641a33baa08e4d3f282e6122558ca9103f7d4e01400",
+  "boyut": 7570944,
+  "notlar": "Soğutma sağlığı artık boşta işlemci ve ekran kartı sıcaklıklarını da takip ediyor.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
