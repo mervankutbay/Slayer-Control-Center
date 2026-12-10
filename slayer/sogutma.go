@@ -38,8 +38,70 @@ var (
 
 // bant merkezi (W) → kabul aralığı
 var sogutmaBantlari = []struct{ merkez, alt, ust float64 }{
+	{12, 8, 16},  // boşta
 	{30, 24, 36}, // hafif yük
 	{50, 42, 58}, // oyun
+}
+
+// Ekran kartı (anahtarda "G" önekiyle): boşta ~15 W
+var sogutmaGPUBantlari = []struct{ merkez, alt, ust float64 }{
+	{15, 10, 20},
+}
+
+type sgSeri struct {
+	w, t []float64
+	mod  string
+}
+
+// 60 sn (6 ölçüm) boyunca aynı modda ve güç ±4 W içinde sabitse bandına göre kaydet
+func (s *sgSeri) ekle(mod string, w, t, fan float64, bantlar []struct{ merkez, alt, ust float64 }, onek string) {
+	if mod != s.mod || w <= 0 || t < 20 || t > 105 {
+		s.w, s.t, s.mod = s.w[:0], s.t[:0], mod
+		if w <= 0 || t < 20 || t > 105 {
+			return
+		}
+	}
+	s.w, s.t = append(s.w, w), append(s.t, t)
+	if len(s.w) > 6 {
+		s.w, s.t = s.w[1:], s.t[1:]
+	}
+	if len(s.w) < 6 {
+		return
+	}
+	enAz, enCok := s.w[0], s.w[0]
+	for _, x := range s.w {
+		enAz, enCok = math.Min(enAz, x), math.Max(enCok, x)
+	}
+	if enCok-enAz > 4 {
+		return
+	}
+	for _, b := range bantlar {
+		if enAz >= b.alt && enCok <= b.ust {
+			sgKovaEkle(mod+"|"+onek+itoa(int(b.merkez)), t+sogutmaWbasina*(b.merkez-w), fan)
+			return
+		}
+	}
+}
+
+func sgKovaEkle(anahtar string, duz, fan float64) {
+	gun := time.Now().Format("2006-01-02")
+	sgMu.Lock()
+	defer sgMu.Unlock()
+	if sgVeri.Gun == nil {
+		sgVeri.Gun = map[string]map[string]*sogutmaKova{}
+	}
+	if sgVeri.Gun[gun] == nil {
+		sgVeri.Gun[gun] = map[string]*sogutmaKova{}
+	}
+	k := sgVeri.Gun[gun][anahtar]
+	if k == nil {
+		k = &sogutmaKova{}
+		sgVeri.Gun[gun][anahtar] = k
+	}
+	k.N++
+	k.TopT += duz
+	k.TopFan += fan
+	sgKirli = true
 }
 
 const sogutmaWbasina = 1.2 // °C/W: bant içindeki güç farkını merkeze taşımak için
@@ -86,9 +148,7 @@ func sogutmaKaydet() {
 // Ek ölçüm yapmaz: durum()'un son sonucunu (en fazla 2 sn eski) okur.
 func sogutmaIzle() {
 	sogutmaYukle()
-	type an struct{ w, t float64 }
-	var seri []an
-	var seriMod string
+	var cpuSeri, gpuSeri sgSeri
 	sonKayit := time.Now()
 	for {
 		time.Sleep(10 * time.Second)
@@ -100,63 +160,26 @@ func sogutmaIzle() {
 		d, z := sonDurum, sonDurumZ
 		olcumMu.Unlock()
 		if d == nil || time.Since(z) > 2*time.Second {
-			seri = seri[:0]
+			cpuSeri.mod, gpuSeri.mod = "", ""
 			continue
 		}
 		ec, _ := d["ec"].(map[string]any)
 		mod, _ := d["mod"].(string)
-		w := sayiAl(d["cpuW"])
-		t := float64(ecSayi(ec, "cpuIsi"))
-		fan := 0.0
-		if f, ok := ec["fan"].([]any); ok && len(f) >= 1 {
-			fan = sayiAl(f[0])
-		}
 		prizde := false
 		if g, ok := d["gucModu"].(map[string]any); ok {
 			prizde, _ = g["simdiPrizde"].(bool)
 		}
-		if !prizde || mod == "" || w <= 0 || t < 25 || t > 105 || mod != seriMod {
-			seri, seriMod = seri[:0], mod
+		if !prizde || mod == "" {
+			cpuSeri.mod, gpuSeri.mod = "", ""
 			continue
 		}
-		seri = append(seri, an{w, t})
-		if len(seri) > 6 {
-			seri = seri[1:]
+		fan1, fan2 := 0.0, 0.0
+		if f, ok := ec["fan"].([]any); ok && len(f) >= 2 {
+			fan1, fan2 = sayiAl(f[0]), sayiAl(f[1])
 		}
-		if len(seri) < 6 { // 60 sn sabit yük şartı
-			continue
-		}
-		enAz, enCok := seri[0].w, seri[0].w
-		for _, a := range seri {
-			enAz, enCok = math.Min(enAz, a.w), math.Max(enCok, a.w)
-		}
-		if enCok-enAz > 4 {
-			continue
-		}
-		for _, b := range sogutmaBantlari {
-			if enAz >= b.alt && enCok <= b.ust {
-				duz := t + sogutmaWbasina*(b.merkez-w)
-				anahtar := mod + "|" + itoa(int(b.merkez))
-				gun := time.Now().Format("2006-01-02")
-				sgMu.Lock()
-				if sgVeri.Gun == nil {
-					sgVeri.Gun = map[string]map[string]*sogutmaKova{}
-				}
-				if sgVeri.Gun[gun] == nil {
-					sgVeri.Gun[gun] = map[string]*sogutmaKova{}
-				}
-				k := sgVeri.Gun[gun][anahtar]
-				if k == nil {
-					k = &sogutmaKova{}
-					sgVeri.Gun[gun][anahtar] = k
-				}
-				k.N++
-				k.TopT += duz
-				k.TopFan += fan
-				sgKirli = true
-				sgMu.Unlock()
-				break
-			}
+		cpuSeri.ekle(mod, sayiAl(d["cpuW"]), float64(ecSayi(ec, "cpuIsi")), fan1, sogutmaBantlari, "")
+		if g, ok := d["gpu"].(map[string]any); ok {
+			gpuSeri.ekle(mod, sayiAl(g["guc"]), sayiAl(g["isi"]), fan2, sogutmaGPUBantlari, "G")
 		}
 	}
 }
@@ -273,7 +296,7 @@ func sogutmaDurumu() map[string]any {
 		}
 		s["seviye"], s["not"] = seviye, not
 		satirlar = append(satirlar, s)
-		if len(satirlar) == 3 {
+		if len(satirlar) == 8 {
 			break
 		}
 	}

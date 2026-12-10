@@ -207,7 +207,7 @@ body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";positio
 
     <div class="baslik-satir"><h2>🧊 Soğutma sağlığı</h2><button class="dugme kucuk" id="sgSifirla" title="Termal macunu/putty'yi yeniledikten sonra bas: yeni temel ölçüm alınır">Macunu yeniledim</button></div>
     <div class="kart" id="sgKart"><div class="ipucu">Yükleniyor…</div></div>
-    <p class="ipucu">Aynı güçteki (≈30 W hafif yük, ≈50 W oyun) işlemci sıcaklığını kendiliğinden toplar; macun bozuldukça bu değer yükselir. Ek yük üretmez, özet ekranı ya da bu pencere açıkken ölçer. Oda sıcaklığı da etkiler: yazın 2–4 °C artış normaldir.</p>
+    <p class="ipucu">Aynı güçteki işlemci (≈12 W boşta, ≈30 W hafif yük, ≈50 W oyun) ve ekran kartı (≈15 W boşta) sıcaklığını kendiliğinden toplar; macun bozuldukça bu değer yükselir. Ek yük üretmez, özet ekranı ya da bu pencere açıkken ölçer. Oda sıcaklığı da etkiler: yazın 2–4 °C artış normaldir.</p>
 
     <h2>Araçlar</h2>
     <div class="araclar">
@@ -589,7 +589,7 @@ function sgCiz(s) {
   for (const r of s.satirlar) {
     const [sinif, yazi] = sgSeviye[r.seviye] || ['', r.seviye];
     const fark = r.fark != null ? `<span class="${sinif}">${r.fark > 0 ? '+' : ''}${r.fark.toFixed(1)} °C</span>${r.ayFark != null ? `<br><small class="ipucu">aya göre ${r.ayFark > 0 ? '+' : ''}${r.ayFark.toFixed(1)}</small>` : ''}` : '<span class="ipucu">—</span>';
-    html += `<tr><td><b>${modAd[r.mod] || r.mod} · ${r.bant} W</b><br><small class="${sinif}">${yazi}</small></td><td>${d(r.temel)}${r.temel && r.temel.bas ? `<br><small class="ipucu">${tarihKisa(r.temel.bas)}–${tarihKisa(r.temel.son)}</small>` : ''}</td><td>${d(r.gecenAy)}</td><td>${d(r.son7)}</td><td>${fark}</td></tr>`;
+    html += `<tr><td><b>${r.bant[0] === 'G' ? 'Ekran kartı' : 'İşlemci'} · ${modAd[r.mod] || r.mod} · ${r.bant.replace('G', '')} W${{ '12': ' (boşta)', 'G15': ' (boşta)', '50': ' (oyun)' }[r.bant] || ''}</b><br><small class="${sinif}">${yazi}</small></td><td>${d(r.temel)}${r.temel && r.temel.bas ? `<br><small class="ipucu">${tarihKisa(r.temel.bas)}–${tarihKisa(r.temel.son)}</small>` : ''}</td><td>${d(r.gecenAy)}</td><td>${d(r.son7)}</td><td>${fark}</td></tr>`;
   }
   k.innerHTML = html + '</table>' + (s.satirlar.some(r => r.seviye === 'uyari') ? '<div class="ipucu sg-uyari" style="margin-top:8px">Aynı güçte belirgin daha sıcak çalışıyor: termal macun pump-out yapmış ya da fanlar tozlanmış olabilir.</div>' : '');
 }
