@@ -38,7 +38,7 @@ var (
 
 // bant merkezi (W) → kabul aralığı
 var sogutmaBantlari = []struct{ merkez, alt, ust float64 }{
-	{12, 8, 16},  // boşta
+	{15, 8, 22},  // boşta (12–20 W arası oynuyor)
 	{30, 24, 36}, // hafif yük
 	{50, 42, 58}, // oyun
 }
