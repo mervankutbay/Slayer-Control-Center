@@ -719,6 +719,18 @@ func sunucu(dinleyici net.Listener) {
 		d["ok"] = true
 		jsonYaz(w, d, 200)
 	}))
+	mux.HandleFunc("/api/islemci", korumali(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" {
+			g := govde(r)
+			ac, _ := g["prizde"].(float64)
+			dc, _ := g["pilde"].(float64)
+			if err := islemciDurumuAyarla(int(ac), int(dc)); err != nil {
+				jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 400)
+				return
+			}
+		}
+		jsonYaz(w, islemciDurumu(), 200)
+	}))
 	mux.HandleFunc("/api/fan", korumali(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "POST" {
 			g := govde(r)

@@ -113,7 +113,8 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
 .prof-rozet{font-size:11px;font-weight:700;color:#1a0d02;background:var(--yesil);border-radius:20px;padding:1px 8px;margin-left:6px;vertical-align:1px}
 .satir.prof-kapali .metin b{color:var(--soluk)}
 .guncel-bant.gizli{display:none}
-.fan-kutu>summary{list-style:none;cursor:pointer}.fan-kutu>summary::-webkit-details-marker{display:none}
+.mod{position:relative}.mod-cark{position:absolute;top:6px;right:8px;font-size:15px;line-height:1;padding:4px;border-radius:6px;color:var(--soluk);cursor:pointer}.mod-cark:hover{color:var(--turuncu);background:rgba(255,255,255,.06)}
+.fan-perde{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:40}.fan-perde.gizli{display:none}.fan-pencere{width:min(560px,94vw);max-height:90vh;overflow:auto}
 .fan-hazir{display:flex;gap:6px;margin:4px 0 8px}.fan-izgara{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
 .fan-izgara h4{margin:4px 0;font-size:12.5px;color:var(--soluk);font-weight:600}.fan-k{display:grid;grid-template-columns:44px 1fr 38px;align-items:center;gap:6px;font-size:12px}
 .fan-k input{width:100%;accent-color:var(--turuncu)}.fan-k b{text-align:right;font-variant-numeric:tabular-nums}
@@ -154,7 +155,7 @@ body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";positio
    <div class="sabit">
     <div class="baslik-satir"><h2>Modlar</h2><span class="ipucu" id="modNot"></span></div>
     <div class="modlar" id="modlar">
-      <button class="mod" data-mod="performans"><svg viewBox="0 0 48 48"><path d="M8 32a16 16 0 1 1 32 0"/><path d="M24 32l9-10"/><circle cx="24" cy="32" r="2.4"/><path d="M12 32h3M33 32h3M24 16v3"/></svg><div class="ad">Yüksek Performans</div><div class="ac">Oyun: fanlar ve güç en üstte</div></button>
+      <button class="mod" data-mod="performans"><svg viewBox="0 0 48 48"><path d="M8 32a16 16 0 1 1 32 0"/><path d="M24 32l9-10"/><circle cx="24" cy="32" r="2.4"/><path d="M12 32h3M33 32h3M24 16v3"/></svg><div class="ad">Yüksek Performans</div><div class="ac">Oyun: fanlar ve güç en üstte</div><span class="mod-cark" id="fanCark" role="button" tabindex="0" title="Fan eğrisi" aria-label="Fan eğrisi">⚙</span></button>
       <button class="mod" data-mod="dengeli"><svg viewBox="0 0 48 48"><path d="M24 8v32M14 40h20M10 14h28"/><path d="M10 14l-5 12a5 5 0 0 0 10 0zM38 14l-5 12a5 5 0 0 0 10 0z"/></svg><div class="ad">Dengeli</div><div class="ac">Günlük kullanım</div></button>
       <button class="mod" data-mod="pil"><svg viewBox="0 0 48 48"><rect x="15" y="9" width="18" height="32" rx="3"/><path d="M20 6h8"/><path d="M25 17l-4 8h6l-4 8"/></svg><div class="ad">Süper Pil Ömrü</div><div class="ac">Prizde değilken en uzun pil</div></button>
       <button class="mod" data-mod="silent"><svg viewBox="0 0 48 48"><path d="M8 18c5-5 11-5 16 0s11 5 16 0M8 26c5-5 11-5 16 0s11 5 16 0M8 34c5-5 11-5 16 0s11 5 16 0"/></svg><div class="ad">Silent</div><div class="ac">Sessiz fan, turbo kapalı</div></button>
@@ -164,12 +165,10 @@ body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";positio
     <div class="satir"><div class="metin"><b>🌡️ Isı sınırı (bütün modlarda)</b><small id="sinirNot">Serinken tam güç; işlemci hedefe yaklaşınca sadece gerektiği kadar yavaşlar</small></div>
       <select id="isiSinir"><option value="0">Kapalı</option><option value="70">70 °C</option><option value="75">75 °C</option><option value="80">80 °C</option></select></div>
 
-    <details class="fan-kutu" id="fanKutu"><summary class="satir"><div class="metin"><b>🌀 Fan eğrisi (Yüksek Performans)</b><small id="fanNot">Feature Manager'ın Gelişmiş fan ayarının aynısı</small></div><span class="ipucu">ayarla ▸</span></summary>
-      <div class="fan-hazir"><button class="dugme kucuk" data-fan="fabrika">Fabrika</button><button class="dugme kucuk" data-fan="serin">Serin</button><button class="dugme kucuk" data-fan="cokserin">Çok serin</button></div>
-      <div class="fan-izgara" id="fanIzgara"></div>
-      <p class="ipucu">Her sürgü, işlemci/ekran kartı o sıcaklığa gelince fanın döneceği hızdır. Daha yüksek = daha serin ama daha gürültülü. Sadece Yüksek Performans modunda etkilidir (diğer modlarda çip kendi eğrisini kullanır). 100 °C'de %90 kademesi sabittir.</p>
-      <div class="dugmeler"><button class="dugme ana" id="fanKaydet">Kaydet ve uygula</button></div>
-    </details>
+    <div class="satir"><div class="metin"><b>🧠 En yüksek işlemci durumu</b><small id="islNot">Windows › Gelişmiş güç ayarları › İşlemci güç yönetimi ile aynı. %100'ün altı turboyu kapatır</small></div></div>
+    <div class="satir alt-satir"><div class="metin"><b>Prize takılı</b></div><select id="islPriz"></select></div>
+    <div class="satir alt-satir"><div class="metin"><b>Pilde</b></div><select id="islPil"></select></div>
+
 
     <div class="satir"><div class="metin"><b>⚡ Windows güç modu</b><small id="gucNot">Windows Ayarlar › Güç ve pil'deki ayarın aynısı</small></div></div>
     <div class="satir alt-satir"><div class="metin"><b>Prize takılı</b></div><select id="gucPriz"><option value="verimli">En iyi güç verimliliği</option><option value="dengeli">Dengeli</option><option value="performans">En iyi performans</option></select></div>
@@ -227,6 +226,14 @@ body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";positio
 <div class="bildirim" id="bildirim"></div>
 <div class="rapor-arka gizli" id="rapor"><div class="rapor-kart" id="raporKart"></div></div>
 
+<div class="fan-perde gizli" id="fanPerde"><div class="fan-pencere kart">
+  <div class="baslik-satir"><h2>🌀 Fan eğrisi · Yüksek Performans</h2><button class="dugme kucuk" id="fanKapat">Kapat</button></div>
+  <small class="ipucu" id="fanNot">Feature Manager'ın Gelişmiş fan ayarının aynısı</small>
+  <div class="fan-hazir"><button class="dugme kucuk" data-fan="fabrika">Fabrika</button><button class="dugme kucuk" data-fan="serin">Serin</button><button class="dugme kucuk" data-fan="cokserin">Çok serin</button></div>
+  <div class="fan-izgara" id="fanIzgara"></div>
+  <p class="ipucu">Her sürgü, işlemci/ekran kartı o sıcaklığa gelince fanın döneceği hızdır. Daha yüksek = daha serin ama daha gürültülü. Sadece Yüksek Performans modunda etkilidir; 100 °C'de %90 kademesi sabittir.</p>
+  <div class="dugmeler"><button class="dugme ana" id="fanKaydet">Kaydet ve uygula</button></div>
+</div></div>
 <script>
 const ANAHTAR = location.hash.slice(1);
 const $ = s => document.querySelector(s);
@@ -543,7 +550,23 @@ function fanAd(e) { const ayni = (a, b) => a.cpu.every((x, i) => x === b.cpu[i])
   if (ayni(e, fanVeri.fabrika)) return 'Fabrika'; for (const [k, ad] of [['serin', 'Serin'], ['cokserin', 'Çok serin']]) if (ayni(e, fanHazir[k])) return ad; return 'Özel'; }
 async function fanYukle() { try { fanVeri = await api('/api/fan'); fanCiz(fanVeri.egri); $('#fanNot').textContent = `Şu an: ${fanAd(fanVeri.egri)} · işlemci fanı 64 °C'de %${fanVeri.egri.cpu[2]}, 76 °C'de %${fanVeri.egri.cpu[4]}`; } catch { } }
 document.querySelectorAll('[data-fan]').forEach(b => b.onclick = () => fanCiz(fanHazir[b.dataset.fan] || fanVeri.fabrika));
-$('#fanKaydet').onclick = () => yap(async () => { const e = fanOku(); fanVeri = await api('/api/fan', fanAd(e) === 'Fabrika' ? { sifirla: true } : e); fanCiz(fanVeri.egri); fanYukle(); }, 'Fan eğrisi kaydedildi');
+$('#fanKaydet').onclick = () => yap(async () => { const e = fanOku(); fanVeri = await api('/api/fan', fanAd(e) === 'Fabrika' ? { sifirla: true } : e); fanCiz(fanVeri.egri); fanYukle();
+const fanAc = e => { e.stopPropagation(); e.preventDefault(); fanYukle(); $('#fanPerde').classList.remove('gizli'); };
+$('#fanCark').onclick = fanAc; $('#fanCark').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') fanAc(e); };
+$('#fanKapat').onclick = () => $('#fanPerde').classList.add('gizli');
+$('#fanPerde').onclick = e => { if (e.target.id === 'fanPerde') $('#fanPerde').classList.add('gizli'); };
+// 🧠 En yüksek işlemci durumu
+const islSecenek = [[100, '%100 · turbo açık'], [99, '%99 · turbo kapalı'], [95, '%95'], [90, '%90'], [80, '%80'], [70, '%70'], [50, '%50']];
+function islCiz(d) {
+  for (const [id, v] of [['#islPriz', d.prizde], ['#islPil', d.pilde]]) {
+    const ops = islSecenek.some(o => o[0] === v) ? islSecenek : [...islSecenek, [v, '%' + v]];
+    $(id).innerHTML = ops.map(([x, a]) => `<option value="${x}"${x === v ? ' selected' : ''}>${a}</option>`).join('');
+  }
+  $('#islNot').textContent = d.prizde < 100 ? `Prizde %${d.prizde}: turbo kapalı, işlemci taban hızın civarında kalır` : "Windows › Gelişmiş güç ayarları › İşlemci güç yönetimi ile aynı. %100'ün altı turboyu kapatır";
+}
+async function islYukle() { try { const d = await api('/api/islemci'); if (d.ok) islCiz(d); } catch { } }
+for (const id of ['#islPriz', '#islPil']) $(id).onchange = () => yap(async () => islCiz(await api('/api/islemci', { prizde: +$('#islPriz').value, pilde: +$('#islPil').value })), 'En yüksek işlemci durumu ayarlandı');
+islYukle(); }, 'Fan eğrisi kaydedildi');
 fanYukle();
 // ⬆️ Kendi kendini güncelleme
 function guncelCiz(g) {
