@@ -32,9 +32,22 @@ function Baslangic {
       foreach ($f in Get-ChildItem -Path $k.yol -File) { if ($f.Name -eq 'desktop.ini') { continue }; $l += @{ k = $i; ad = $f.Name; komut = $f.FullName; yer = $k.yer; acik = (AcikMi $k.onay $f.Name) } }
     }
   }
+  # Gorev Zamanlayici: oturum acilisinda/acilista calisan, Microsoft'a ait olmayan gorevler (Feature Manager gibi programlar buradan acilir)
+  try {
+    foreach ($g in (Get-ScheduledTask -ErrorAction Stop | Where-Object { $_.TaskPath -notlike '\Microsoft\*' -and ($_.Triggers | Where-Object { $_.CimClass.CimClassName -in 'MSFT_TaskLogonTrigger', 'MSFT_TaskBootTrigger' }) })) {
+      if ($g.TaskName -in 'Slayer Control Center', 'ThrottleStop (Slayer)', 'GG Feature Manager') { continue }
+      $komut = (@($g.Actions | ForEach-Object { $_.Execute }) -join ' ')
+      $l += @{ k = 99; ad = ($g.TaskPath + $g.TaskName); komut = $komut; yer = 'Gorev Zamanlayici'; acik = ($g.State -ne 'Disabled') }
+    }
+  } catch { }
   return ,$l
 }
 function BaslangicAyarla([int]$i, [string]$ad, [bool]$acik) {
+  if ($i -eq 99) {
+    $yol = $ad.Substring(0, $ad.LastIndexOf('\') + 1); $isim = $ad.Substring($ad.LastIndexOf('\') + 1)
+    if ($acik) { $g = Enable-ScheduledTask -TaskPath $yol -TaskName $isim -ErrorAction Stop } else { $g = Disable-ScheduledTask -TaskPath $yol -TaskName $isim -ErrorAction Stop }
+    return ($g.State -ne 'Disabled')
+  }
   $k = $kaynaklar[$i]
   if (-not (Test-Path $k.onay)) { New-Item -Path $k.onay -Force | Out-Null }
   $b = New-Object byte[] 12; $b[0] = $(if ($acik) { 2 } else { 3 })
