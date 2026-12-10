@@ -1,10 +1,10 @@
 {
-  "surum": 20261221,
-  "ad": "10 Aralık 2026 · 8",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261221.exe",
-  "sha256": "8eef6c9bf9bfcf445ad54350f21ea4773d23b5371f83738accd790bbb2ccd8cc",
+  "surum": 20261222,
+  "ad": "10 Aralık 2026 · 9",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261222.exe",
+  "sha256": "7ec7ea06bf6eaf19025a4bf659244e577a29c8ff35e17294392c45e02dfc62d4",
   "boyut": 7568384,
-  "notlar": "Fan eğrisi artık Yüksek Performans kartındaki ⚙ çarkından açılıyor. Yeni: En yüksek işlemci durumu (prizde/pilde) ayarı.",
+  "notlar": "En yüksek işlemci durumu doğru okunuyor.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
