@@ -550,7 +550,7 @@ function fanAd(e) { const ayni = (a, b) => a.cpu.every((x, i) => x === b.cpu[i])
   if (ayni(e, fanVeri.fabrika)) return 'Fabrika'; for (const [k, ad] of [['serin', 'Serin'], ['cokserin', 'Çok serin']]) if (ayni(e, fanHazir[k])) return ad; return 'Özel'; }
 async function fanYukle() { try { fanVeri = await api('/api/fan'); fanCiz(fanVeri.egri); $('#fanNot').textContent = `Şu an: ${fanAd(fanVeri.egri)} · işlemci fanı 64 °C'de %${fanVeri.egri.cpu[2]}, 76 °C'de %${fanVeri.egri.cpu[4]}`; } catch { } }
 document.querySelectorAll('[data-fan]').forEach(b => b.onclick = () => fanCiz(fanHazir[b.dataset.fan] || fanVeri.fabrika));
-$('#fanKaydet').onclick = () => yap(async () => { const e = fanOku(); fanVeri = await api('/api/fan', fanAd(e) === 'Fabrika' ? { sifirla: true } : e); fanCiz(fanVeri.egri); fanYukle();
+$('#fanKaydet').onclick = () => yap(async () => { const e = fanOku(); fanVeri = await api('/api/fan', fanAd(e) === 'Fabrika' ? { sifirla: true } : e); fanCiz(fanVeri.egri); fanYukle(); }, 'Fan eğrisi kaydedildi');
 const fanAc = e => { e.stopPropagation(); e.preventDefault(); fanYukle(); $('#fanPerde').classList.remove('gizli'); };
 $('#fanCark').onclick = fanAc; $('#fanCark').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') fanAc(e); };
 $('#fanKapat').onclick = () => $('#fanPerde').classList.add('gizli');
@@ -566,7 +566,7 @@ function islCiz(d) {
 }
 async function islYukle() { try { const d = await api('/api/islemci'); if (d.ok) islCiz(d); } catch { } }
 for (const id of ['#islPriz', '#islPil']) $(id).onchange = () => yap(async () => islCiz(await api('/api/islemci', { prizde: +$('#islPriz').value, pilde: +$('#islPil').value })), 'En yüksek işlemci durumu ayarlandı');
-islYukle(); }, 'Fan eğrisi kaydedildi');
+islYukle();
 fanYukle();
 // ⬆️ Kendi kendini güncelleme
 function guncelCiz(g) {
