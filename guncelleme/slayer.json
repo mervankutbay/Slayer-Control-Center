@@ -1,10 +1,10 @@
 {
-  "surum": 20261231,
-  "ad": "10 Aralık 2026 · 18",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261231.exe",
-  "sha256": "9cfa0faac0ae1d52559cb981fe030e22be2c916d059ea7baeabaa9ed4acdb042",
-  "boyut": 7584256,
-  "notlar": "Boşta işlemci tanısı eklendi.",
+  "surum": 20261232,
+  "ad": "10 Aralık 2026 · 19",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261232.exe",
+  "sha256": "bddbd59e6c31c4a14a2527cb060bb7a759a016b0c03d23a7c8a3c07ed3d24281",
+  "boyut": 7587328,
+  "notlar": "Arka plandaki işlemci yükü azaltıldı.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
