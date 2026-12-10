@@ -19,8 +19,9 @@ for i in 1 2 3; do git fetch -q origin +refs/heads/surumler:refs/remotes/origin/
 git rev-parse -q --verify origin/surumler >/dev/null && for f in $(git ls-tree --name-only origin/surumler guncelleme/ | grep -E 'SlayerControlCenter-[0-9]+\.exe' | sort -t- -k2 -n | grep -v "$NO" | tail -2); do git show "origin/surumler:$f" > "$IS/$f"; done || true
 SHA=$(sha256sum "$IS/guncelleme/SlayerControlCenter-$NO.exe" | cut -d' ' -f1); BOY=$(stat -c%s "$IS/guncelleme/SlayerControlCenter-$NO.exe")
 PTBOY=$(stat -c%s "$IS/guncelleme/PerformansTesti-${PTSHA:0:8}.exe")
-# surumler dalı: tek commit, zorla gönder
-( cd "$IS" && git init -q && git checkout -q -b surumler && git add -A && \
+# surumler dalı: tek commit, zorla gönder. alternates sayesinde sunucuda zaten olan eski exe'ler yeniden yüklenmez,
+# sadece yeni exe gider (~30 MB yerine ~3 MB).
+( cd "$IS" && git init -q && echo "$KOK/.git/objects" > .git/objects/info/alternates && git checkout -q -b surumler && git add -A && \
   git -c user.name="$(git -C "$KOK" config user.name)" -c user.email="$(git -C "$KOK" config user.email)" commit -qm "Sürümler: Slayer $NO" && \
   git push -q -f "$(git -C "$KOK" remote get-url origin)" surumler )
 HAM=https://raw.githubusercontent.com/$DEPO/surumler/guncelleme
