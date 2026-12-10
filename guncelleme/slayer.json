@@ -1,10 +1,10 @@
 {
-  "surum": 20261230,
-  "ad": "10 Aralık 2026 · 17",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261230.exe",
-  "sha256": "82340c2115aad1084d92880d9dd5fed3422e131835e1009da3ed913d56ddb26f",
-  "boyut": 7576576,
-  "notlar": "Boşta ölçümleri daha sık kaydedilir.",
+  "surum": 20261231,
+  "ad": "10 Aralık 2026 · 18",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261231.exe",
+  "sha256": "9cfa0faac0ae1d52559cb981fe030e22be2c916d059ea7baeabaa9ed4acdb042",
+  "boyut": 7584256,
+  "notlar": "Boşta işlemci tanısı eklendi.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
