@@ -81,12 +81,13 @@ func mesaj(baslik, metin string) {
 // ---------- Ayarlar (uygulamanın kendi tuttukları) ----------
 type Ayar struct {
 	WinKilit            bool            `json:"winKilit"`
-	PilSinir            int             `json:"pilSinir,omitempty"` // seçilen şarj sınırı (60/80/100); 0 = hiç seçilmedi
-	Ozet                bool            `json:"ozet"`               // özet ekranı açık
-	OzetX               int             `json:"ozetX"`              // özet ekranının yeri
-	OzetY               int             `json:"ozetY"`              //
-	OzetKonum           bool            `json:"ozetKonum"`          // yer kaydedildi mi
-	OzetFPS             bool            `json:"ozetFps"`            // özet ekranında FPS göster (FPS ölçümü açık)
+	FanEgrisi           *fanEgrisi      `json:"fanEgrisi,omitempty"` // Yüksek Performans fan eğrisi; nil = fabrika
+	PilSinir            int             `json:"pilSinir,omitempty"`  // seçilen şarj sınırı (60/80/100); 0 = hiç seçilmedi
+	Ozet                bool            `json:"ozet"`                // özet ekranı açık
+	OzetX               int             `json:"ozetX"`               // özet ekranının yeri
+	OzetY               int             `json:"ozetY"`               //
+	OzetKonum           bool            `json:"ozetKonum"`           // yer kaydedildi mi
+	OzetFPS             bool            `json:"ozetFps"`             // özet ekranında FPS göster (FPS ölçümü açık)
 	OzetGizli           map[string]bool `json:"ozetGizli,omitempty"`
 	Pencere             [4]int          `json:"pencere"` // x, y, genişlik, yükseklik
 	IsiHedef            int             `json:"isiHedef"`
@@ -466,6 +467,14 @@ func modUygula(ad string) error {
 	if _, err := ecYaz(m.Yazim); err != nil {
 		return err
 	}
+	if ad == "performans" {
+		ayarMu.Lock()
+		ozel := ayar.FanEgrisi != nil
+		ayarMu.Unlock()
+		if ozel {
+			go fanEgrisiDenetle()
+		}
+	}
 	ayarMu.Lock()
 	eski := ayar.Silent
 	ayar.Silent = ad == "silent"
@@ -709,6 +718,35 @@ func sunucu(dinleyici net.Listener) {
 		d := sogutmaDurumu()
 		d["ok"] = true
 		jsonYaz(w, d, 200)
+	}))
+	mux.HandleFunc("/api/fan", korumali(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" {
+			g := govde(r)
+			var e *fanEgrisi
+			if s, _ := g["sifirla"].(bool); !s {
+				e = &fanEgrisi{}
+				for i, k := range []string{"cpu", "gpu"} {
+					l, _ := g[k].([]any)
+					if len(l) != 6 {
+						jsonYaz(w, map[string]any{"ok": false, "hata": "6 kademe gerekli"}, 400)
+						return
+					}
+					for j, v := range l {
+						f, _ := v.(float64)
+						if i == 0 {
+							e.CPU[j] = int(f)
+						} else {
+							e.GPU[j] = int(f)
+						}
+					}
+				}
+			}
+			if err := fanEgrisiKaydet(e); err != nil {
+				jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
+				return
+			}
+		}
+		jsonYaz(w, fanDurumu(), 200)
 	}))
 	mux.HandleFunc("/api/ecdokum", korumali(func(w http.ResponseWriter, r *http.Request) { // teşhis: Feature Manager ile karşılaştırma
 		d, err := yard.sor("dokum")
@@ -1082,6 +1120,7 @@ func main() {
 	go vanguardIzle()
 	go sogutmaIzle()
 	go pilIzle()
+	go fanEgrisiAcilis()
 	go guncellemeIzle()
 	go yard.sor("durum") // yardımcıyı önceden ısıt
 	if err := webviewBaslat(); err != nil {

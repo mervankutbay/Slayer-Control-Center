@@ -50,6 +50,12 @@ func pilIzle() {
 				time.Sleep(5 * time.Second) // EC uyandıktan sonra otursun
 			}
 			pilDenetle()
+			ayarMu.Lock()
+			ozel := ayar.FanEgrisi != nil
+			ayarMu.Unlock()
+			if ozel && (uyandi || kablo) { // çip uyanınca/güç değişince tabloyu fabrikaya döndürebilir
+				fanEgrisiDenetle()
+			}
 			sonDenetim = time.Now()
 		}
 	}
