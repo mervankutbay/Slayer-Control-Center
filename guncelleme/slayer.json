@@ -1,10 +1,10 @@
 {
-  "surum": 20261226,
-  "ad": "10 Aralık 2026 · 13",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261226.exe",
-  "sha256": "dd8a9a9ef05fcef0ca5c0d445c7c87550088682a5e255c6a2c5ab8c75eb9f2b8",
-  "boyut": 7570944,
-  "notlar": "Boşta işlemci sıcaklığı ölçümü genişletildi.",
+  "surum": 20261227,
+  "ad": "10 Aralık 2026 · 14",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261227.exe",
+  "sha256": "95398a33afc99002e886ae53b6a85e692964a5f55a60df25ec184ef0ee49c1dc",
+  "boyut": 7575040,
+  "notlar": "Soğutma sağlığı: satırlar sürükleyip sıralanabilir, en yüksek GHz gösterilir.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
