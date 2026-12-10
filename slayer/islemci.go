@@ -18,10 +18,10 @@ const (
 )
 
 // powercfg /q çıktısının son iki onaltılık değeri: geçerli AC ve DC dizini (dil/kod sayfasından bağımsız)
-var powercfgHex = regexp.MustCompile(`0x([0-9a-fA-F]{8})`)
+var powercfgHex = regexp.MustCompile(`(?m):\s*0x([0-9a-fA-F]{8})\s*$`) // Performans Testi ile aynı: satır sonundaki değerler
 
 func islemciDurumuOku(guid string) (ac, dc int, err error) {
-	out, err := gizliCalistir("powercfg", "/q", "SCHEME_CURRENT", islemciAlt, guid)
+	out, err := gizliCalistir("powercfg", "/qh", "SCHEME_CURRENT", islemciAlt, guid) // /qh: gizli ayarlar dahil (E çekirdek satırı gizli)
 	if err != nil {
 		return 0, 0, errors.New("okunamadı")
 	}
