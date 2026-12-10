@@ -710,6 +710,10 @@ func sunucu(dinleyici net.Listener) {
 		d["ok"] = true
 		jsonYaz(w, d, 200)
 	}))
+	mux.HandleFunc("/api/bosta", korumali(func(w http.ResponseWriter, r *http.Request) {
+		sn, _ := strconv.Atoi(r.URL.Query().Get("sn"))
+		jsonYaz(w, bostaTani(sn), 200)
+	}))
 	mux.HandleFunc("/api/sogutma", korumali(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "POST" {
 			g := govde(r)
