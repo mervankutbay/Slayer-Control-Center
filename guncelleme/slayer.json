@@ -1,10 +1,10 @@
 {
-  "surum": 20261217,
-  "ad": "10 Aralık 2026 · 4",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261217.exe",
-  "sha256": "e5aca7b8e6c45c13191c608b99bdb2464fc076910b53c1071062b79d1e18b334",
-  "boyut": 7543296,
-  "notlar": "Oyun bitince güç sınırı seçeneği artık 85 W (fabrika ayarına yakın).",
+  "surum": 20261218,
+  "ad": "10 Aralık 2026 · 5",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261218.exe",
+  "sha256": "a00cc4ed76f10f5219741057b543310a2ad5fa2cb8c9bff82cf8ff5b7c923dc2",
+  "boyut": 7546368,
+  "notlar": "Oyun bitince 85 W seçeneği; arka planda küçük teşhis eklentisi.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
