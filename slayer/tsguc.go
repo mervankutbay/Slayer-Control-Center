@@ -31,9 +31,9 @@ type tsOnceki struct {
 	Kaldir      bool   `json:"kaldir,omitempty"` // oyun bitince sınırı kaldır (ThrottleStop'un kendi ayarına dönme)
 }
 
-// "Sınırı kaldır": Intel'in i7-14700HX için en yüksek turbo gücü (Maximum Turbo Power) 157 W.
-// Fabrika değerini okumanın sürücüsüz bir yolu yok; laptopun kendi (BIOS/EC) sınırları ve 100 °C ısı koruması yine geçerli.
-const tsSinirsizW = 157
+// "Sınırı kaldır": oyun bitince 85 W. Fabrika değerini sürücüsüz okumanın yolu yok; ThrottleStop kapalıyken
+// (fabrika ayarında) yük altında en fazla 84 W ölçüldü, bu yüzden ona yakın sakin bir tavan (Intel'in üst sınırı 157 W).
+const tsSinirsizW = 85
 
 var tsMu sync.Mutex // ThrottleStop'u kapat/aç işlemleri üst üste binmesin
 
