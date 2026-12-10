@@ -343,7 +343,7 @@ const modAd = { performans: 'Yüksek Performans', dengeli: 'Dengeli', silent: 'S
 let profVeri = null, profAnahtar = '';
 const profOzet = p => [p.mod ? modAd[p.mod] : null, p.gucPriz ? 'prizde ' + gucAd[p.gucPriz].toLowerCase() : null,
   p.isiHedef > 0 ? `ısı sınırı ${p.isiHedef} °C` : p.isiHedef === -1 ? 'ısı sınırı kapalı' : null,
-  p.maxMHz > 0 ? `en fazla ${(p.maxMHz / 1000).toFixed(1)} GHz` : null, p.tsW > 0 ? `ThrottleStop ${p.tsW} W` : null].filter(Boolean).join(' · ') || 'hiçbir ayara dokunmaz';
+  p.maxMHz > 0 ? `en fazla ${(p.maxMHz / 1000).toFixed(1)} GHz` : null, p.tsW > 0 ? `ThrottleStop ${p.tsW} W${p.tsSonra === 'kaldir' ? ', sonra sınırsız' : ''}` : null].filter(Boolean).join(' · ') || 'hiçbir ayara dokunmaz';
 function profCiz(pv) {
   if (!pv) return;
   const k = JSON.stringify([pv.liste, pv.aktif || '']);
@@ -372,7 +372,8 @@ function profFormAc(p) {
     <label>Isı sınırı</label>${sec('pfIsi', p.isiHedef, [[0, 'Dokunma (genel ayar)'], [-1, 'Kapalı'], [70, '70 °C'], [75, '75 °C'], [80, '80 °C'], [85, '85 °C']])}
     <label>Hız tavanı</label>${sec('pfTavan', p.maxMHz || 0, [[0, 'Dokunma (5,5 GHz)'], [5200, '5,2 GHz'], [5000, '5,0 GHz (önerilen)'], [4800, '4,8 GHz'], [4600, '4,6 GHz'], [4400, '4,4 GHz'], [4200, '4,2 GHz'], [4000, '4,0 GHz']])}
     <label>ThrottleStop gücü</label>${sec('pfTs', p.tsW || 0, [[0, 'Dokunma'], ...[20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 75, 85].map(w => [w, w + ' W'])])}
-    <small class="pf-not">ThrottleStop ile işlemcinin gücünü sabitler (PL1 = PL2). Oyun açılınca ThrottleStop bu değerle yeniden başlar; oyun kapanınca ${tsNot()}.${(profVeri && profVeri.ts && !profVeri.ts.var) ? ' <b>ThrottleStop bulunamadı (İndirilenler\\ThrottleStop_9.6).</b>' : ''}</small>
+    <label>Oyun bitince</label>${sec('pfTsSonra', p.tsSonra || '', [['', `ThrottleStop ayarına dön${profVeri && profVeri.ts && profVeri.ts.pl1 ? ` (${profVeri.ts.pl1} W)` : ''}`], ['kaldir', 'Güç sınırını kaldır (157 W)']])}
+    <small class="pf-not">ThrottleStop ile işlemcinin gücünü sabitler (PL1 = PL2). Oyun açılınca ThrottleStop bu değerle yeniden başlar. Oyun kapanınca ya ThrottleStop'un kendi ayarına döner ya da sınır kalkar (Intel'in üst sınırı 157 W; ThrottleStop'un kayıtlı ayarı değişmez). Oyundan önce ThrottleStop açıksa her durumda kendi ayarına döner.${(profVeri && profVeri.ts && !profVeri.ts.var) ? ' <b>ThrottleStop bulunamadı (İndirilenler\\ThrottleStop_9.6).</b>' : ''}</small>
     <div class="dugmeler">${yeni ? '' : '<button class="dugme" id="pfSil">Sil</button>'}<button class="dugme" id="pfIptal">İptal</button><button class="dugme ana" id="pfKaydet">Kaydet</button></div>`;
   $('#pfOyun').onchange = e => { const b = bil.find(x => x[0] === e.target.value); if (b) { $('#pfExe').value = b[0]; if (!$('#pfAd').value.trim()) $('#pfAd').value = b[1]; } };
   f.classList.remove('gizli');
@@ -388,7 +389,7 @@ function profFormAc(p) {
     const var_ = ((profVeri && profVeri.liste) || []).find(x => x.exe === exe.toLowerCase());
     if (var_ && (yeni || p.exe !== exe.toLowerCase()) && !confirm(`${exe} için zaten "${var_.ad}" profili var. Üstüne yazılsın mı?`)) return;
     if (!yeni && p.exe !== exe.toLowerCase()) api('/api/profil', { islem: 'sil', exe: p.exe }).catch(() => {});
-    profKaydet({ exe, ad, mod: $('#pfMod').value, gucPriz: $('#pfGuc').value, isiHedef: +$('#pfIsi').value, maxMHz: +$('#pfTavan').value, tsW: +$('#pfTs').value, kapali: !!p.kapali }, `${ad} profili kaydedildi`);
+    profKaydet({ exe, ad, mod: $('#pfMod').value, gucPriz: $('#pfGuc').value, isiHedef: +$('#pfIsi').value, maxMHz: +$('#pfTavan').value, tsW: +$('#pfTs').value, tsSonra: $('#pfTsSonra').value, kapali: !!p.kapali }, `${ad} profili kaydedildi`);
     f.classList.add('gizli');
   };
 }

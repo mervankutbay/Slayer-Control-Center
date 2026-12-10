@@ -28,7 +28,12 @@ type tsOnceki struct {
 	EAX         string `json:"eax"`
 	EDX         string `json:"edx"`
 	Calisiyordu bool   `json:"calisiyordu"`
+	Kaldir      bool   `json:"kaldir,omitempty"` // oyun bitince sınırı kaldır (ThrottleStop'un kendi ayarına dönme)
 }
+
+// "Sınırı kaldır": Intel'in i7-14700HX için en yüksek turbo gücü (Maximum Turbo Power) 157 W.
+// Fabrika değerini okumanın sürücüsüz bir yolu yok; laptopun kendi (BIOS/EC) sınırları ve 100 °C ısı koruması yine geçerli.
+const tsSinirsizW = 157
 
 var tsMu sync.Mutex // ThrottleStop'u kapat/aç işlemleri üst üste binmesin
 
@@ -126,7 +131,7 @@ func tsAc() error {
 }
 
 // Oyun profili açılınca: w watt (PL1 = PL2)
-func tsProfilUygula(w int) {
+func tsProfilUygula(w int, kaldir bool) {
 	tsMu.Lock()
 	defer tsMu.Unlock()
 	if tsYolu() == "" {
@@ -144,8 +149,9 @@ func tsProfilUygula(w int) {
 	ayarMu.Lock()
 	if ayar.ProfilTsOnceki == nil { // başka profilden geçiyorsak oyundan önceki hâl korunur
 		ayar.ProfilTsOnceki = &tsOnceki{EAX: eax, EDX: edx, Calisiyordu: calisiyordu}
-		ayarKaydet()
 	}
+	ayar.ProfilTsOnceki.Kaldir = kaldir // son açılan profilin isteği geçerli
+	ayarKaydet()
 	ayarMu.Unlock()
 	if tsWatt(eax) != w || tsWatt(edx) != w {
 		tsIniYaz(tsWattYaz(eax, w), tsWattYaz(edx, w))
@@ -164,10 +170,21 @@ func tsProfilGeriAl() {
 		return
 	}
 	tsKapat()
-	if tsIniYaz(o.EAX, o.EDX) == nil && tsAc() == nil && !o.Calisiyordu {
+	if o.Kaldir && !o.Calisiyordu {
+		// ThrottleStop'u bir kez yüksek sınırla açıp kapat (sınır işlemcide kalır), sonra ini'yi kullanıcının
+		// kendi ayarına geri yaz: ThrottleStop'un kayıtlı ayarı değişmez, bir dahaki açılışında yine o geçerli olur.
+		if tsIniYaz(tsWattYaz(o.EAX, tsSinirsizW), tsWattYaz(o.EDX, tsSinirsizW)) == nil && tsAc() == nil {
+			time.Sleep(8 * time.Second)
+			tsKapat()
+		}
+		tsIniYaz(o.EAX, o.EDX)
+	} else if tsIniYaz(o.EAX, o.EDX) == nil && tsAc() == nil && !o.Calisiyordu {
 		time.Sleep(8 * time.Second) // sınırı işlemciye yazsın, sonra oyundan önceki gibi kapalı kalsın
 		tsKapat()
 	}
+	tsGenelMu.Lock()
+	tsGenelOnbellek = nil
+	tsGenelMu.Unlock()
 	ayarMu.Lock()
 	ayar.ProfilTsOnceki = nil
 	ayarKaydet()

@@ -849,6 +849,9 @@ func sunucu(dinleyici net.Listener) {
 			if tw, _ := g["tsW"].(float64); tw >= 15 && tw <= 115 {
 				p.TsW = int(tw)
 			}
+			if ts, _ := g["tsSonra"].(string); ts == "kaldir" {
+				p.TsSonra = ts
+			}
 			if i >= 0 {
 				ayar.Profiller[i] = p
 			} else {

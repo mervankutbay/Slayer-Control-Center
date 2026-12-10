@@ -24,20 +24,21 @@ import (
 )
 
 const (
-	surumNo     = 20261214
-	surumAd     = "10 Aralık 2026"
+	surumNo     = 20261215
+	surumAd     = "10 Aralık 2026 · 2"
 	guncelBilgi = "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/main/guncelleme/slayer.json"
 	// GitHub API önbelleksiz (yayından hemen sonra görünür); saatte 60 istek sınırı var, aşılırsa raw'a düşer
 	guncelAPI = "https://api.github.com/repos/mervankutbay/Slayer-Control-Center/contents/guncelleme/slayer.json"
 )
 
 type surumBilgisi struct {
-	Surum  int    `json:"surum"`
-	Ad     string `json:"ad"`
-	URL    string `json:"url"`
-	SHA256 string `json:"sha256"`
-	Boyut  int64  `json:"boyut"`
-	Notlar string `json:"notlar"`
+	Surum  int           `json:"surum"`
+	Ad     string        `json:"ad"`
+	URL    string        `json:"url"`
+	SHA256 string        `json:"sha256"`
+	Boyut  int64         `json:"boyut"`
+	Notlar string        `json:"notlar"`
+	PT     *surumBilgisi `json:"pt,omitempty"` // Performans Testi'nin güncel exe'si (⏺ kaydını o yapıyor)
 }
 
 var (
@@ -108,6 +109,9 @@ func guncellemeDenetle() error {
 	gnHata = ""
 	zaten := gnYeni != nil && gnYeni.Surum == s.Surum
 	gnMu.Unlock()
+	if s.PT != nil {
+		ptGuncelle(*s.PT) // sessizce: kullanıcıya sormadan, kayıt sürmüyorken
+	}
 	if s.Surum <= surumNo || zaten {
 		return nil
 	}
@@ -223,4 +227,53 @@ func guncellemeDurumu() map[string]any {
 		d["yeni"] = map[string]any{"surum": gnYeni.Surum, "ad": gnYeni.Ad, "notlar": gnYeni.Notlar}
 	}
 	return d
+}
+
+// Performans Testi'ni güncelle: yüklü exe'nin SHA-256'sı bilgi dosyasındakinden farklıysa yenisini indirir,
+// doğrular ve yerine koyar (çalışıyorsa bile adı değiştirilebilir; yeni sürüm bir sonraki açılışta çalışır).
+// Kayıt sürüyorsa dokunmaz, bir sonraki denetimde yapar.
+var ptSonHata string
+
+func ptGuncelle(s surumBilgisi) {
+	yol := ptYolu()
+	if yol == "" || len(s.SHA256) != 64 || s.URL == "" || ptKayitta() {
+		return
+	}
+	eski := strings.TrimSuffix(yol, ".exe") + ".eski.exe"
+	os.Remove(eski) // önceki güncellemeden kalan
+	if b, err := os.ReadFile(yol); err == nil {
+		h := sha256.Sum256(b)
+		if strings.EqualFold(hex.EncodeToString(h[:]), s.SHA256) {
+			return // zaten güncel
+		}
+	}
+	r, err := gnIstemci.Get(s.URL)
+	if err != nil {
+		ptSonHata = "indirilemedi"
+		return
+	}
+	defer r.Body.Close()
+	if r.StatusCode != 200 {
+		ptSonHata = fmt.Sprintf("indirme %d", r.StatusCode)
+		return
+	}
+	b, err := io.ReadAll(io.LimitReader(r.Body, 64<<20))
+	if err != nil || dogrula(b, s) != nil {
+		ptSonHata = "doğrulanamadı"
+		return
+	}
+	yeni := strings.TrimSuffix(yol, ".exe") + ".yeni.exe"
+	if os.WriteFile(yeni, b, 0o755) != nil {
+		return
+	}
+	if err := os.Rename(yol, eski); err != nil {
+		os.Remove(yeni)
+		return
+	}
+	if err := os.Rename(yeni, yol); err != nil {
+		os.Rename(eski, yol)
+		return
+	}
+	os.Remove(eski) // çalışıyorsa silinemez, bir sonraki sefere kalır
+	ptSonHata = ""
 }

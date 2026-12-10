@@ -23,6 +23,7 @@ type OyunProfili struct {
 	IsiHedef int    `json:"isiHedef"` // 70/75/80/85; 0 = dokunma, -1 = ısı sınırı kapalı
 	MaxMHz   int    `json:"maxMHz"`   // sabit hız tavanı (P çekirdekler, MHz); 0 = dokunma
 	TsW      int    `json:"tsW"`      // ThrottleStop güç sınırı PL1 = PL2 (W); 0 = dokunma
+	TsSonra  string `json:"tsSonra"`  // oyun bitince: "" = ThrottleStop'un kendi ayarına dön, "kaldir" = sınırı kaldır
 	Kapali   bool   `json:"kapali"`   // profil devre dışı
 }
 
@@ -133,7 +134,7 @@ func profilUygula(p OyunProfili) {
 	tsKalan := ayar.ProfilTsOnceki != nil
 	ayarMu.Unlock()
 	if p.TsW > 0 {
-		tsProfilUygula(p.TsW)
+		tsProfilUygula(p.TsW, p.TsSonra == "kaldir")
 	} else if tsKalan { // önceki profilin ThrottleStop sınırı kalmasın
 		tsProfilGeriAl()
 	}
