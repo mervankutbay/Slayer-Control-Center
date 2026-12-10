@@ -3,7 +3,8 @@
 package main
 
 // Windows › Gelişmiş güç ayarları › İşlemci güç yönetimi › "En yüksek işlemci durumu" (prizde / pilde).
-// İki satır var: P çekirdekler (PROCTHROTTLEMAX) ve E çekirdekler ("1. sınıf", PROCTHROTTLEMAX1); ikisine aynı değer yazılır.
+// Windows arayüzündeki ayarın aynısı: sadece "En yüksek işlemci durumu" (PROCTHROTTLEMAX) değişir.
+// Gizli "1. sınıf" satırına (PROCTHROTTLEMAX1, E çekirdekler) dokunulmaz.
 // Intel'de %100'ün altı turboyu kapatır (%99 = turbo kapalı, taban hız civarı).
 
 import (
@@ -43,13 +44,18 @@ func islemciDurumu() map[string]any {
 	return map[string]any{"ok": true, "prizde": ac, "pilde": dc, "ePrizde": eac, "ePilde": edc}
 }
 
-func islemciDurumuAyarla(ac, dc int) error {
+func islemciDurumuAyarla(ac, dc int) error { return islemciYaz([]string{islemciMaxP}, ac, dc) }
+
+// Sadece bir kez: önceki sürümün E satırına yanlışlıkla yazdığını geri almak için
+func islemciEAyarla(ac, dc int) error { return islemciYaz([]string{islemciMaxE}, ac, dc) }
+
+func islemciYaz(guidler []string, ac, dc int) error {
 	for _, v := range []int{ac, dc} {
 		if v < 5 || v > 100 {
 			return errors.New("5–100 arası olmalı")
 		}
 	}
-	for _, g := range []string{islemciMaxP, islemciMaxE} {
+	for _, g := range guidler {
 		for _, a := range [][]string{
 			{"/setacvalueindex", "SCHEME_CURRENT", islemciAlt, g, strconv.Itoa(ac)},
 			{"/setdcvalueindex", "SCHEME_CURRENT", islemciAlt, g, strconv.Itoa(dc)},

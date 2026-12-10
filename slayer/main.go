@@ -724,7 +724,13 @@ func sunucu(dinleyici net.Listener) {
 			g := govde(r)
 			ac, _ := g["prizde"].(float64)
 			dc, _ := g["pilde"].(float64)
-			if err := islemciDurumuAyarla(int(ac), int(dc)); err != nil {
+			var err error
+			if e, _ := g["e"].(bool); e {
+				err = islemciEAyarla(int(ac), int(dc))
+			} else {
+				err = islemciDurumuAyarla(int(ac), int(dc))
+			}
+			if err != nil {
 				jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 400)
 				return
 			}
