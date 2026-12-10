@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -27,8 +28,9 @@ type sogutmaKova struct {
 }
 
 type sogutmaVeri struct {
-	Temel string                             `json:"temel"` // temel ölçüm bu günden başlar (macun yenilenince sıfırlanır)
-	Gun   map[string]map[string]*sogutmaKova `json:"gun"`   // "2026-12-08" → "performans|30" → kova
+	Surum int                                `json:"surum,omitempty"` // veri biçimi: 1 = boşta bandı düzeltmesiz
+	Temel string                             `json:"temel"`           // temel ölçüm bu günden başlar (macun yenilenince sıfırlanır)
+	Gun   map[string]map[string]*sogutmaKova `json:"gun"`             // "2026-12-08" → "performans|30" → kova
 }
 
 var (
@@ -38,6 +40,8 @@ var (
 )
 
 // bant merkezi (W) → kabul aralığı
+// Boşta bandında (merkez 15) watt düzeltmesi yapılmaz: 8–22 W arasında sıcaklık güçle orantılı değişmiyor
+// (kullanıcı 12–17 W'ta hep ~55 °C görüyor), 1,2 °C/W boşta değeri şişiriyordu. Yük bantlarında düzeltme sürer.
 var sogutmaBantlari = []struct{ merkez, alt, ust float64 }{
 	{15, 8, 22},  // boşta (12–20 W arası oynuyor)
 	{30, 24, 36}, // hafif yük
@@ -83,7 +87,14 @@ func (s *sgSeri) ekle(mod string, w, t, fan float64, mhz int, bantlar []struct{ 
 			for _, m := range s.mhz {
 				enHizli = max(enHizli, m)
 			}
-			sgKovaEkle(mod+"|"+onek+itoa(int(b.merkez)), t+sogutmaWbasina*(b.merkez-w), fan, enHizli)
+			// anlık sıçramalar sayılmasın: son 6 ölçümün ortancası
+			sirali := append([]float64(nil), s.t...)
+			sort.Float64s(sirali)
+			isi := (sirali[2] + sirali[3]) / 2
+			if b.merkez != 15 {
+				isi += sogutmaWbasina * (b.merkez - w)
+			}
+			sgKovaEkle(mod+"|"+onek+itoa(int(b.merkez)), isi, fan, enHizli)
 			return
 		}
 	}
@@ -124,6 +135,17 @@ func sogutmaYukle() {
 	}
 	if sgVeri.Gun == nil {
 		sgVeri.Gun = map[string]map[string]*sogutmaKova{}
+	}
+	if sgVeri.Surum < 1 { // eski boşta ölçümleri 1,2 °C/W ile şişirilmişti: at, yeniden toplansın
+		for _, m := range sgVeri.Gun {
+			for a := range m {
+				if strings.HasSuffix(a, "|15") { // ekran kartı boşta zaten ~15 W, düzeltmesi ±1 °C idi: o veri kalır
+					delete(m, a)
+				}
+			}
+		}
+		sgVeri.Surum = 1
+		sgKirli = true
 	}
 	if sgVeri.Temel == "" {
 		sgVeri.Temel = time.Now().Format("2006-01-02")

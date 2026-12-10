@@ -24,8 +24,8 @@ import (
 )
 
 const (
-	surumNo     = 20261228
-	surumAd     = "10 Aralık 2026 · 15"
+	surumNo     = 20261229
+	surumAd     = "10 Aralık 2026 · 16"
 	guncelBilgi = "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/main/guncelleme/slayer.json"
 	// GitHub API önbelleksiz (yayından hemen sonra görünür); saatte 60 istek sınırı var, aşılırsa raw'a düşer
 	guncelAPI = "https://api.github.com/repos/mervankutbay/Slayer-Control-Center/contents/guncelleme/slayer.json"
