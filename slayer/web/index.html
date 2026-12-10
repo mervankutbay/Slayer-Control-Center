@@ -113,6 +113,8 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
 .prof-rozet{font-size:11px;font-weight:700;color:#1a0d02;background:var(--yesil);border-radius:20px;padding:1px 8px;margin-left:6px;vertical-align:1px}
 .satir.prof-kapali .metin b{color:var(--soluk)}
 .guncel-bant.gizli{display:none}
+.kayit-eski{margin-top:4px}.kayit-eski>summary{cursor:pointer;padding:8px 4px;color:var(--soluk);font-size:12.5px;list-style:none;user-select:none}
+.kayit-eski>summary::-webkit-details-marker{display:none}.kayit-eski>summary::before{content:"▸ ";display:inline-block;transition:transform .15s}.kayit-eski[open]>summary::before{transform:rotate(90deg)}
 body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";position:fixed;inset:10px;border:2px dashed var(--turuncu);border-radius:14px;background:rgba(20,20,24,.82);display:grid;place-items:center;font-size:18px;font-weight:600;color:var(--turuncu2);z-index:50;pointer-events:none}
 .guncel-bant{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 12px;border:1px solid var(--turuncu);border-radius:10px;background:rgba(255,122,26,.10)}
 .guncel-bant .metin{flex:1;min-width:0}.guncel-bant small{display:block;color:var(--soluk);font-size:11.5px}
@@ -470,15 +472,19 @@ baslangic(); $('#basYenile').onclick = baslangic;
 // 🎮 Oyun kayıtları ve raporu
 let kayitlar = [], sonGosterilen = '';
 const sureYaz = sn => sn >= 3600 ? `${Math.floor(sn / 3600)} sa ${Math.floor(sn % 3600 / 60)} dk` : `${Math.floor(sn / 60)} dk ${sn % 60} sn`;
+let kayitEskiAcik = false;
 async function kayitlariYukle() {
   try {
     const j = await api('/api/kayitlar');
     kayitlar = (j.liste || []).map(r => ({ ...r, kaynak: 'slayer' })).concat(j.pt || []).sort((a, b) => String(b.id).localeCompare(String(a.id)));
     if (!kayitlar.length) return;
     const en = r => (r.bulgular || []).some(b => b.seviye === 'sorun') ? 'sorun' : (r.bulgular || []).some(b => b.seviye === 'uyari') ? 'uyari' : 'iyi';
-    $('#kayitListe').innerHTML = kayitlar.map((r, i) => r.kaynak === 'pt'
+    const satir = (r, i) => r.kaynak === 'pt'
       ? `<div class="kayit-ogesi" data-k="${i}"><span class="nokta-s n-${en(r)}"></span><div class="metin"><b>${esc(r.oyun || 'Oyun')} · ${esc(r.baslangic)}</b><small>${sureYaz(r.sure)} · puan ${r.puan} (${esc(r.not || '')})${r.fpsOrt ? ` · %1 düşük ${Math.round(r.dusuk || 0)} · ${r.takilma} takılma` : ''}</small></div><span class="fps">${r.fpsOrt ? Math.round(r.fpsOrt) : '–'}</span></div>`
-      : `<div class="kayit-ogesi" data-k="${i}"><span class="nokta-s n-${en(r)}"></span><div class="metin"><b>${esc(r.oyun || 'Oyun')} · ${esc(r.baslangic)}</b><small>${sureYaz(r.sure)} · ${esc(r.mod || '')} · %1 düşük ${Math.round(r.dusuk || 0)} · ${r.takilma} takılma · eski kayıt</small></div><span class="fps">${Math.round(r.fpsOrt || 0)}</span></div>`).join('');
+      : `<div class="kayit-ogesi" data-k="${i}"><span class="nokta-s n-${en(r)}"></span><div class="metin"><b>${esc(r.oyun || 'Oyun')} · ${esc(r.baslangic)}</b><small>${sureYaz(r.sure)} · ${esc(r.mod || '')} · %1 düşük ${Math.round(r.dusuk || 0)} · ${r.takilma} takılma · eski kayıt</small></div><span class="fps">${Math.round(r.fpsOrt || 0)}</span></div>`;
+    const ilk = kayitlar.slice(0, 3).map(satir).join(''), kalan = kayitlar.slice(3);
+    $('#kayitListe').innerHTML = ilk + (kalan.length ? `<details class="kayit-eski"${kayitEskiAcik ? ' open' : ''}><summary>Eski kayıtlar (${kalan.length})</summary>${kalan.map((r, i) => satir(r, i + 3)).join('')}</details>` : '');
+    const ds = $('#kayitListe').querySelector('details'); if (ds) ds.ontoggle = () => kayitEskiAcik = ds.open;
     $('#kayitListe').querySelectorAll('[data-k]').forEach(el => el.onclick = () => { const r = kayitlar[+el.dataset.k];
       r.kaynak === 'pt' ? api('/api/ptrapor', { dosya: r.dosya }).then(() => bildir('Rapor tarayıcıda açıldı')).catch(e => bildir('Rapor açılamadı: ' + e.message, true)) : raporAc(r.id); });
   } catch { }
