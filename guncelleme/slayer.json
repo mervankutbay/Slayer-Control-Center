@@ -1,10 +1,10 @@
 {
-  "surum": 20261219,
-  "ad": "10 Aralık 2026 · 6",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261219.exe",
-  "sha256": "a2f87c4a8bc472f6b98782b1add246cfb196a8b43c51509b1e05c557efc19e79",
-  "boyut": 7558656,
-  "notlar": "Fan eğrisi: Yüksek Performans'ta işlemci ve ekran kartı fanlarını 6 kademede ayarla (Fabrika / Serin / Çok serin).",
+  "surum": 20261220,
+  "ad": "10 Aralık 2026 · 7",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261220.exe",
+  "sha256": "aa6c350312d85fc782fe57b104ac7c54e60b260bf07b816f4698ab56543584b3",
+  "boyut": 7559680,
+  "notlar": "Başlangıçta açılanlar listesine Görev Zamanlayıcı ile açılan programlar da eklendi (ör. Feature Manager).",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
