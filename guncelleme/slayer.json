@@ -1,10 +1,10 @@
 {
-  "surum": 20261228,
-  "ad": "10 Aralık 2026 · 15",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261228.exe",
-  "sha256": "723d134688e87c81413b9a0fad4d2bfef167c283bc590dbb179d8b52d7c30f31",
-  "boyut": 7575552,
-  "notlar": "Soğutma satırlarını sürükleme düzeltildi.",
+  "surum": 20261229,
+  "ad": "10 Aralık 2026 · 16",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261229.exe",
+  "sha256": "d60e59eda09ce215028f73f017d8f6e33965a55545957bf493bc54f6d74254ba",
+  "boyut": 7576064,
+  "notlar": "Boşta sıcaklık artık gördüğün gibi kaydediliyor.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
