@@ -710,6 +710,14 @@ func sunucu(dinleyici net.Listener) {
 		d["ok"] = true
 		jsonYaz(w, d, 200)
 	}))
+	mux.HandleFunc("/api/ecdokum", korumali(func(w http.ResponseWriter, r *http.Request) { // teşhis: Feature Manager ile karşılaştırma
+		d, err := yard.sor("dokum")
+		if err != nil {
+			jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
+			return
+		}
+		jsonYaz(w, d, 200)
+	}))
 	mux.HandleFunc("/api/vanguard", korumali(func(w http.ResponseWriter, r *http.Request) {
 		a, _ := govde(r)["acik"].(bool)
 		ayarMu.Lock()

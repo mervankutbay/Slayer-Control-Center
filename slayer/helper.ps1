@@ -67,6 +67,13 @@ while ($null -ne ($satir = [Console]::In.ReadLine())) {
         $t = Cagir 'Get_Temperature' ([byte[]](0)); $ap = Cagir 'Get_AP' ([byte[]](0))
         Cik @{ ok = $true; cpu = [int]$t[1]; gpu = [int]$t[2]; d2 = [int]$ap[3] }
       }
+      'dokum' {
+        # Teshis: kontrol cipinin 256 adresinin tamami + Feature Manager'in sicaklik kaynagi (MSI_CPU) + bizim kaynak (Get_Temperature)
+        $ec = @(); for ($a = 0; $a -lt 256; $a++) { try { $ec += (Oku $a) } catch { $ec += -1 } }
+        $t = Cagir 'Get_Temperature' ([byte[]](0))
+        $mc = @(); try { foreach ($o in (Get-CimInstance -Namespace root\wmi -ClassName MSI_CPU)) { $h = @{}; foreach ($pp in $o.CimInstanceProperties) { $v = $pp.Value; if ($v -is [array]) { $v = @($v | ForEach-Object { [int]$_ }) }; $h[$pp.Name] = $v }; $mc += $h } } catch { $mc = @(@{ hata = $_.Exception.Message }) }
+        Cik @{ ok = $true; ec = $ec; tempWmi = @([int]$t[1], [int]$t[2], [int]$t[3], [int]$t[4]); msiCpu = $mc }
+      }
       'baslangic' { Cik @{ ok = $true; liste = (Baslangic) } }
       'baslangicAyarla' { $r = BaslangicAyarla ([int]$p[1]) $p[2] ($p[3] -eq '1'); Cik @{ ok = $true; acik = $r } }
       default { Cik @{ ok = $false; hata = 'bilinmeyen komut' } }
