@@ -1,10 +1,10 @@
 {
-  "surum": 20261223,
-  "ad": "10 Aralık 2026 · 10",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261223.exe",
-  "sha256": "ccb699619fe76dd272682de798cbeb23394cfbfb418b37fe419d3ef38f7d97f9",
+  "surum": 20261224,
+  "ad": "10 Aralık 2026 · 11",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261224.exe",
+  "sha256": "b58b63afa64a8e8f5d53eb732dd9169bc502c6ac3461c2ffeba53657ef95ae21",
   "boyut": 7568384,
-  "notlar": "En yüksek işlemci durumu seçimi ve fan çarkı düzeltildi.",
+  "notlar": "En yüksek işlemci durumu artık sadece Windows ayarlarındaki satırı değiştiriyor.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
