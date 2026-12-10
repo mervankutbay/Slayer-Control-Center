@@ -11,11 +11,12 @@ NO=$(grep -oP 'surumNo\s*=\s*\K[0-9]+' slayer/guncelle.go)
 AD=$(grep -oP 'surumAd\s*=\s*"\K[^"]+' slayer/guncelle.go)
 NOT="${1:-}"
 IS=$(mktemp -d); mkdir -p "$IS/guncelleme"
-(cd slayer && GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-H windowsgui -s -w" -o "$IS/guncelleme/SlayerControlCenter-$NO.exe" .)
-(cd performans-testi && GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-H windowsgui -s -w" -o "$IS/pt.exe" .)
+(cd slayer && GOOS=windows GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags="-H windowsgui -s -w" -o "$IS/guncelleme/SlayerControlCenter-$NO.exe" .)
+(cd performans-testi && GOOS=windows GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags="-H windowsgui -s -w" -o "$IS/pt.exe" .)
 PTSHA=$(sha256sum "$IS/pt.exe" | cut -d' ' -f1); mv "$IS/pt.exe" "$IS/guncelleme/PerformansTesti-${PTSHA:0:8}.exe"
 # önceki 2 Slayer sürümünü surumler dalından al
-git fetch -q origin surumler 2>/dev/null && for f in $(git ls-tree --name-only origin/surumler guncelleme/ | grep -E 'SlayerControlCenter-[0-9]+\.exe' | sort -t- -k2 -n | grep -v "$NO" | tail -2); do git show "origin/surumler:$f" > "$IS/$f"; done || true
+for i in 1 2 3; do git fetch -q origin +refs/heads/surumler:refs/remotes/origin/surumler 2>/dev/null && break; sleep 2; done
+git rev-parse -q --verify origin/surumler >/dev/null && for f in $(git ls-tree --name-only origin/surumler guncelleme/ | grep -E 'SlayerControlCenter-[0-9]+\.exe' | sort -t- -k2 -n | grep -v "$NO" | tail -2); do git show "origin/surumler:$f" > "$IS/$f"; done || true
 SHA=$(sha256sum "$IS/guncelleme/SlayerControlCenter-$NO.exe" | cut -d' ' -f1); BOY=$(stat -c%s "$IS/guncelleme/SlayerControlCenter-$NO.exe")
 PTBOY=$(stat -c%s "$IS/guncelleme/PerformansTesti-${PTSHA:0:8}.exe")
 # surumler dalı: tek commit, zorla gönder
