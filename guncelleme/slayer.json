@@ -1,10 +1,10 @@
 {
-  "surum": 20261225,
-  "ad": "10 Aralık 2026 · 12",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261225.exe",
-  "sha256": "f7422c4b451cfc187149d641a33baa08e4d3f282e6122558ca9103f7d4e01400",
+  "surum": 20261226,
+  "ad": "10 Aralık 2026 · 13",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261226.exe",
+  "sha256": "dd8a9a9ef05fcef0ca5c0d445c7c87550088682a5e255c6a2c5ab8c75eb9f2b8",
   "boyut": 7570944,
-  "notlar": "Soğutma sağlığı artık boşta işlemci ve ekran kartı sıcaklıklarını da takip ediyor.",
+  "notlar": "Boşta işlemci sıcaklığı ölçümü genişletildi.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
