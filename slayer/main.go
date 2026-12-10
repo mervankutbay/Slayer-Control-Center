@@ -81,13 +81,14 @@ func mesaj(baslik, metin string) {
 // ---------- Ayarlar (uygulamanın kendi tuttukları) ----------
 type Ayar struct {
 	WinKilit            bool            `json:"winKilit"`
-	FanEgrisi           *fanEgrisi      `json:"fanEgrisi,omitempty"` // Yüksek Performans fan eğrisi; nil = fabrika
-	PilSinir            int             `json:"pilSinir,omitempty"`  // seçilen şarj sınırı (60/80/100); 0 = hiç seçilmedi
-	Ozet                bool            `json:"ozet"`                // özet ekranı açık
-	OzetX               int             `json:"ozetX"`               // özet ekranının yeri
-	OzetY               int             `json:"ozetY"`               //
-	OzetKonum           bool            `json:"ozetKonum"`           // yer kaydedildi mi
-	OzetFPS             bool            `json:"ozetFps"`             // özet ekranında FPS göster (FPS ölçümü açık)
+	SogutmaSira         []string        `json:"sogutmaSira,omitempty"` // soğutma sağlığı satır sırası (sürükle-bırak)
+	FanEgrisi           *fanEgrisi      `json:"fanEgrisi,omitempty"`   // Yüksek Performans fan eğrisi; nil = fabrika
+	PilSinir            int             `json:"pilSinir,omitempty"`    // seçilen şarj sınırı (60/80/100); 0 = hiç seçilmedi
+	Ozet                bool            `json:"ozet"`                  // özet ekranı açık
+	OzetX               int             `json:"ozetX"`                 // özet ekranının yeri
+	OzetY               int             `json:"ozetY"`                 //
+	OzetKonum           bool            `json:"ozetKonum"`             // yer kaydedildi mi
+	OzetFPS             bool            `json:"ozetFps"`               // özet ekranında FPS göster (FPS ölçümü açık)
 	OzetGizli           map[string]bool `json:"ozetGizli,omitempty"`
 	Pencere             [4]int          `json:"pencere"` // x, y, genişlik, yükseklik
 	IsiHedef            int             `json:"isiHedef"`
@@ -711,8 +712,23 @@ func sunucu(dinleyici net.Listener) {
 	}))
 	mux.HandleFunc("/api/sogutma", korumali(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "POST" {
-			if islem, _ := govde(r)["islem"].(string); islem == "sifirla" {
+			g := govde(r)
+			switch islem, _ := g["islem"].(string); islem {
+			case "sifirla":
 				sogutmaSifirla()
+			case "sira":
+				var sira []string
+				if l, ok := g["sira"].([]any); ok {
+					for _, v := range l {
+						if a, ok := v.(string); ok && len(a) < 40 && len(sira) < 50 {
+							sira = append(sira, a)
+						}
+					}
+				}
+				ayarMu.Lock()
+				ayar.SogutmaSira = sira
+				ayarKaydet()
+				ayarMu.Unlock()
 			}
 		}
 		d := sogutmaDurumu()

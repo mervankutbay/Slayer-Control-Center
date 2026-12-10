@@ -21,8 +21,9 @@ import (
 
 type sogutmaKova struct {
 	N      int     `json:"n"`
-	TopT   float64 `json:"t"`   // düzeltilmiş sıcaklıkların toplamı
-	TopFan float64 `json:"fan"` // fan 1 devirlerinin toplamı
+	TopT   float64 `json:"t"`             // düzeltilmiş sıcaklıkların toplamı
+	TopFan float64 `json:"fan"`           // fan 1 devirlerinin toplamı
+	MaxMHz int     `json:"mhz,omitempty"` // bu ölçümlerde işlemcinin çıktığı en yüksek hız (ortalama çekirdek, MHz)
 }
 
 type sogutmaVeri struct {
@@ -50,20 +51,21 @@ var sogutmaGPUBantlari = []struct{ merkez, alt, ust float64 }{
 
 type sgSeri struct {
 	w, t []float64
+	mhz  []int
 	mod  string
 }
 
 // 60 sn (6 ölçüm) boyunca aynı modda ve güç ±4 W içinde sabitse bandına göre kaydet
-func (s *sgSeri) ekle(mod string, w, t, fan float64, bantlar []struct{ merkez, alt, ust float64 }, onek string) {
+func (s *sgSeri) ekle(mod string, w, t, fan float64, mhz int, bantlar []struct{ merkez, alt, ust float64 }, onek string) {
 	if mod != s.mod || w <= 0 || t < 20 || t > 105 {
-		s.w, s.t, s.mod = s.w[:0], s.t[:0], mod
+		s.w, s.t, s.mhz, s.mod = s.w[:0], s.t[:0], s.mhz[:0], mod
 		if w <= 0 || t < 20 || t > 105 {
 			return
 		}
 	}
-	s.w, s.t = append(s.w, w), append(s.t, t)
+	s.w, s.t, s.mhz = append(s.w, w), append(s.t, t), append(s.mhz, mhz)
 	if len(s.w) > 6 {
-		s.w, s.t = s.w[1:], s.t[1:]
+		s.w, s.t, s.mhz = s.w[1:], s.t[1:], s.mhz[1:]
 	}
 	if len(s.w) < 6 {
 		return
@@ -77,13 +79,17 @@ func (s *sgSeri) ekle(mod string, w, t, fan float64, bantlar []struct{ merkez, a
 	}
 	for _, b := range bantlar {
 		if enAz >= b.alt && enCok <= b.ust {
-			sgKovaEkle(mod+"|"+onek+itoa(int(b.merkez)), t+sogutmaWbasina*(b.merkez-w), fan)
+			enHizli := 0
+			for _, m := range s.mhz {
+				enHizli = max(enHizli, m)
+			}
+			sgKovaEkle(mod+"|"+onek+itoa(int(b.merkez)), t+sogutmaWbasina*(b.merkez-w), fan, enHizli)
 			return
 		}
 	}
 }
 
-func sgKovaEkle(anahtar string, duz, fan float64) {
+func sgKovaEkle(anahtar string, duz, fan float64, mhz int) {
 	gun := time.Now().Format("2006-01-02")
 	sgMu.Lock()
 	defer sgMu.Unlock()
@@ -101,6 +107,7 @@ func sgKovaEkle(anahtar string, duz, fan float64) {
 	k.N++
 	k.TopT += duz
 	k.TopFan += fan
+	k.MaxMHz = max(k.MaxMHz, mhz)
 	sgKirli = true
 }
 
@@ -177,9 +184,10 @@ func sogutmaIzle() {
 		if f, ok := ec["fan"].([]any); ok && len(f) >= 2 {
 			fan1, fan2 = sayiAl(f[0]), sayiAl(f[1])
 		}
-		cpuSeri.ekle(mod, sayiAl(d["cpuW"]), float64(ecSayi(ec, "cpuIsi")), fan1, sogutmaBantlari, "")
+		mhz := gercekMHz() // PDH sayacı, ucuz (ekran kartı satırına işlemci hızı yazılmaz)
+		cpuSeri.ekle(mod, sayiAl(d["cpuW"]), float64(ecSayi(ec, "cpuIsi")), fan1, mhz, sogutmaBantlari, "")
 		if g, ok := d["gpu"].(map[string]any); ok {
-			gpuSeri.ekle(mod, sayiAl(g["guc"]), sayiAl(g["isi"]), fan2, sogutmaGPUBantlari, "G")
+			gpuSeri.ekle(mod, sayiAl(g["guc"]), sayiAl(g["isi"]), fan2, 0, sogutmaGPUBantlari, "G")
 		}
 	}
 }
@@ -193,6 +201,7 @@ type sogutmaDonem struct {
 	N   int     `json:"n"`
 	T   float64 `json:"t"`
 	Fan float64 `json:"fan"`
+	MHz int     `json:"mhz,omitempty"` // dönemdeki en yüksek işlemci hızı
 	Bas string  `json:"bas"`
 	Son string  `json:"son"`
 }
@@ -205,6 +214,7 @@ func donemTopla(gunler []string, veri map[string]map[string]*sogutmaKova, anahta
 			d.N += k.N
 			tt += k.TopT
 			tf += k.TopFan
+			d.MHz = max(d.MHz, k.MaxMHz)
 			if d.Bas == "" || g < d.Bas {
 				d.Bas = g
 			}
@@ -221,6 +231,9 @@ func donemTopla(gunler []string, veri map[string]map[string]*sogutmaKova, anahta
 
 // Arayüz için özet: en çok veri olan mod+bant için temel / geçen ay / son 7 gün ve yorum
 func sogutmaDurumu() map[string]any {
+	ayarMu.Lock()
+	sira := append([]string(nil), ayar.SogutmaSira...)
+	ayarMu.Unlock()
 	sgMu.Lock()
 	defer sgMu.Unlock()
 	simdi := time.Now()
@@ -252,7 +265,21 @@ func sogutmaDurumu() map[string]any {
 	for a := range topN {
 		anahtarlar = append(anahtarlar, a)
 	}
-	sort.Slice(anahtarlar, func(i, j int) bool { return topN[anahtarlar[i]] > topN[anahtarlar[j]] })
+	// kullanıcının sürükleyerek verdiği sıra önce; listede olmayanlar veri miktarına göre sonda
+	yer := map[string]int{}
+	for i, a := range sira {
+		yer[a] = i + 1
+	}
+	sort.Slice(anahtarlar, func(i, j int) bool {
+		yi, yj := yer[anahtarlar[i]], yer[anahtarlar[j]]
+		if yi != 0 || yj != 0 {
+			if yi == 0 || yj == 0 {
+				return yi != 0
+			}
+			return yi < yj
+		}
+		return topN[anahtarlar[i]] > topN[anahtarlar[j]]
+	})
 
 	sonuc := map[string]any{"temelTarih": sgVeri.Temel, "olcumSn": 0}
 	var satirlar []map[string]any
@@ -274,7 +301,7 @@ func sogutmaDurumu() map[string]any {
 				mod, bant = a[:i], a[i+1:]
 			}
 		}
-		s := map[string]any{"mod": mod, "bant": bant, "temel": temel, "son7": suan, "gecenAy": ay}
+		s := map[string]any{"anahtar": a, "mod": mod, "bant": bant, "temel": temel, "son7": suan, "gecenAy": ay}
 		seviye, not := "toplaniyor", ""
 		if temel.N >= sogutmaEnAz && suan.N >= sogutmaEnAz && temel.Son < suan.Bas {
 			fark := math.Round((suan.T-temel.T)*10) / 10
