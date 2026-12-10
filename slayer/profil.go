@@ -70,7 +70,7 @@ func calisanlar() map[string]bool {
 }
 
 func simdikiMod() string {
-	ec, err := yard.sor("durum")
+	ec, err := yard.sor("durum", "tam")
 	if err != nil {
 		return ""
 	}

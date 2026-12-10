@@ -66,8 +66,10 @@ while ($null -ne ($satir = [Console]::In.ReadLine())) {
         # Fan devri: Feature Manager'in kullandigi cip adresleri (C8-C9 fan 1, CA-CB fan 2); devir = 480000 / deger
         $fan = @(); foreach ($a in 0xC8, 0xCA) { $v = ((Oku $a) -shl 8) + (Oku ($a + 1)); $fan += $(if ($v) { [int](480000 / $v) } else { 0 }) }
         $fanW = @(); foreach ($j in 0, 1) { $v = ([int]$f[1 + 2 * $j] -shl 8) + [int]$f[2 + 2 * $j]; $fanW += $(if ($v) { [int](480000 / $v) } else { 0 }) }
-        $net = Get-NetAdapterStatistics -ErrorAction SilentlyContinue | Measure-Object -Property ReceivedBytes, SentBytes -Sum
-        Cik @{ ok = $true; fan = $fan; fanW = $fanW; cpuIsi = [int]$t[1]; gpuIsi = [int]$t[2]; d2 = [int]$ap[3]; d3 = [int]$ap[4]; d7 = [int]$ap[5]; d4 = (Oku 0xD4); d6 = (Oku 0xD6); eb = (Oku 0xEB); e8 = (Oku 0xE8); netAl = [double]$net[0].Sum; netVer = [double]$net[1].Sum }
+        $o = @{ ok = $true; fan = $fan; fanW = $fanW; cpuIsi = [int]$t[1]; gpuIsi = [int]$t[2]; d2 = [int]$ap[3]; d3 = [int]$ap[4]; d7 = [int]$ap[5]; }
+        # mod adresleri sadece istenince (Go 5 sn'de bir ve her yazmadan sonra ister): saniyede 4 WMI cagrisi az
+        if ($p.Count -gt 1 -and $p[1] -eq 'tam') { $o.d4 = (Oku 0xD4); $o.d6 = (Oku 0xD6); $o.eb = (Oku 0xEB); $o.e8 = (Oku 0xE8) }
+        Cik $o
       }
       'yaz' {
         # yaz <adres> <deger> [<adres> <deger> ...] -> sirayla yazar, her birini geri okuyup dogrular

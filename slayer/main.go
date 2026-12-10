@@ -164,6 +164,9 @@ func (y *Yardimci) baslat() error {
 
 // komut: alanlar sekmeyle ayrılır; cevap tek satır JSON
 func (y *Yardimci) sor(alanlar ...string) (map[string]any, error) {
+	if len(alanlar) > 0 && alanlar[0] == "yaz" {
+		modTazeZ = time.Time{} // yazmadan sonraki ilk durum okuması mod adreslerini de okusun
+	}
 	y.mu.Lock()
 	defer y.mu.Unlock()
 	for deneme := 0; deneme < 2; deneme++ {
@@ -228,17 +231,19 @@ type filetime struct{ lo, hi uint32 }
 func (f filetime) u() uint64 { return uint64(f.hi)<<32 | uint64(f.lo) }
 
 var (
-	oncekiCPU  [3]uint64
-	cpuMu      sync.Mutex
-	oncekiNet  [2]float64
-	oncekiZmn  time.Time
-	olcumMu    sync.Mutex
-	sonDurum   map[string]any
-	sonDurumZ  time.Time
-	sonGpu     map[string]any
-	sonGpuZ    time.Time
-	sonIstek   = time.Now()
-	sonIstekMu sync.Mutex
+	oncekiCPU   [3]uint64
+	cpuMu       sync.Mutex
+	oncekiNet   [2]float64
+	modTazeZ    time.Time
+	modOnbellek map[string]any
+	oncekiZmn   time.Time
+	olcumMu     sync.Mutex
+	sonDurum    map[string]any
+	sonDurumZ   time.Time
+	sonGpu      map[string]any
+	sonGpuZ     time.Time
+	sonIstek    = time.Now()
+	sonIstekMu  sync.Mutex
 
 	otoMu            sync.Mutex
 	otoZ             time.Time
@@ -346,13 +351,31 @@ func durum() map[string]any {
 	d["disk"], d["diskBosGB"], d["diskGB"] = disk()
 	d["gpu"] = gpu()
 	d["cpuW"] = cpuGucW()
-	ec, err := yard.sor("durum")
+	// mod adresleri (D4/D6/EB/E8) 5 sn'de bir ve her yazmadan sonra; arada son değer kullanılır
+	tam := time.Since(modTazeZ) > 5*time.Second
+	var ec map[string]any
+	var err error
+	if tam {
+		ec, err = yard.sor("durum", "tam")
+	} else {
+		ec, err = yard.sor("durum")
+	}
 	if err != nil {
 		ec = map[string]any{"ok": false, "hata": err.Error()}
 	} else {
+		if tam {
+			modOnbellek = map[string]any{}
+			for _, k := range []string{"d4", "d6", "eb", "e8"} {
+				modOnbellek[k] = ec[k]
+			}
+			modTazeZ = time.Now()
+		} else {
+			for k, v := range modOnbellek {
+				ec[k] = v
+			}
+		}
 		simdi := time.Now()
-		if al, ok := ec["netAl"].(float64); ok {
-			ver, _ := ec["netVer"].(float64)
+		if al, ver, ok := agBaytlari(); ok {
 			if !oncekiZmn.IsZero() {
 				if sn := simdi.Sub(oncekiZmn).Seconds(); sn > 0 {
 					d["netAlHiz"] = (al - oncekiNet[0]) / sn
@@ -672,7 +695,7 @@ func sunucu(dinleyici net.Listener) {
 	}))
 	mux.HandleFunc("/api/fn", korumali(func(w http.ResponseWriter, r *http.Request) {
 		acik, _ := govde(r)["acik"].(bool)
-		ec, err := yard.sor("durum")
+		ec, err := yard.sor("durum", "tam")
 		if err != nil {
 			jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
 			return
