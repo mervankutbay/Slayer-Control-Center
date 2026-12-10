@@ -1,8 +1,15 @@
 {
-  "surum": 20261214,
-  "ad": "10 Aralık 2026",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/9217a55d1c724fec55b3cbb3681a5f8a5c9af093/guncelleme/SlayerControlCenter.exe",
-  "sha256": "2c96af034ab19ad692b7143987866323929f1fbbab166276219cc286f4cc704f",
-  "boyut": 7538688,
-  "notlar": "Pil şarj sınırı artık hatırlanıyor: bilgisayar açılınca, uykudan uyanınca ve şarj kablosu takılıp çıkınca kendiliğinden yeniden uygulanır."
+  "surum": 20261215,
+  "ad": "10 Aralık 2026 · 2",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261215.exe",
+  "sha256": "6f357f89f3917d788de132bc35d658baec44e109a83aaf3b638603d1dd4ae2bf",
+  "boyut": 7543296,
+  "notlar": "Oyun profillerine 'oyun bitince güç sınırını kaldır' seçeneği. Performans Testi artık Slayer ile birlikte kendiliğinden güncelleniyor.",
+  "pt": {
+    "surum": 0,
+    "ad": "Performans Testi",
+    "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/PerformansTesti-32d6a1cc.exe",
+    "sha256": "32d6a1cc34e6696aea97c21d07c288fc8d4f30b5669187fe36a95b6df0711e47",
+    "boyut": 7021568
+  }
 }
