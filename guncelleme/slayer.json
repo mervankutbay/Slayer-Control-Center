@@ -1,10 +1,10 @@
 {
-  "surum": 20261218,
-  "ad": "10 Aralık 2026 · 5",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261218.exe",
-  "sha256": "a00cc4ed76f10f5219741057b543310a2ad5fa2cb8c9bff82cf8ff5b7c923dc2",
-  "boyut": 7546368,
-  "notlar": "Oyun bitince 85 W seçeneği; arka planda küçük teşhis eklentisi.",
+  "surum": 20261219,
+  "ad": "10 Aralık 2026 · 6",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261219.exe",
+  "sha256": "a2f87c4a8bc472f6b98782b1add246cfb196a8b43c51509b1e05c557efc19e79",
+  "boyut": 7558656,
+  "notlar": "Fan eğrisi: Yüksek Performans'ta işlemci ve ekran kartı fanlarını 6 kademede ayarla (Fabrika / Serin / Çok serin).",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
