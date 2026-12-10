@@ -1,10 +1,10 @@
 {
-  "surum": 20261220,
-  "ad": "10 Aralık 2026 · 7",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261220.exe",
-  "sha256": "aa6c350312d85fc782fe57b104ac7c54e60b260bf07b816f4698ab56543584b3",
-  "boyut": 7559680,
-  "notlar": "Başlangıçta açılanlar listesine Görev Zamanlayıcı ile açılan programlar da eklendi (ör. Feature Manager).",
+  "surum": 20261221,
+  "ad": "10 Aralık 2026 · 8",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261221.exe",
+  "sha256": "8eef6c9bf9bfcf445ad54350f21ea4773d23b5371f83738accd790bbb2ccd8cc",
+  "boyut": 7568384,
+  "notlar": "Fan eğrisi artık Yüksek Performans kartındaki ⚙ çarkından açılıyor. Yeni: En yüksek işlemci durumu (prizde/pilde) ayarı.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
