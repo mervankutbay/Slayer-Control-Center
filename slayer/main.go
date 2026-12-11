@@ -1133,6 +1133,10 @@ func main() {
 	arkaplan := len(os.Args) > 1 && os.Args[1] == "--arkaplan"       // Windows açılışında: pencere açmadan tepside başla
 	guncellendi := len(os.Args) > 1 && os.Args[1] == "--guncellendi" // eski sürüm kendini kapatırken başlattı
 	if !yoneticiMi() {
+		// Zaten çalışıyorsa yönetici izni (UAC) istemeden çalışan kopyanın penceresini öne getir
+		if !guncellendi && !arkaplan && calisanaGoster() {
+			return
+		}
 		yoneticiOlarakYenidenAc()
 		return
 	}
