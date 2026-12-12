@@ -1,10 +1,10 @@
 {
-  "surum": 20261235,
-  "ad": "12 Aralık 2026 · 2",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261235.exe",
-  "sha256": "fcf687b99434485a4608c417d2426cc0399ee0106bf194bbedbae30c715a810a",
-  "boyut": 7599616,
-  "notlar": "Yedekte ThrottleStop ayarı düzeltildi.",
+  "surum": 20261236,
+  "ad": "13 Aralık 2026 · 1",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261236.exe",
+  "sha256": "ceda9cd305b064fc6e49667f40081e79bccbca25d2f4feaccb387d83c80dfe67",
+  "boyut": 7624704,
+  "notlar": "Oyun profillerine otomatik ayar eklendi.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
