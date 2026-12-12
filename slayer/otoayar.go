@@ -49,7 +49,30 @@ type otoDurum struct {
 	SonOlay string           `json:"sonOlay,omitempty"` // arayüz için son olay
 }
 
+// Arka plan yükü sınıfı: oyun dışındaki tüm işlemlerin işlemci süresi (ms/sn; 1000 = bir çekirdek dolu).
+// Her sınıf kendi hızını ayrı öğrenir: yalnız LoL ile Dudescord'da 5 kişiyle sesli LoL farklı hız isteyebilir.
+// Eşikler ilk tahmin; gerçek oturumlarla ayarlanacak (durumda "arkaMs" gösterilir).
+const (
+	arkaOrtaMs  = 1000.0
+	arkaYogunMs = 2000.0
+	arkaGecis   = 60 * time.Second // sınıf bu kadar sürmeden değişmez (anlık sıçramalar saymaz)
+)
+
+var arkaAd = map[string]string{"sakin": "arka plan sakin", "orta": "arka plan orta", "yogun": "arka plan yoğun"}
+
+func arkaSinif(ms float64) string {
+	switch {
+	case ms >= arkaYogunMs:
+		return "yogun"
+	case ms >= arkaOrtaMs:
+		return "orta"
+	}
+	return "sakin"
+}
+
 var (
+	oaArkaMs    float64 // son ölçülen arka plan yükü
+	oaSinif     string  // şu an geçerli sınıf
 	oaMu        sync.Mutex
 	otoTavanMHz int // isiSinirlayici'nin uyguladığı (0 = yok)
 	otoFpsBiz   bool
@@ -98,6 +121,11 @@ func otoAyarIzle() {
 	var fpsGecmis []float64
 	var sonKayit time.Time
 	aktifExe := ""
+	var arkaOnce map[uint32]surecAnlik
+	var arkaZ time.Time
+	sinif, adaySinif := "sakin", ""
+	var adayZ time.Time
+	tik := 0
 	for {
 		time.Sleep(2 * time.Second)
 		ayarMu.Lock()
@@ -111,6 +139,7 @@ func otoAyarIzle() {
 			if aktifExe != "" { // oyun bitti / otomatik ayar kapatıldı
 				otoBitir()
 				aktifExe, pencere, fpsGecmis = "", nil, nil
+				arkaOnce, sinif, adaySinif = nil, "sakin", ""
 			}
 			continue
 		}
@@ -131,6 +160,33 @@ func otoAyarIzle() {
 		var gpuKul, guc, isi float64
 		isiVar := false
 		if macta {
+			if tik++; tik%5 == 0 || arkaOnce == nil { // 10 sn'de bir: oyun dışı işlemlerin işlemci süresi
+				simdiS := surecCPUlari()
+				if arkaOnce != nil {
+					gecen := time.Since(arkaZ).Seconds()
+					top := 0.0
+					for pid, x := range simdiS {
+						o, ok := arkaOnce[pid]
+						if !ok || o.ad != x.ad || x.cpu < o.cpu || strings.TrimSuffix(strings.ToLower(x.ad), ".exe") == otoMacAdi(exe) {
+							continue
+						}
+						top += float64(x.cpu-o.cpu) / 1e4 / gecen
+					}
+					yeni := arkaSinif(top)
+					oaMu.Lock()
+					oaArkaMs = top
+					oaMu.Unlock()
+					switch {
+					case yeni == sinif:
+						adaySinif = ""
+					case yeni != adaySinif:
+						adaySinif, adayZ = yeni, time.Now()
+					case time.Since(adayZ) >= arkaGecis:
+						sinif, adaySinif, pencere = yeni, "", nil
+					}
+				}
+				arkaOnce, arkaZ = simdiS, time.Now()
+			}
 			gpuKul = sayiAl(gpu()["kullanim"])
 			guc = cpuGucW()
 			isi, isiVar = sonDurumCPUIsi()
@@ -139,11 +195,20 @@ func otoAyarIzle() {
 		if ayar.OtoAyar == nil {
 			ayar.OtoAyar = map[string]*otoDurum{}
 		}
-		d := ayar.OtoAyar[exe]
+		anahtar := exe + "|" + sinif
+		d := ayar.OtoAyar[anahtar]
 		if d == nil {
-			d = &otoDurum{Mhz: otoBaslangic}
-			ayar.OtoAyar[exe] = d
+			bas := otoBaslangic
+			// yeni sınıf: sakin sınıfın öğrendiği hızın biraz üstünden başla
+			if sk := ayar.OtoAyar[exe+"|sakin"]; sk != nil && sinif != "sakin" {
+				bas = min(enYuksekMHz, max(sk.Mhz, sk.Buldu)+otoSorunAdim)
+			}
+			d = &otoDurum{Mhz: bas}
+			ayar.OtoAyar[anahtar] = d
 		}
+		oaMu.Lock()
+		oaSinif = sinif
+		oaMu.Unlock()
 		if !macta { // lobi/istemci/ölüm ekranı yükleme: tavan uygulanmaz, sayılmaz
 			ayarMu.Unlock()
 			oaMu.Lock()
@@ -259,7 +324,13 @@ func otoBitir() {
 func otoKotu(exe string) {
 	ayarMu.Lock()
 	defer ayarMu.Unlock()
-	d := ayar.OtoAyar[strings.ToLower(exe)]
+	oaMu.Lock()
+	sn := oaSinif
+	oaMu.Unlock()
+	if sn == "" {
+		sn = "sakin"
+	}
+	d := ayar.OtoAyar[strings.ToLower(exe)+"|"+sn]
 	if d == nil {
 		return
 	}
@@ -280,17 +351,28 @@ func otoKotu(exe string) {
 
 func otoSifirla(exe string) {
 	ayarMu.Lock()
-	delete(ayar.OtoAyar, strings.ToLower(exe))
+	for k := range ayar.OtoAyar {
+		if k == strings.ToLower(exe) || strings.HasPrefix(k, strings.ToLower(exe)+"|") {
+			delete(ayar.OtoAyar, k)
+		}
+	}
 	ayarKaydet()
 	ayarMu.Unlock()
 }
 
-// arayüz için özet
+// arayüz için özet: exe → {siniflar: {sakin: {...}, ...}, sinif, arkaMs}
 func otoOzet() map[string]any {
+	oaMu.Lock()
+	sn, arka := oaSinif, oaArkaMs
+	oaMu.Unlock()
 	ayarMu.Lock()
 	defer ayarMu.Unlock()
 	m := map[string]any{}
-	for exe, d := range ayar.OtoAyar {
+	for anahtar, d := range ayar.OtoAyar {
+		exe, sinif, ok := strings.Cut(anahtar, "|")
+		if !ok {
+			continue
+		}
 		sorunlu := 0
 		for _, k := range d.Kovalar {
 			sorunlu += k.Sorun
@@ -300,7 +382,12 @@ func otoOzet() map[string]any {
 		if kb != nil && kb.N > 0 {
 			w = kb.TopW / float64(kb.N)
 		}
-		m[exe] = map[string]any{"mhz": d.Mhz, "buldu": d.Buldu, "bulduW": d.BulduW, "bulduC": d.BulduC, "w": w,
+		e, _ := m[exe].(map[string]any)
+		if e == nil {
+			e = map[string]any{"siniflar": map[string]any{}, "sinif": sn, "arkaMs": arka}
+			m[exe] = e
+		}
+		e["siniflar"].(map[string]any)[sinif] = map[string]any{"ad": arkaAd[sinif], "mhz": d.Mhz, "buldu": d.Buldu, "bulduW": d.BulduW, "bulduC": d.BulduC, "w": w,
 			"macDk": d.MacDk, "sorun": sorunlu, "taban": d.taban(), "kilit": d.Kilit, "sonOlay": d.SonOlay}
 	}
 	return m

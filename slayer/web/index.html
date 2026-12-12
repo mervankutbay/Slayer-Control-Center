@@ -398,7 +398,7 @@ function profFormAc(p) {
     <label>ThrottleStop gücü</label>${sec('pfTs', p.tsW || 0, [[0, 'Dokunma'], ...[20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 75, 85].map(w => [w, w + ' W'])])}
     <label>Oyun bitince</label>${sec('pfTsSonra', p.tsSonra || '', [['', `ThrottleStop ayarına dön${profVeri && profVeri.ts && profVeri.ts.pl1 ? ` (${profVeri.ts.pl1} W)` : ''}`], ['kaldir', '85 W (fabrika ayarına yakın)']])}
     <label>Otomatik ayar</label><label style="display:flex;gap:8px;align-items:center;color:var(--yazi)"><input type="checkbox" id="pfOto" style="width:auto"${p.otoAyar ? ' checked' : ''}> En verimli işlemci hızını maç içinde kendisi bulsun</label>
-    <small class="pf-not">FPS kilitliyken (G-Sync/FPS sınırı) hızı yavaşça düşürür, FPS işlemci yüzünden düşünce anında 300 MHz geri çıkar; sorun çıkan hızları öğrenip sorunsuz en düşük hıza oturur. Hız anında değişir, ThrottleStop yeniden başlamaz; aşağıdaki watt üst sınır kalır.</small>
+    <small class="pf-not">FPS kilitliyken (G-Sync/FPS sınırı) hızı yavaşça düşürür, FPS işlemci yüzünden düşünce anında 300 MHz geri çıkar; sorun çıkan hızları öğrenip sorunsuz en düşük hıza oturur. Arka planda açık olanlara (sesli sohbet, yayın, tarayıcı) göre sakin/orta/yoğun için ayrı ayrı öğrenir, maç içinde yük değişince ona geçer. Hız anında değişir, ThrottleStop yeniden başlamaz; aşağıdaki watt üst sınır kalır.</small>
     <small class="pf-not">ThrottleStop ile işlemcinin gücünü sabitler (PL1 = PL2). Oyun açılınca ThrottleStop bu değerle yeniden başlar. Oyun kapanınca ya ThrottleStop'un kendi ayarına döner ya da 85 W'a çıkar (fabrika ayarında ölçülen en yüksek güce yakın; ThrottleStop'un kayıtlı ayarı değişmez). Oyundan önce ThrottleStop açıksa her durumda kendi ayarına döner.${(profVeri && profVeri.ts && !profVeri.ts.var) ? ' <b>ThrottleStop bulunamadı (İndirilenler\\ThrottleStop_9.6).</b>' : ''}</small>
     <div class="dugmeler">${yeni ? '' : '<button class="dugme" id="pfSil">Sil</button>'}<button class="dugme" id="pfIptal">İptal</button><button class="dugme ana" id="pfKaydet">Kaydet</button></div>`;
   $('#pfOyun').onchange = e => { const b = bil.find(x => x[0] === e.target.value); if (b) { $('#pfExe').value = b[0]; if (!$('#pfAd').value.trim()) $('#pfAd').value = b[1]; } };
@@ -467,11 +467,15 @@ async function otoYukle() {
   let d; try { d = (await api('/api/otoayar')).durum || {}; } catch { return; }
   const ghz = m => (m / 1000).toFixed(1).replace('.', ',') + ' GHz';
   el.forEach(x => {
-    const o = d[x.dataset.oto];
-    if (!o) { x.innerHTML = '🤖 Otomatik ayar: ilk maçı bekliyor'; return; }
-    const ust = o.buldu ? `🤖 <b>Buldu: ${ghz(o.buldu)}</b>${o.bulduW ? ` ≈ ${Math.round(o.bulduW)} W, ${Math.round(o.bulduC)} °C` : ''}`
-      : `🤖 Öğreniyor: şu an ${ghz(o.mhz)}${o.w ? ` ≈ ${Math.round(o.w)} W` : ''} · ${Math.round(o.macDk)} dk maç · ${o.sorun} sorun${o.taban ? ` · ${ghz(o.taban)} ve altı sorunlu` : ''}`;
-    x.innerHTML = `${ust}${o.sonOlay ? `<br>Son: ${esc(o.sonOlay)}` : ''} <a href="#" data-oto-kotu="${esc(x.dataset.oto)}">bu maç kötüydü</a> · <a href="#" data-oto-sifir="${esc(x.dataset.oto)}">sıfırla</a>`;
+    const e = d[x.dataset.oto];
+    if (!e) { x.innerHTML = '🤖 Otomatik ayar: ilk maçı bekliyor'; return; }
+    const sira = ['sakin', 'orta', 'yogun'].filter(k => e.siniflar[k]);
+    const satir = k => { const o = e.siniflar[k]; const ad = o.ad[0].toUpperCase() + o.ad.slice(1);
+      return o.buldu ? `🤖 ${ad}: <b>${ghz(o.buldu)}</b>${o.bulduW ? ` ≈ ${Math.round(o.bulduW)} W, ${Math.round(o.bulduC)} °C` : ''} (buldu)`
+        : `🤖 ${ad}: öğreniyor, şu an ${ghz(o.mhz)}${o.w ? ` ≈ ${Math.round(o.w)} W` : ''} · ${Math.round(o.macDk)} dk · ${o.sorun} sorun`; };
+    const son = e.siniflar[e.sinif] && e.siniflar[e.sinif].sonOlay;
+    x.innerHTML = sira.map(satir).join('<br>') + (son ? `<br>Son: ${esc(son)}` : '') + (e.arkaMs ? ` · arka plan ${Math.round(e.arkaMs)} ms/sn` : '')
+      + ` <a href="#" data-oto-kotu="${esc(x.dataset.oto)}">bu maç kötüydü</a> · <a href="#" data-oto-sifir="${esc(x.dataset.oto)}">sıfırla</a>`;
   });
   document.querySelectorAll('[data-oto-kotu]').forEach(a => a.onclick = e => { e.preventDefault(); yap(async () => { await api('/api/otoayar', { islem: 'kotu', exe: a.dataset.otoKotu }); otoYukle(); }, 'Not edildi, hız 300 MHz yükseldi'); });
   document.querySelectorAll('[data-oto-sifir]').forEach(a => a.onclick = e => { e.preventDefault(); if (!confirm('Öğrendikleri silinsin, baştan mı öğrensin?')) return; yap(async () => { await api('/api/otoayar', { islem: 'sifirla', exe: a.dataset.otoSifir }); otoYukle(); }, 'Sıfırlandı'); });
