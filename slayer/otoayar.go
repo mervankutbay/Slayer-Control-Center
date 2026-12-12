@@ -146,6 +146,15 @@ func otoAyarIzle() {
 	sinif, adaySinif := "sakin", ""
 	var adayZ time.Time
 	tik := 0
+	// Maç başı (yükleme) ve sonu (Nexus patlaması, bitiş ekranı) FPS'i hızdan bağımsız düşürür:
+	// maçın ilk 90 sn'si sayılmaz; sorun sonrası 60 sn içinde maç biterse o sorun geri alınır.
+	var macBas time.Time
+	type bekleyenSorun struct {
+		anahtar   string
+		eski, yen int
+		z         time.Time
+	}
+	var bekleyen *bekleyenSorun
 	for {
 		time.Sleep(2 * time.Second)
 		ayarMu.Lock()
@@ -231,9 +240,34 @@ func otoAyarIzle() {
 		oaSinif = sinif
 		oaMu.Unlock()
 		if !macta { // lobi/istemci/ölüm ekranı yükleme: tavan uygulanmaz, sayılmaz
+			if bekleyen != nil && time.Since(bekleyen.z) < 60*time.Second { // maç bitişinin düşüşüydü: geri al
+				if bd := ayar.OtoAyar[bekleyen.anahtar]; bd != nil && bd.Mhz == bekleyen.yen {
+					if bk := bd.Kovalar[bekleyen.eski]; bk != nil && bk.Sorun > 0 {
+						bk.Sorun--
+					}
+					bd.Mhz = bekleyen.eski
+					bd.SonOlay = time.Now().Format("15:04") + " maç sonu düşüşü sayılmadı (" + itoa(bekleyen.eski) + " MHz'e döndü)"
+					ayarKaydet()
+				}
+			}
+			bekleyen, macBas, pencere = nil, time.Time{}, nil
 			ayarMu.Unlock()
 			oaMu.Lock()
 			otoTavanMHz = 0
+			oaMu.Unlock()
+			continue
+		}
+		if macBas.IsZero() {
+			macBas = time.Now()
+		}
+		if bekleyen != nil && time.Since(bekleyen.z) >= 60*time.Second {
+			bekleyen = nil // maç sürdü: sorun gerçek
+		}
+		if time.Since(macBas) < 90*time.Second { // yükleme sonrası ilk dakika sayılmaz, tavan uygulanır
+			tavan := d.Mhz
+			ayarMu.Unlock()
+			oaMu.Lock()
+			otoTavanMHz = tavan
 			oaMu.Unlock()
 			continue
 		}
@@ -285,6 +319,7 @@ func otoAyarIzle() {
 			}
 			d.SonOlay = simdi.Format("15:04") + " FPS düştü: " + itoa(eski) + " → " + itoa(d.Mhz) + " MHz"
 			pencere = nil
+			bekleyen = &bekleyenSorun{anahtar, eski, d.Mhz, simdi}
 		} else {
 			d.Sakin += 2
 			hicSorunYok := d.taban() == 0 && !herhangiSorun(d)
