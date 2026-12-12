@@ -23,8 +23,9 @@ const (
 	otoSakin      = 5 * time.Minute  // bu kadar sorunsuz geçince in
 	otoHizliSakin = 2 * time.Minute  //
 	otoOturma     = 30 * time.Minute // tabanın hemen üstünde bu kadar sorunsuz: buldu
-	otoPencere    = 30               // son 60 sn (2 sn'lik ölçüm)
-	otoKotuEsik   = 6                // pencerede kilidin altında kalan ölçüm sayısı (≥12 sn)
+	otoPencere    = 45               // son 90 sn (2 sn'lik ölçüm)
+	otoFarkEsik   = 0.15             // FPS'in kilidin altında kaldığı süre oranı, yüksek hızdakinden bu kadar fazlaysa: sorun
+	otoTemelSn    = 180              // yüksek hızda en az bu kadar ölçüm olmadan inmeye başlamaz
 	otoGpuDolu    = 85.0             // ekran kartı bundan doluysa düşüş işlemciden değil
 )
 
@@ -35,6 +36,8 @@ type otoKova struct {
 	TopC   float64 `json:"topC"`   // işlemci sıcaklığı toplamı
 	N      int     `json:"n"`      //
 	SonSor string  `json:"sonSor"` // son sorun zamanı
+	Sn     float64 `json:"sn"`     // maç içi saniye (ölçülen)
+	DipSn  float64 `json:"dipSn"`  // bunun FPS'in kilidin altında kaldığı (ekran kartı boşken) kısmı
 }
 
 type otoDurum struct {
@@ -104,6 +107,23 @@ func (d *otoDurum) taban() int {
 	return t
 }
 
+// LoL'de FPS hızdan bağımsız da ara ara düşer (motor, ölüm ekranı, yükleme). Bu yüzden düşüş tek başına
+// sorun değil: o hızdaki düşüş oranı, daha yüksek hızlardaki "normal" düşüş oranından belirgin fazlaysa sorundur.
+func (d *otoDurum) temelOran(mhz int) (float64, bool) {
+	esik := min(mhz+otoSorunAdim, otoBaslangic)
+	var sn, dip float64
+	for m, k := range d.Kovalar {
+		if m >= esik {
+			sn += k.Sn
+			dip += k.DipSn
+		}
+	}
+	if sn < otoTemelSn {
+		return 0, false
+	}
+	return dip / sn, true
+}
+
 func (d *otoDurum) kova(m int) *otoKova {
 	if d.Kovalar == nil {
 		d.Kovalar = map[int]*otoKova{}
@@ -167,7 +187,8 @@ func otoAyarIzle() {
 					top := 0.0
 					for pid, x := range simdiS {
 						o, ok := arkaOnce[pid]
-						if !ok || o.ad != x.ad || x.cpu < o.cpu || strings.TrimSuffix(strings.ToLower(x.ad), ".exe") == otoMacAdi(exe) {
+						a := strings.TrimSuffix(strings.ToLower(x.ad), ".exe")
+						if !ok || o.ad != x.ad || x.cpu < o.cpu || a == otoMacAdi(exe) || oyunYardimcisi[a] { // oyunun kendisi ve istemcisi/hile koruması arka plan sayılmaz
 							continue
 						}
 						top += float64(x.cpu-o.cpu) / 1e4 / gecen
@@ -232,6 +253,10 @@ func otoAyarIzle() {
 			pencere = pencere[1:]
 		}
 		k := d.kova(d.Mhz)
+		k.Sn += 2
+		if kotu {
+			k.DipSn += 2
+		}
 		k.Dk += 2.0 / 60
 		d.MacDk += 2.0 / 60
 		if guc > 0 && isiVar { // güç ve sıcaklık birlikte sayılır (biri yoksa ortalamayı bozmasın)
@@ -246,7 +271,9 @@ func otoAyarIzle() {
 			}
 		}
 		simdi := time.Now()
-		if say >= otoKotuEsik {
+		temel, hazir := d.temelOran(d.Mhz)
+		oran := float64(say) / float64(max(len(pencere), 1))
+		if hazir && len(pencere) >= otoPencere && oran >= temel+otoFarkEsik && oran >= 0.2 {
 			// sorun: hemen çık, bu hızı not et
 			k.Sorun++
 			k.SonSor = simdi.Format("2006-01-02 15:04")
@@ -268,9 +295,10 @@ func otoAyarIzle() {
 			}
 			hedef := d.Mhz - adim
 			yasak := d.taban()
-			if (d.Buldu == 0 || hedef >= d.Buldu) && time.Duration(d.Sakin)*time.Second >= bekle && hedef > yasak && hedef >= enDusukMHz { // bulduysa bulduğu hızın altına inmez, sorundan sonra ona döner
+			if hazir && (d.Buldu == 0 || hedef >= d.Buldu) && time.Duration(d.Sakin)*time.Second >= bekle && hedef > yasak && hedef >= enDusukMHz { // bulduysa bulduğu hızın altına inmez, sorundan sonra ona döner
 				d.Mhz = hedef
 				d.Sakin = 0
+				pencere = nil // yeni hızın düşüş oranı kendi ölçümüyle değerlendirilsin
 				d.SonOlay = simdi.Format("15:04") + " sorunsuz: " + itoa(d.Mhz+adim) + " → " + itoa(d.Mhz) + " MHz"
 			}
 			// oturma: bir altı yasak (2+ sorun) ve burada 30 dk sorunsuz
@@ -404,4 +432,13 @@ func sonDurumCPUIsi() (float64, bool) {
 	ec, _ := d["ec"].(map[string]any)
 	c := float64(ecSayi(ec, "cpuIsi"))
 	return c, c > 0
+}
+
+// oyunun kendi istemcisi / hile koruması (arka plan yüküne sayılmaz)
+var oyunYardimcisi = map[string]bool{
+	"leagueclient": true, "leagueclientux": true, "leagueclientuxrender": true, "riotclientservices": true, "riotclientux": true,
+	"riotclientuxrender": true, "riotclientcrashhandler": true, "vgc": true, "vgtray": true,
+	"easyanticheat": true, "easyanticheat_eos": true, "beservice": true, "battleye": true, "faceitclient": true, "faceitservice": true,
+	"steam": true, "steamwebhelper": true, "epicgameslauncher": true, "epicwebhelper": true, "eadesktop": true, "eabackgroundservice": true,
+	"battle.net": true, "agent": true, "ubisoftconnect": true, "upc": true,
 }
