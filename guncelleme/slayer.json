@@ -1,10 +1,10 @@
 {
-  "surum": 20261236,
-  "ad": "13 Aralık 2026 · 1",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261236.exe",
-  "sha256": "ceda9cd305b064fc6e49667f40081e79bccbca25d2f4feaccb387d83c80dfe67",
-  "boyut": 7624704,
-  "notlar": "Oyun profillerine otomatik ayar eklendi.",
+  "surum": 20261237,
+  "ad": "13 Aralık 2026 · 2",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261237.exe",
+  "sha256": "9d5e31928941ecaf46e5160b84f419acbfd532f41313231a4cdf638f5b195d7a",
+  "boyut": 7631872,
+  "notlar": "Otomatik ayar arka plandaki yüke göre ayrı öğreniyor.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
