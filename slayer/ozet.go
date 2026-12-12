@@ -119,6 +119,9 @@ func ozetVeriDongusu() {
 		ayarMu.Lock()
 		fpsGerek := (acik && ayar.OzetFPS) || kayitta
 		ayarMu.Unlock()
+		oaMu.Lock()
+		fpsGerek = fpsGerek || otoFpsBiz // otomatik ayar maçı FPS'ten izliyor: kapatma
+		oaMu.Unlock()
 		if fpsGerek && !fpsAcikMi() {
 			fpsBaslat()
 		} else if !fpsGerek && fpsAcikMi() {

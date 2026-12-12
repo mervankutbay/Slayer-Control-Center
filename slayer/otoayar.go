@@ -146,13 +146,13 @@ func otoAyarIzle() {
 		exe := strings.ToLower(p.Exe)
 		if aktifExe != exe {
 			aktifExe, pencere, fpsGecmis = exe, nil, nil
-			if !fpsAcikMi() {
-				if fpsBaslat() == nil {
-					oaMu.Lock()
-					otoFpsBiz = true
-					oaMu.Unlock()
-				}
-			}
+		}
+		// FPS ölçümü (ETW) bu süre boyunca açık kalsın; özet döngüsü otoFpsBiz'i görünce kapatmaz
+		oaMu.Lock()
+		otoFpsBiz = true
+		oaMu.Unlock()
+		if !fpsAcikMi() {
+			fpsBaslat()
 		}
 		r, ok := fpsOlc()
 		macta := ok && strings.ToLower(r.ad) == otoMacAdi(exe) && r.fps > 20
