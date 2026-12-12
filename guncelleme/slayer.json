@@ -1,10 +1,10 @@
 {
-  "surum": 20261233,
-  "ad": "11 Aralık 2026 · 1",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261233.exe",
-  "sha256": "89976978717dd5ab99f277911e0a96f76ae1137290bb0522d5eb2af62ea41dcc",
-  "boyut": 7587328,
-  "notlar": "Açıkken exe'ye tıklayınca izin sormadan pencere öne gelir.",
+  "surum": 20261234,
+  "ad": "12 Aralık 2026 · 1",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261234.exe",
+  "sha256": "2bf92a500cb87e131a532339a883ef496e112b7e24d856cd58fd349e5b31bad9",
+  "boyut": 7599616,
+  "notlar": "Ayarları yedekle / geri yükle eklendi.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
