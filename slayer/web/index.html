@@ -197,6 +197,8 @@ body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";positio
         <button class="anahtar" id="vanguard" role="switch" aria-label="Vanguard'ı hazır tut"></button></div>
       <div class="satir"><div class="metin"><b>Windows açılınca başlasın</b><small>Arka planda sessizce çalışır; Windows tuşu kilidi hep geçerli olur, açınca anında gelir</small></div>
         <button class="anahtar" id="otomatik" role="switch" aria-label="Windows açılınca başlasın"></button></div>
+      <div class="satir"><div class="metin"><b>Ayarları yedekle</b><small id="yedekNot">Profiller, fan eğrisi, şarj sınırı, soğutma verisi ve ThrottleStop ayarı tek dosyada; masaüstüne (D:\Format-Yedek takılıysa oraya da) kaydedilir</small></div>
+        <div style="display:flex;gap:8px"><button class="dugme" id="yedekAl">Yedekle</button><button class="dugme" id="yedekYukle">Geri yükle</button><input type="file" id="yedekDosya" accept=".json" hidden></div></div>
       <div class="satir"><div class="metin"><b>Sürüm</b><small id="surumNot">…</small></div>
         <button class="dugme" id="guncelDenetle">Güncellemeleri denetle</button></div>
       <div class="satir"><div class="metin"><b>ThrottleStop</b><small id="tsNot">Aranıyor…</small></div>
@@ -610,6 +612,20 @@ const sgBirak = () => {
   api('/api/sogutma', { islem: 'sira', sira }).catch(() => bildir('Sıra kaydedilemedi'));
 };
 $('#sgKart').addEventListener('pointerup', sgBirak); $('#sgKart').addEventListener('pointercancel', sgBirak);
+$('#yedekAl').addEventListener('click', async () => {
+  try { const r = await api('/api/yedek', { islem: 'al' }); $('#yedekNot').textContent = 'Kaydedildi: ' + r.yollar.join(' · '); bildir('Yedek alındı'); }
+  catch (e) { bildir('Yedek alınamadı: ' + (e.message || e)); }
+});
+$('#yedekYukle').addEventListener('click', () => $('#yedekDosya').click());
+$('#yedekDosya').addEventListener('change', async e => {
+  const d = e.target.files[0]; e.target.value = ''; if (!d) return;
+  try {
+    const icerik = await d.text(); const y = JSON.parse(icerik);
+    if (y.tur !== 'slayer-yedek') { bildir('Bu dosya bir Slayer yedeği değil'); return; }
+    if (!confirm(`${y.tarih} tarihli yedek yüklensin mi? Şu anki ayarların yerine geçer, Slayer yeniden başlar.`)) return;
+    await api('/api/yedek', { islem: 'yukle', icerik }); bildir('Yedek yüklendi, Slayer yeniden başlıyor…');
+  } catch (e) { bildir('Yüklenemedi: ' + (e.message || e)); }
+});
 async function sgYukle() { if (sgSurukle) return; try { sgCiz(await api('/api/sogutma')); } catch { } }
 $('#sgSifirla').onclick = () => { if (!confirm('Macunu/putty\'yi yeniledin mi? Yeni temel ölçüm bugünden başlar.')) return; yap(async () => { sgCiz(await api('/api/sogutma', { islem: 'sifirla' })); }, 'Yeni temel ölçüm bugünden başlıyor'); };
 sgYukle(); setInterval(sgYukle, 5 * 60 * 1000);

@@ -637,9 +637,11 @@ func korumali(h http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-func govde(r *http.Request) map[string]any {
+func govde(r *http.Request) map[string]any { return govdeSinir(r, 1<<16) }
+
+func govdeSinir(r *http.Request, sinir int64) map[string]any {
 	var m map[string]any
-	json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&m)
+	json.NewDecoder(io.LimitReader(r.Body, sinir)).Decode(&m)
 	if m == nil {
 		m = map[string]any{}
 	}
@@ -1068,6 +1070,27 @@ func sunucu(dinleyici net.Listener) {
 		otoMu.Unlock()
 		taze()
 		jsonYaz(w, map[string]any{"ok": true}, 200)
+	}))
+	mux.HandleFunc("/api/yedek", korumali(func(w http.ResponseWriter, r *http.Request) {
+		g := govdeSinir(r, 8<<20) // yedek dosyası soğutma verisiyle büyüyebilir
+		switch g["islem"] {
+		case "al":
+			yollar, err := yedekAl()
+			if err != nil {
+				jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
+				return
+			}
+			jsonYaz(w, map[string]any{"ok": true, "yollar": yollar}, 200)
+		case "yukle":
+			icerik, _ := g["icerik"].(string)
+			if err := yedekYukle(icerik); err != nil {
+				jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 400)
+				return
+			}
+			jsonYaz(w, map[string]any{"ok": true}, 200)
+		default:
+			jsonYaz(w, map[string]any{"ok": false, "hata": "islem al ya da yukle"}, 400)
+		}
 	}))
 	mux.HandleFunc("/api/otomatik", korumali(func(w http.ResponseWriter, r *http.Request) {
 		ac, _ := govde(r)["ac"].(bool)
