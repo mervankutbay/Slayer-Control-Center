@@ -16,15 +16,16 @@ import (
 )
 
 type OyunProfili struct {
-	Exe      string `json:"exe"`      // tslgame.exe
-	Ad       string `json:"ad"`       // PUBG
-	Mod      string `json:"mod"`      // performans/dengeli/silent/pil, "" = dokunma
-	GucPriz  string `json:"gucPriz"`  // verimli/dengeli/performans, "" = dokunma (sadece prize takılıyken)
-	IsiHedef int    `json:"isiHedef"` // 70/75/80/85; 0 = dokunma, -1 = ısı sınırı kapalı
-	MaxMHz   int    `json:"maxMHz"`   // sabit hız tavanı (P çekirdekler, MHz); 0 = dokunma
-	TsW      int    `json:"tsW"`      // ThrottleStop güç sınırı PL1 = PL2 (W); 0 = dokunma
-	TsSonra  string `json:"tsSonra"`  // oyun bitince: "" = ThrottleStop'un kendi ayarına dön, "kaldir" = sınırı kaldır
-	Kapali   bool   `json:"kapali"`   // profil devre dışı
+	Exe      string `json:"exe"`               // tslgame.exe
+	Ad       string `json:"ad"`                // PUBG
+	Mod      string `json:"mod"`               // performans/dengeli/silent/pil, "" = dokunma
+	GucPriz  string `json:"gucPriz"`           // verimli/dengeli/performans, "" = dokunma (sadece prize takılıyken)
+	IsiHedef int    `json:"isiHedef"`          // 70/75/80/85; 0 = dokunma, -1 = ısı sınırı kapalı
+	MaxMHz   int    `json:"maxMHz"`            // sabit hız tavanı (P çekirdekler, MHz); 0 = dokunma
+	TsW      int    `json:"tsW"`               // ThrottleStop güç sınırı PL1 = PL2 (W); 0 = dokunma
+	TsSonra  string `json:"tsSonra"`           // oyun bitince: "" = ThrottleStop'un kendi ayarına dön, "kaldir" = sınırı kaldır
+	Kapali   bool   `json:"kapali"`            // profil devre dışı
+	OtoAyar  bool   `json:"otoAyar,omitempty"` // maç içinde en verimli işlemci hızını kendisi bulsun
 }
 
 // Profil eklenirken seçilebilecek bilinen oyunlar (exe → ad)
@@ -94,7 +95,11 @@ func profilTavan() int {
 	if profAktif == nil {
 		return 0
 	}
-	return profAktif.MaxMHz
+	t := profAktif.MaxMHz
+	if o := otoTavan(); o > 0 && (t == 0 || o < t) { // otomatik ayarın tavanı (otoayar.go)
+		t = o
+	}
+	return t
 }
 
 // Profil açıkken prizdeki güç modu (gucKaynagiIzle kablo takılınca bunu uygular)

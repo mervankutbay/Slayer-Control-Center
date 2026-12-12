@@ -80,26 +80,27 @@ func mesaj(baslik, metin string) {
 
 // ---------- Ayarlar (uygulamanın kendi tuttukları) ----------
 type Ayar struct {
-	WinKilit            bool            `json:"winKilit"`
-	SogutmaSira         []string        `json:"sogutmaSira,omitempty"` // soğutma sağlığı satır sırası (sürükle-bırak)
-	FanEgrisi           *fanEgrisi      `json:"fanEgrisi,omitempty"`   // Yüksek Performans fan eğrisi; nil = fabrika
-	PilSinir            int             `json:"pilSinir,omitempty"`    // seçilen şarj sınırı (60/80/100); 0 = hiç seçilmedi
-	Ozet                bool            `json:"ozet"`                  // özet ekranı açık
-	OzetX               int             `json:"ozetX"`                 // özet ekranının yeri
-	OzetY               int             `json:"ozetY"`                 //
-	OzetKonum           bool            `json:"ozetKonum"`             // yer kaydedildi mi
-	OzetFPS             bool            `json:"ozetFps"`               // özet ekranında FPS göster (FPS ölçümü açık)
-	OzetGizli           map[string]bool `json:"ozetGizli,omitempty"`
-	Pencere             [4]int          `json:"pencere"` // x, y, genişlik, yükseklik
-	IsiHedef            int             `json:"isiHedef"`
-	IsiSinirKapali      bool            `json:"isiSinirKapali"`
-	GucPriz             string          `json:"gucPriz,omitempty"`             // seçilen Windows güç modu (prizde)
-	GucPil              string          `json:"gucPil,omitempty"`              // (pilde)
-	Silent              bool            `json:"silent"`                        // Silent modu seçildi (turbo kapalı)
-	Profiller           []OyunProfili   `json:"profiller"`                     // oyun profilleri (nil = ilk açılış: PUBG örneği eklenir)
-	ProfilOncekiMod     string          `json:"profilOncekiMod,omitempty"`     // profil açılmadan önceki mod (yarıda kalırsa geri almak için)
-	ProfilTsOnceki      *tsOnceki       `json:"profilTsOnceki,omitempty"`      // profil ThrottleStop sınırını değiştirmeden önceki ini değerleri
-	VanguardHazirKapali bool            `json:"vanguardHazirKapali,omitempty"` // Vanguard bekçisi kapalı (varsayılan açık)
+	WinKilit            bool                 `json:"winKilit"`
+	SogutmaSira         []string             `json:"sogutmaSira,omitempty"` // soğutma sağlığı satır sırası (sürükle-bırak)
+	FanEgrisi           *fanEgrisi           `json:"fanEgrisi,omitempty"`   // Yüksek Performans fan eğrisi; nil = fabrika
+	PilSinir            int                  `json:"pilSinir,omitempty"`    // seçilen şarj sınırı (60/80/100); 0 = hiç seçilmedi
+	Ozet                bool                 `json:"ozet"`                  // özet ekranı açık
+	OzetX               int                  `json:"ozetX"`                 // özet ekranının yeri
+	OzetY               int                  `json:"ozetY"`                 //
+	OzetKonum           bool                 `json:"ozetKonum"`             // yer kaydedildi mi
+	OzetFPS             bool                 `json:"ozetFps"`               // özet ekranında FPS göster (FPS ölçümü açık)
+	OzetGizli           map[string]bool      `json:"ozetGizli,omitempty"`
+	Pencere             [4]int               `json:"pencere"` // x, y, genişlik, yükseklik
+	IsiHedef            int                  `json:"isiHedef"`
+	IsiSinirKapali      bool                 `json:"isiSinirKapali"`
+	GucPriz             string               `json:"gucPriz,omitempty"`         // seçilen Windows güç modu (prizde)
+	GucPil              string               `json:"gucPil,omitempty"`          // (pilde)
+	Silent              bool                 `json:"silent"`                    // Silent modu seçildi (turbo kapalı)
+	Profiller           []OyunProfili        `json:"profiller"`                 // oyun profilleri (nil = ilk açılış: PUBG örneği eklenir)
+	ProfilOncekiMod     string               `json:"profilOncekiMod,omitempty"` // profil açılmadan önceki mod (yarıda kalırsa geri almak için)
+	ProfilTsOnceki      *tsOnceki            `json:"profilTsOnceki,omitempty"`  // profil ThrottleStop sınırını değiştirmeden önceki ini değerleri
+	VanguardHazirKapali bool                 `json:"vanguardHazirKapali,omitempty"`
+	OtoAyar             map[string]*otoDurum `json:"otoAyar,omitempty"` // otomatik ayar öğrendikleri (exe → durum) // Vanguard bekçisi kapalı (varsayılan açık)
 }
 
 var (
@@ -961,6 +962,7 @@ func sunucu(dinleyici net.Listener) {
 			if ts, _ := g["tsSonra"].(string); ts == "kaldir" {
 				p.TsSonra = ts
 			}
+			p.OtoAyar, _ = g["otoAyar"].(bool)
 			if i >= 0 {
 				ayar.Profiller[i] = p
 			} else {
@@ -1070,6 +1072,19 @@ func sunucu(dinleyici net.Listener) {
 		otoMu.Unlock()
 		taze()
 		jsonYaz(w, map[string]any{"ok": true}, 200)
+	}))
+	mux.HandleFunc("/api/otoayar", korumali(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			g := govde(r)
+			exe, _ := g["exe"].(string)
+			switch g["islem"] {
+			case "kotu":
+				otoKotu(exe)
+			case "sifirla":
+				otoSifirla(exe)
+			}
+		}
+		jsonYaz(w, map[string]any{"ok": true, "durum": otoOzet()}, 200)
 	}))
 	mux.HandleFunc("/api/yedek", korumali(func(w http.ResponseWriter, r *http.Request) {
 		g := govdeSinir(r, 8<<20) // yedek dosyası soğutma verisiyle büyüyebilir
@@ -1205,6 +1220,7 @@ func main() {
 	go isiSinirlayici()
 	go gucKaynagiIzle()
 	go profilIzle()
+	go otoAyarIzle()
 	go vanguardIzle()
 	go sogutmaIzle()
 	go pilIzle()

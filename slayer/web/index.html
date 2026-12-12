@@ -111,6 +111,7 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
 .prof-form .pf-not{grid-column:2;color:var(--soluk);font-size:11.5px;line-height:1.4;margin-top:-4px}
 .prof-form .dugmeler{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
 .prof-rozet{font-size:11px;font-weight:700;color:#1a0d02;background:var(--yesil);border-radius:20px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+.oto-durum{display:block;margin-top:3px;color:var(--soluk)}.oto-durum a{color:var(--turuncu)}
 .satir.prof-kapali .metin b{color:var(--soluk)}
 .guncel-bant.gizli{display:none}
 .mod{position:relative}.mod-cark{position:absolute;top:6px;right:8px;font-size:15px;line-height:1;padding:4px;border-radius:6px;color:var(--soluk);cursor:pointer}.mod-cark:hover{color:var(--turuncu);background:rgba(255,255,255,.06)}
@@ -365,16 +366,17 @@ const modAd = { performans: 'Yüksek Performans', dengeli: 'Dengeli', silent: 'S
 let profVeri = null, profAnahtar = '';
 const profOzet = p => [p.mod ? modAd[p.mod] : null, p.gucPriz ? 'prizde ' + gucAd[p.gucPriz].toLowerCase() : null,
   p.isiHedef > 0 ? `ısı sınırı ${p.isiHedef} °C` : p.isiHedef === -1 ? 'ısı sınırı kapalı' : null,
-  p.maxMHz > 0 ? `en fazla ${(p.maxMHz / 1000).toFixed(1)} GHz` : null, p.tsW > 0 ? `ThrottleStop ${p.tsW} W${p.tsSonra === 'kaldir' ? ', sonra 85 W' : ''}` : null].filter(Boolean).join(' · ') || 'hiçbir ayara dokunmaz';
+  p.maxMHz > 0 ? `en fazla ${(p.maxMHz / 1000).toFixed(1)} GHz` : null, p.tsW > 0 ? `ThrottleStop ${p.tsW} W${p.tsSonra === 'kaldir' ? ', sonra 85 W' : ''}` : null, p.otoAyar ? 'otomatik ayar' : null].filter(Boolean).join(' · ') || 'hiçbir ayara dokunmaz';
 function profCiz(pv) {
   if (!pv) return;
   const k = JSON.stringify([pv.liste, pv.aktif || '']);
   if (k === profAnahtar) return;
   profAnahtar = k; profVeri = pv;
   const l = pv.liste || [];
-  $('#profListe').innerHTML = l.length ? l.map((p, i) => `<div class="satir${p.kapali ? ' prof-kapali' : ''}"><div class="metin"><b>${esc(p.ad)}${pv.aktif === p.ad && !p.kapali ? '<span class="prof-rozet">AKTİF</span>' : ''}</b><small>${esc(profOzet(p))} · ${esc(p.exe)}</small></div>
+  $('#profListe').innerHTML = l.length ? l.map((p, i) => `<div class="satir${p.kapali ? ' prof-kapali' : ''}"><div class="metin"><b>${esc(p.ad)}${pv.aktif === p.ad && !p.kapali ? '<span class="prof-rozet">AKTİF</span>' : ''}</b><small>${esc(profOzet(p))} · ${esc(p.exe)}</small>${p.otoAyar ? `<small class="oto-durum" data-oto="${esc(p.exe)}"></small>` : ''}</div>
     <button class="dugme kucuk" data-prof-duz="${i}">Düzenle</button><button class="anahtar${p.kapali ? '' : ' acik'}" data-prof-ac="${i}" role="switch" aria-label="${esc(p.ad)} profili"></button></div>`).join('')
     : '<div class="ipucu">Henüz profil yok.</div>';
+  otoYukle();
   document.querySelectorAll('[data-prof-duz]').forEach(b => b.onclick = () => profFormAc({ ...l[+b.dataset.profDuz], _kayitli: true }));
   document.querySelectorAll('[data-prof-ac]').forEach(b => b.onclick = () => { const p = { ...l[+b.dataset.profAc] }; p.kapali = !p.kapali; profKaydet(p, p.kapali ? `${p.ad} profili kapandı` : `${p.ad} profili açıldı`); });
 }
@@ -395,6 +397,8 @@ function profFormAc(p) {
     <label>Hız tavanı</label>${sec('pfTavan', p.maxMHz || 0, [[0, 'Dokunma (5,5 GHz)'], [5200, '5,2 GHz'], [5000, '5,0 GHz (önerilen)'], [4800, '4,8 GHz'], [4600, '4,6 GHz'], [4400, '4,4 GHz'], [4200, '4,2 GHz'], [4000, '4,0 GHz']])}
     <label>ThrottleStop gücü</label>${sec('pfTs', p.tsW || 0, [[0, 'Dokunma'], ...[20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 75, 85].map(w => [w, w + ' W'])])}
     <label>Oyun bitince</label>${sec('pfTsSonra', p.tsSonra || '', [['', `ThrottleStop ayarına dön${profVeri && profVeri.ts && profVeri.ts.pl1 ? ` (${profVeri.ts.pl1} W)` : ''}`], ['kaldir', '85 W (fabrika ayarına yakın)']])}
+    <label>Otomatik ayar</label><label style="display:flex;gap:8px;align-items:center;color:var(--yazi)"><input type="checkbox" id="pfOto" style="width:auto"${p.otoAyar ? ' checked' : ''}> En verimli işlemci hızını maç içinde kendisi bulsun</label>
+    <small class="pf-not">FPS kilitliyken (G-Sync/FPS sınırı) hızı yavaşça düşürür, FPS işlemci yüzünden düşünce anında 300 MHz geri çıkar; sorun çıkan hızları öğrenip sorunsuz en düşük hıza oturur. Hız anında değişir, ThrottleStop yeniden başlamaz; aşağıdaki watt üst sınır kalır.</small>
     <small class="pf-not">ThrottleStop ile işlemcinin gücünü sabitler (PL1 = PL2). Oyun açılınca ThrottleStop bu değerle yeniden başlar. Oyun kapanınca ya ThrottleStop'un kendi ayarına döner ya da 85 W'a çıkar (fabrika ayarında ölçülen en yüksek güce yakın; ThrottleStop'un kayıtlı ayarı değişmez). Oyundan önce ThrottleStop açıksa her durumda kendi ayarına döner.${(profVeri && profVeri.ts && !profVeri.ts.var) ? ' <b>ThrottleStop bulunamadı (İndirilenler\\ThrottleStop_9.6).</b>' : ''}</small>
     <div class="dugmeler">${yeni ? '' : '<button class="dugme" id="pfSil">Sil</button>'}<button class="dugme" id="pfIptal">İptal</button><button class="dugme ana" id="pfKaydet">Kaydet</button></div>`;
   $('#pfOyun').onchange = e => { const b = bil.find(x => x[0] === e.target.value); if (b) { $('#pfExe').value = b[0]; if (!$('#pfAd').value.trim()) $('#pfAd').value = b[1]; } };
@@ -411,7 +415,7 @@ function profFormAc(p) {
     const var_ = ((profVeri && profVeri.liste) || []).find(x => x.exe === exe.toLowerCase());
     if (var_ && (yeni || p.exe !== exe.toLowerCase()) && !confirm(`${exe} için zaten "${var_.ad}" profili var. Üstüne yazılsın mı?`)) return;
     if (!yeni && p.exe !== exe.toLowerCase()) api('/api/profil', { islem: 'sil', exe: p.exe }).catch(() => {});
-    profKaydet({ exe, ad, mod: $('#pfMod').value, gucPriz: $('#pfGuc').value, isiHedef: +$('#pfIsi').value, maxMHz: +$('#pfTavan').value, tsW: +$('#pfTs').value, tsSonra: $('#pfTsSonra').value, kapali: !!p.kapali }, `${ad} profili kaydedildi`);
+    profKaydet({ exe, ad, mod: $('#pfMod').value, gucPriz: $('#pfGuc').value, isiHedef: +$('#pfIsi').value, maxMHz: +$('#pfTavan').value, tsW: +$('#pfTs').value, tsSonra: $('#pfTsSonra').value, otoAyar: $('#pfOto').checked, kapali: !!p.kapali }, `${ad} profili kaydedildi`);
     f.classList.add('gizli');
   };
 }
@@ -458,6 +462,21 @@ addEventListener('dragenter', e => { if (!dosyaMi(e)) return; e.preventDefault()
 addEventListener('dragleave', e => { if (!dosyaMi(e)) return; if (--surukSay <= 0) { surukSay = 0; document.body.classList.remove('surukle'); } });
 addEventListener('dragover', e => { if (!dosyaMi(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
 addEventListener('drop', e => { if (!dosyaMi(e)) return; e.preventDefault(); surukSay = 0; document.body.classList.remove('surukle'); const d = e.dataTransfer.files[0]; if (d) suruklenen(d); });
+async function otoYukle() {
+  const el = document.querySelectorAll('[data-oto]'); if (!el.length) return;
+  let d; try { d = (await api('/api/otoayar')).durum || {}; } catch { return; }
+  const ghz = m => (m / 1000).toFixed(1).replace('.', ',') + ' GHz';
+  el.forEach(x => {
+    const o = d[x.dataset.oto];
+    if (!o) { x.innerHTML = '🤖 Otomatik ayar: ilk maçı bekliyor'; return; }
+    const ust = o.buldu ? `🤖 <b>Buldu: ${ghz(o.buldu)}</b>${o.bulduW ? ` ≈ ${Math.round(o.bulduW)} W, ${Math.round(o.bulduC)} °C` : ''}`
+      : `🤖 Öğreniyor: şu an ${ghz(o.mhz)}${o.w ? ` ≈ ${Math.round(o.w)} W` : ''} · ${Math.round(o.macDk)} dk maç · ${o.sorun} sorun${o.taban ? ` · ${ghz(o.taban)} ve altı sorunlu` : ''}`;
+    x.innerHTML = `${ust}${o.sonOlay ? `<br>Son: ${esc(o.sonOlay)}` : ''} <a href="#" data-oto-kotu="${esc(x.dataset.oto)}">bu maç kötüydü</a> · <a href="#" data-oto-sifir="${esc(x.dataset.oto)}">sıfırla</a>`;
+  });
+  document.querySelectorAll('[data-oto-kotu]').forEach(a => a.onclick = e => { e.preventDefault(); yap(async () => { await api('/api/otoayar', { islem: 'kotu', exe: a.dataset.otoKotu }); otoYukle(); }, 'Not edildi, hız 300 MHz yükseldi'); });
+  document.querySelectorAll('[data-oto-sifir]').forEach(a => a.onclick = e => { e.preventDefault(); if (!confirm('Öğrendikleri silinsin, baştan mı öğrensin?')) return; yap(async () => { await api('/api/otoayar', { islem: 'sifirla', exe: a.dataset.otoSifir }); otoYukle(); }, 'Sıfırlandı'); });
+}
+setInterval(() => { if (document.visibilityState === 'visible') otoYukle(); }, 15000);
 function profKaydet(p, mesaj) { yap(async () => { await api('/api/profil', p); profAnahtar = ''; }, mesaj); }
 $('#profEkle').onclick = () => profFormAc(null);
 $('#isiSinir').onchange = e => yap(() => api('/api/isisinir', { hedef: +e.target.value }), +e.target.value ? `Isı sınırı ${e.target.value} °C` : 'Isı sınırı kapandı');
