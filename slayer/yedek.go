@@ -21,7 +21,7 @@ type slayerYedek struct {
 	Tarih      string          `json:"tarih"`
 	Ayar       json.RawMessage `json:"ayar"`
 	Sogutma    json.RawMessage `json:"sogutma,omitempty"`
-	TsIni      string          `json:"tsIni,omitempty"`
+	TsIni      []byte          `json:"tsIniB64,omitempty"` // ham bayt (ini ANSI kodlamalı, Türkçe yol bozulmasın): base64
 	Otomatik   bool            `json:"otomatik"`
 	TsOtomatik bool            `json:"tsOtomatik"`
 }
@@ -48,7 +48,7 @@ func yedekAl() ([]string, error) {
 	sgMu.Unlock()
 	if p := tsIniYolu(); p != "" {
 		if b, err := os.ReadFile(p); err == nil {
-			y.TsIni = string(b)
+			y.TsIni = b
 		}
 	}
 	y.Otomatik, y.TsOtomatik = otomatikAcilisVar(), tsOtomatikVar()
@@ -83,11 +83,11 @@ func yedekYukle(icerik string) error {
 	sgVar := len(y.Sogutma) > 0 && json.Unmarshal(y.Sogutma, &sg) == nil && sg.Gun != nil
 
 	// ThrottleStop.ini: ThrottleStop kapanırken ini'yi yeniden yazar, önce kapat
-	if y.TsIni != "" {
+	if len(y.TsIni) > 0 {
 		if p := tsIniYolu(); p != "" {
 			acikti := tsCalisiyor()
 			tsKapat()
-			os.WriteFile(p, []byte(y.TsIni), 0o644)
+			os.WriteFile(p, y.TsIni, 0o644)
 			if acikti {
 				tsAc()
 			}
