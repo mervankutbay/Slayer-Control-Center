@@ -56,8 +56,8 @@ type otoDurum struct {
 // Her sınıf kendi hızını ayrı öğrenir: yalnız LoL ile Dudescord'da 5 kişiyle sesli LoL farklı hız isteyebilir.
 // Eşikler ilk tahmin; gerçek oturumlarla ayarlanacak (durumda "arkaMs" gösterilir).
 const (
-	arkaOrtaMs  = 1000.0
-	arkaYogunMs = 2000.0
+	arkaOrtaMs  = 1500.0
+	arkaYogunMs = 3000.0
 	arkaGecis   = 60 * time.Second // sınıf bu kadar sürmeden değişmez (anlık sıçramalar saymaz)
 )
 
@@ -148,7 +148,7 @@ func otoAyarIzle() {
 	tik := 0
 	// Maç başı (yükleme) ve sonu (Nexus patlaması, bitiş ekranı) FPS'i hızdan bağımsız düşürür:
 	// maçın ilk 90 sn'si sayılmaz; sorun sonrası 60 sn içinde maç biterse o sorun geri alınır.
-	var macBas time.Time
+	var macBas, disZ time.Time // disZ: maç dışı görülmeye başladığı an (anlık kaçırmalar maçı bitirmesin)
 	type bekleyenSorun struct {
 		anahtar   string
 		eski, yen int
@@ -239,6 +239,15 @@ func otoAyarIzle() {
 		oaMu.Lock()
 		oaSinif = sinif
 		oaMu.Unlock()
+		if macta {
+			disZ = time.Time{}
+		} else if disZ.IsZero() {
+			disZ = time.Now()
+		}
+		if !macta && time.Since(disZ) < 15*time.Second && !macBas.IsZero() { // kısa kesinti (alt-tab, ölçüm boşluğu): maç sürüyor say, bu ölçümü atla
+			ayarMu.Unlock()
+			continue
+		}
 		if !macta { // lobi/istemci/ölüm ekranı yükleme: tavan uygulanmaz, sayılmaz
 			if bekleyen != nil && time.Since(bekleyen.z) < 60*time.Second { // maç bitişinin düşüşüydü: geri al
 				if bd := ayar.OtoAyar[bekleyen.anahtar]; bd != nil && bd.Mhz == bekleyen.yen {
