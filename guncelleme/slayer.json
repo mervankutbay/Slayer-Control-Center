@@ -1,10 +1,10 @@
 {
-  "surum": 20261240,
-  "ad": "13 Aralık 2026 · 5",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261240.exe",
-  "sha256": "8dd72a20dbf6f95220fe4954b826ab3ddccdf45a60a7ffcf20926f71c6a72e05",
-  "boyut": 7636992,
-  "notlar": "Otomatik ayar maç başı/sonu düşüşlerini saymıyor.",
+  "surum": 20261241,
+  "ad": "13 Aralık 2026 · 6",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261241.exe",
+  "sha256": "13a12a4ca1d02b019eeb324ce2e6c2d150d66bfe978f29cd003f48a3080cbead",
+  "boyut": 7638528,
+  "notlar": "Otomatik ayar maç algılaması sağlamlaştırıldı.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
