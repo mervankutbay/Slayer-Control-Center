@@ -1,10 +1,10 @@
 {
-  "surum": 20261237,
-  "ad": "13 Aralık 2026 · 2",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261237.exe",
-  "sha256": "9d5e31928941ecaf46e5160b84f419acbfd532f41313231a4cdf638f5b195d7a",
-  "boyut": 7631872,
-  "notlar": "Otomatik ayar arka plandaki yüke göre ayrı öğreniyor.",
+  "surum": 20261238,
+  "ad": "13 Aralık 2026 · 3",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261238.exe",
+  "sha256": "7dd78f7b42c933ce8a5b99466e67f7a26559a965e93915286350944c9464946d",
+  "boyut": 7632384,
+  "notlar": "Otomatik ayarın maçı algılaması düzeltildi.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
