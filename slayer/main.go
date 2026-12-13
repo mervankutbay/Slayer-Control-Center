@@ -100,7 +100,7 @@ type Ayar struct {
 	ProfilOncekiMod     string               `json:"profilOncekiMod,omitempty"` // profil açılmadan önceki mod (yarıda kalırsa geri almak için)
 	ProfilTsOnceki      *tsOnceki            `json:"profilTsOnceki,omitempty"`  // profil ThrottleStop sınırını değiştirmeden önceki ini değerleri
 	VanguardHazirKapali bool                 `json:"vanguardHazirKapali,omitempty"`
-	OtoAyar             map[string]*otoDurum `json:"otoAyar,omitempty"` // otomatik ayar öğrendikleri (exe → durum) // Vanguard bekçisi kapalı (varsayılan açık)
+	AkilliGuc           map[string]*akilliDurum `json:"akilliGuc,omitempty"` // akıllı güç: kalibrasyonlar (exe → durum) // Vanguard bekçisi kapalı (varsayılan açık)
 }
 
 var (
@@ -1073,18 +1073,14 @@ func sunucu(dinleyici net.Listener) {
 		taze()
 		jsonYaz(w, map[string]any{"ok": true}, 200)
 	}))
-	mux.HandleFunc("/api/otoayar", korumali(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/akilli", korumali(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
 			g := govde(r)
 			exe, _ := g["exe"].(string)
-			switch g["islem"] {
-			case "kotu":
-				otoKotu(exe)
-			case "sifirla":
-				otoSifirla(exe)
-			}
+			islem, _ := g["islem"].(string)
+			akilliIslem(exe, islem)
 		}
-		jsonYaz(w, map[string]any{"ok": true, "durum": otoOzet()}, 200)
+		jsonYaz(w, map[string]any{"ok": true, "durum": akilliOzet()}, 200)
 	}))
 	mux.HandleFunc("/api/yedek", korumali(func(w http.ResponseWriter, r *http.Request) {
 		g := govdeSinir(r, 8<<20) // yedek dosyası soğutma verisiyle büyüyebilir
@@ -1220,7 +1216,7 @@ func main() {
 	go isiSinirlayici()
 	go gucKaynagiIzle()
 	go profilIzle()
-	go otoAyarIzle()
+	go akilliIzle()
 	go vanguardIzle()
 	go sogutmaIzle()
 	go pilIzle()

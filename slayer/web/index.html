@@ -366,7 +366,7 @@ const modAd = { performans: 'Yüksek Performans', dengeli: 'Dengeli', silent: 'S
 let profVeri = null, profAnahtar = '';
 const profOzet = p => [p.mod ? modAd[p.mod] : null, p.gucPriz ? 'prizde ' + gucAd[p.gucPriz].toLowerCase() : null,
   p.isiHedef > 0 ? `ısı sınırı ${p.isiHedef} °C` : p.isiHedef === -1 ? 'ısı sınırı kapalı' : null,
-  p.maxMHz > 0 ? `en fazla ${(p.maxMHz / 1000).toFixed(1)} GHz` : null, p.tsW > 0 ? `ThrottleStop ${p.tsW} W${p.tsSonra === 'kaldir' ? ', sonra 85 W' : ''}` : null, p.otoAyar ? 'otomatik ayar' : null].filter(Boolean).join(' · ') || 'hiçbir ayara dokunmaz';
+  p.maxMHz > 0 ? `en fazla ${(p.maxMHz / 1000).toFixed(1)} GHz` : null, p.tsW > 0 ? `ThrottleStop ${p.tsW} W${p.tsSonra === 'kaldir' ? ', sonra 85 W' : ''}` : null, p.otoAyar ? 'akıllı güç' : null].filter(Boolean).join(' · ') || 'hiçbir ayara dokunmaz';
 function profCiz(pv) {
   if (!pv) return;
   const k = JSON.stringify([pv.liste, pv.aktif || '']);
@@ -397,8 +397,8 @@ function profFormAc(p) {
     <label>Hız tavanı</label>${sec('pfTavan', p.maxMHz || 0, [[0, 'Dokunma (5,5 GHz)'], [5200, '5,2 GHz'], [5000, '5,0 GHz (önerilen)'], [4800, '4,8 GHz'], [4600, '4,6 GHz'], [4400, '4,4 GHz'], [4200, '4,2 GHz'], [4000, '4,0 GHz']])}
     <label>ThrottleStop gücü</label>${sec('pfTs', p.tsW || 0, [[0, 'Dokunma'], ...[20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 75, 85].map(w => [w, w + ' W'])])}
     <label>Oyun bitince</label>${sec('pfTsSonra', p.tsSonra || '', [['', `ThrottleStop ayarına dön${profVeri && profVeri.ts && profVeri.ts.pl1 ? ` (${profVeri.ts.pl1} W)` : ''}`], ['kaldir', '85 W (fabrika ayarına yakın)']])}
-    <label>Otomatik ayar</label><label style="display:flex;gap:8px;align-items:center;color:var(--yazi)"><input type="checkbox" id="pfOto" style="width:auto"${p.otoAyar ? ' checked' : ''}> En verimli işlemci hızını maç içinde kendisi bulsun</label>
-    <small class="pf-not">FPS kilitliyken (G-Sync/FPS sınırı) hızı yavaşça düşürür, FPS işlemci yüzünden düşünce anında 300 MHz geri çıkar; sorun çıkan hızları öğrenip sorunsuz en düşük hıza oturur. Arka planda açık olanlara (sesli sohbet, yayın, tarayıcı) göre sakin/orta/yoğun için ayrı ayrı öğrenir, maç içinde yük değişince ona geçer. Hız anında değişir, ThrottleStop yeniden başlamaz; aşağıdaki watt üst sınır kalır.</small>
+    <label>Akıllı güç</label><label style="display:flex;gap:8px;align-items:center;color:var(--yazi)"><input type="checkbox" id="pfOto" style="width:auto"${p.otoAyar ? ' checked' : ''}> Watt'ı kalibrasyona ve arka plana göre kendisi seçsin</label>
+    <small class="pf-not">Bir kalibrasyon maçında (ARAM önerilir) ThrottleStop watt'ını 2,5 dakikalık adımlarla 20–45 W arasında dener, FPS'i en iyiyle aynı tutan en düşük watt'ı seçer. Sonraki maçlarda maç yüklenirken arka planda açık olanlara (sesli sohbet, tarayıcı…) bakıp gerekiyorsa watt ekler. Aşağıdaki watt lobi/istemci için kalır.</small>
     <small class="pf-not">ThrottleStop ile işlemcinin gücünü sabitler (PL1 = PL2). Oyun açılınca ThrottleStop bu değerle yeniden başlar. Oyun kapanınca ya ThrottleStop'un kendi ayarına döner ya da 85 W'a çıkar (fabrika ayarında ölçülen en yüksek güce yakın; ThrottleStop'un kayıtlı ayarı değişmez). Oyundan önce ThrottleStop açıksa her durumda kendi ayarına döner.${(profVeri && profVeri.ts && !profVeri.ts.var) ? ' <b>ThrottleStop bulunamadı (İndirilenler\\ThrottleStop_9.6).</b>' : ''}</small>
     <div class="dugmeler">${yeni ? '' : '<button class="dugme" id="pfSil">Sil</button>'}<button class="dugme" id="pfIptal">İptal</button><button class="dugme ana" id="pfKaydet">Kaydet</button></div>`;
   $('#pfOyun').onchange = e => { const b = bil.find(x => x[0] === e.target.value); if (b) { $('#pfExe').value = b[0]; if (!$('#pfAd').value.trim()) $('#pfAd').value = b[1]; } };
@@ -464,21 +464,28 @@ addEventListener('dragover', e => { if (!dosyaMi(e)) return; e.preventDefault();
 addEventListener('drop', e => { if (!dosyaMi(e)) return; e.preventDefault(); surukSay = 0; document.body.classList.remove('surukle'); const d = e.dataTransfer.files[0]; if (d) suruklenen(d); });
 async function otoYukle() {
   const el = document.querySelectorAll('[data-oto]'); if (!el.length) return;
-  let d; try { d = (await api('/api/otoayar')).durum || {}; } catch { return; }
-  const ghz = m => (m / 1000).toFixed(1).replace('.', ',') + ' GHz';
+  let d; try { d = (await api('/api/akilli')).durum || {}; } catch { return; }
+  const c = d.canli || {};
   el.forEach(x => {
-    const e = d[x.dataset.oto];
-    if (!e) { x.innerHTML = '🤖 Otomatik ayar: ilk maçı bekliyor'; return; }
-    const sira = ['sakin', 'orta', 'yogun'].filter(k => e.siniflar[k]);
-    const satir = k => { const o = e.siniflar[k]; const ad = o.ad[0].toUpperCase() + o.ad.slice(1);
-      return o.buldu ? `🤖 ${ad}: <b>${ghz(o.buldu)}</b>${o.bulduW ? ` ≈ ${Math.round(o.bulduW)} W, ${Math.round(o.bulduC)} °C` : ''} (buldu)`
-        : `🤖 ${ad}: öğreniyor, şu an ${ghz(o.mhz)}${o.w ? ` ≈ ${Math.round(o.w)} W` : ''} · ${Math.round(o.macDk)} dk · ${o.sorun} sorun`; };
-    const son = e.siniflar[e.sinif] && e.siniflar[e.sinif].sonOlay;
-    x.innerHTML = sira.map(satir).join('<br>') + (son ? `<br>Son: ${esc(son)}` : '') + (e.arkaMs ? ` · arka plan ${Math.round(e.arkaMs)} ms/sn` : '')
-      + ` <a href="#" data-oto-kotu="${esc(x.dataset.oto)}">bu maç kötüydü</a> · <a href="#" data-oto-sifir="${esc(x.dataset.oto)}">sıfırla</a>`;
+    const exe = x.dataset.oto, e = d[exe] || {}, kl = e.kalibrasyonlar || [];
+    let h = '';
+    if (c.kalibre && c.exe === exe) h = `⚙️ <b>Kalibrasyon sürüyor:</b> adım ${c.adim}/${c.adimSayisi}${c.w ? ` (${c.w} W)` : ''}`;
+    else if (e.kalibre) h = '⚙️ <b>Sonraki maç kalibrasyon maçı</b> (ARAM önerilir)';
+    else if (!kl.length) h = '⚙️ Akıllı güç: önce bir kalibrasyon maçı lazım';
+    else { const k = kl[kl.length - 1];
+      h = `⚙️ Kalibrasyon: <b>${k.secilenW} W</b> (${k.tarih.slice(5)})<br><span class="ipucu">${k.adimlar.map(a => `${a.w} W: FPS %${a.kilitYzd} kilitte, ${Math.round(a.ortW)} W/${Math.round(a.ortC)} °C`).join(' · ')}</span>`;
+      if (e.simdiW) h += `<br>Şu an arka plan ${e.sinif}: <b>${e.simdiW} W</b>`; }
+    if (e.arka && e.arka.length) h += ` · açık: ${esc(e.arka.join(', '))}`;
+    if (e.arkaMs) h += ` (${Math.round(e.arkaMs)} ms/sn)`;
+    if (e.sonOlay) h += `<br>Son: ${esc(e.sonOlay)}`;
+    h += e.kalibre || (c.kalibre && c.exe === exe) ? ` <a href="#" data-ak="iptal" data-exe="${esc(exe)}">iptal</a>` : ` <a href="#" data-ak="kalibre" data-exe="${esc(exe)}">kalibrasyon maçı başlat</a>`;
+    if (kl.length) h += ` · <a href="#" data-ak="sifirla" data-exe="${esc(exe)}">sıfırla</a>`;
+    x.innerHTML = h;
   });
-  document.querySelectorAll('[data-oto-kotu]').forEach(a => a.onclick = e => { e.preventDefault(); yap(async () => { await api('/api/otoayar', { islem: 'kotu', exe: a.dataset.otoKotu }); otoYukle(); }, 'Not edildi, hız 300 MHz yükseldi'); });
-  document.querySelectorAll('[data-oto-sifir]').forEach(a => a.onclick = e => { e.preventDefault(); if (!confirm('Öğrendikleri silinsin, baştan mı öğrensin?')) return; yap(async () => { await api('/api/otoayar', { islem: 'sifirla', exe: a.dataset.otoSifir }); otoYukle(); }, 'Sıfırlandı'); });
+  document.querySelectorAll('[data-ak]').forEach(a => a.onclick = e => { e.preventDefault();
+    if (a.dataset.ak === 'sifirla' && !confirm('Kalibrasyonlar silinsin mi?')) return;
+    yap(async () => { await api('/api/akilli', { islem: a.dataset.ak, exe: a.dataset.exe }); otoYukle(); },
+      { kalibre: 'Sonraki maç kalibrasyon maçı olacak', iptal: 'Kalibrasyon iptal', sifirla: 'Kalibrasyonlar silindi' }[a.dataset.ak]); });
 }
 setInterval(() => { if (document.visibilityState === 'visible') otoYukle(); }, 15000);
 function profKaydet(p, mesaj) { yap(async () => { await api('/api/profil', p); profAnahtar = ''; }, mesaj); }

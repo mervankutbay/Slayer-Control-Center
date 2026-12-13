@@ -25,7 +25,7 @@ type OyunProfili struct {
 	TsW      int    `json:"tsW"`               // ThrottleStop güç sınırı PL1 = PL2 (W); 0 = dokunma
 	TsSonra  string `json:"tsSonra"`           // oyun bitince: "" = ThrottleStop'un kendi ayarına dön, "kaldir" = sınırı kaldır
 	Kapali   bool   `json:"kapali"`            // profil devre dışı
-	OtoAyar  bool   `json:"otoAyar,omitempty"` // maç içinde en verimli işlemci hızını kendisi bulsun
+	OtoAyar  bool   `json:"otoAyar,omitempty"` // akıllı güç: maç başında kalibrasyona ve arka plan yüküne göre ThrottleStop watt'ı (akilli.go)
 }
 
 // Profil eklenirken seçilebilecek bilinen oyunlar (exe → ad)
@@ -95,11 +95,7 @@ func profilTavan() int {
 	if profAktif == nil {
 		return 0
 	}
-	t := profAktif.MaxMHz
-	if o := otoTavan(); o > 0 && (t == 0 || o < t) { // otomatik ayarın tavanı (otoayar.go)
-		t = o
-	}
-	return t
+	return profAktif.MaxMHz
 }
 
 // Profil açıkken prizdeki güç modu (gucKaynagiIzle kablo takılınca bunu uygular)
