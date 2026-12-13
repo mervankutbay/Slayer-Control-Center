@@ -1,10 +1,10 @@
 {
-  "surum": 20261241,
-  "ad": "13 Aralık 2026 · 6",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261241.exe",
-  "sha256": "13a12a4ca1d02b019eeb324ce2e6c2d150d66bfe978f29cd003f48a3080cbead",
-  "boyut": 7638528,
-  "notlar": "Otomatik ayar maç algılaması sağlamlaştırıldı.",
+  "surum": 20261242,
+  "ad": "13 Aralık 2026 · 7",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261242.exe",
+  "sha256": "a827de6aefc832c210ee789aac55e1bcdf3ab34685555f142586b04b8a922044",
+  "boyut": 7643136,
+  "notlar": "Akıllı güç: kalibrasyon maçı ve arka plana göre watt.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
