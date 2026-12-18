@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -159,6 +160,37 @@ func gecmisIsle(sil bool) (bayt int64, adet int, not string) {
 		not = strings.Join(atlanan, ", ") + " açık: kapatıp tekrar temizle"
 	}
 	return
+}
+
+// Tarayıcıları kapat: önce normal kapatma (sekmeler kaydedilir, sonra "geri yükle" ile açılır),
+// 8 sn içinde kapanmayan zorla kapatılır.
+func tarayicilariKapat() {
+	acik := surecAdlari()
+	var kapat []string
+	for _, t := range tarayicilar() {
+		if acik[t.surec] {
+			kapat = append(kapat, t.surec+".exe")
+			gizliKomut("taskkill", "/IM", t.surec+".exe").Run()
+		}
+	}
+	if len(kapat) == 0 {
+		return
+	}
+	for i := 0; i < 16; i++ {
+		time.Sleep(500 * time.Millisecond)
+		a := surecAdlari()
+		kalan := false
+		for _, t := range tarayicilar() {
+			kalan = kalan || a[t.surec]
+		}
+		if !kalan {
+			return
+		}
+	}
+	for _, k := range kapat {
+		gizliKomut("taskkill", "/F", "/IM", k).Run()
+	}
+	time.Sleep(time.Second)
 }
 
 func dosyaBoy(p string) int64 {

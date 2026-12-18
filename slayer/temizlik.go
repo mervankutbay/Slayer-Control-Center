@@ -318,7 +318,7 @@ func temizlikTara() []*temizKategori {
 
 var kodDeseni = regexp.MustCompile(`^[a-z]+$`)
 
-func temizlikYap(kodlar []string) []*temizKategori {
+func temizlikYap(kodlar []string, zorla bool) []*temizKategori {
 	temizMu.Lock()
 	if temizCalis {
 		temizMu.Unlock()
@@ -336,6 +336,9 @@ func temizlikYap(kodlar []string) []*temizKategori {
 		if kodDeseni.MatchString(k) {
 			secili[k] = true
 		}
+	}
+	if zorla && secili["gecmis"] {
+		tarayicilariKapat()
 	}
 	var sonuc []*temizKategori
 	for _, k := range l {

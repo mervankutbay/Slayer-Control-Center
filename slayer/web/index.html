@@ -201,7 +201,7 @@ body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";positio
       <div class="satir"><div class="metin"><b>Ayarları yedekle</b><small id="yedekNot">Profiller, fan eğrisi, şarj sınırı, soğutma verisi ve ThrottleStop ayarı tek dosyada; masaüstüne (D:\Format-Yedek takılıysa oraya da) kaydedilir</small></div>
         <div style="display:flex;gap:8px"><button class="dugme" id="yedekAl">Yedekle</button><button class="dugme" id="yedekYukle">Geri yükle</button><input type="file" id="yedekDosya" accept=".json" hidden></div></div>
       <div class="satir"><div class="metin"><b>Temizlik</b><small id="temizNot">Geçici dosyalar, güncelleme ve sürücü artıkları, eski sürücü paketleri, çökme dökümleri, hata raporları, log'lar, geri dönüşüm kutusu</small></div>
-        <div style="display:flex;gap:8px"><button class="dugme" id="temizHizli">Tek tuşla temizle</button><button class="dugme" id="temizTara">Ayrıntılı</button></div></div>
+        <div style="display:flex;gap:8px;align-items:center"><label class="ipucu" style="display:flex;gap:5px;align-items:center;cursor:pointer" title="Chrome/Edge açıkken geçmiş silinemez; işaretlersen önce kapatılır (sekmeler kaydedilir, açınca geri yüklersin)"><input type="checkbox" id="temizZorla" style="width:auto">Tarayıcıları kapatmaya zorla</label><button class="dugme" id="temizHizli">Tek tuşla temizle</button><button class="dugme" id="temizTara">Ayrıntılı</button></div></div>
       <div id="temizListe" style="display:none;padding:4px 0 10px"></div>
       <div class="satir"><div class="metin"><b>Sürüm</b><small id="surumNot">…</small></div>
         <button class="dugme" id="guncelDenetle">Güncellemeleri denetle</button></div>
@@ -669,7 +669,7 @@ function temizSonuc(l) {
 async function temizCalistir(kodlar) {
   const d1 = $('#temizHizli'), d2 = $('#temizTara'); d1.disabled = d2.disabled = true;
   $('#temizNot').textContent = 'Temizleniyor… (eski sürücüler ve Windows Update artıkları birkaç dakika sürebilir)';
-  try { temizSonuc((await api('/api/temizlik', { kodlar })).sonuc); bildir('Temizlik bitti'); }
+  try { temizSonuc((await api('/api/temizlik', { kodlar, zorla: $('#temizZorla').checked })).sonuc); bildir('Temizlik bitti'); }
   catch (e) { $('#temizNot').textContent = 'Temizlenemedi: ' + (e.message || e); }
   d1.disabled = d2.disabled = false;
 }

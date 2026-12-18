@@ -1088,7 +1088,9 @@ func sunucu(dinleyici net.Listener) {
 			return
 		}
 		var kodlar []string
-		if l, ok := govde(r)["kodlar"].([]any); ok {
+		g := govde(r)
+		zorla, _ := g["zorla"].(bool)
+		if l, ok := g["kodlar"].([]any); ok {
 			for _, x := range l {
 				if k, ok := x.(string); ok {
 					kodlar = append(kodlar, k)
@@ -1103,7 +1105,7 @@ func sunucu(dinleyici net.Listener) {
 				}
 			}
 		}
-		sonuc := temizlikYap(kodlar)
+		sonuc := temizlikYap(kodlar, zorla)
 		if sonuc == nil {
 			jsonYaz(w, map[string]any{"ok": false, "hata": "temizlik zaten sürüyor"}, 409)
 			return
