@@ -1,10 +1,10 @@
 {
-  "surum": 20261253,
-  "ad": "18 Aralık 2026 · 11",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261253.exe",
-  "sha256": "849c6bb1d193ba93e332bea394ac4d2f4021b49617fe79676daadd08ef2ba948",
-  "boyut": 7726592,
-  "notlar": "Rötuşlar.",
+  "surum": 20261254,
+  "ad": "18 Aralık 2026 · 12",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261254.exe",
+  "sha256": "fb2264b3d6381a4241a6c145c624745215a58ce5126d172fb9f3273658fe3f83",
+  "boyut": 7729664,
+  "notlar": "RAM temizliği yenilendi.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
