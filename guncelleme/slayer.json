@@ -1,10 +1,10 @@
 {
-  "surum": 20261242,
-  "ad": "13 Aralık 2026 · 7",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261242.exe",
-  "sha256": "a827de6aefc832c210ee789aac55e1bcdf3ab34685555f142586b04b8a922044",
-  "boyut": 7643136,
-  "notlar": "Akıllı güç: kalibrasyon maçı ve arka plana göre watt.",
+  "surum": 20261243,
+  "ad": "18 Aralık 2026 · 1",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261243.exe",
+  "sha256": "2ca98c2f430910eaec02e65d8f13f923b6e7501646ca4ea375687ae372123a81",
+  "boyut": 7700992,
+  "notlar": "Tek tuşla temizlik eklendi.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
