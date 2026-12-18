@@ -107,7 +107,7 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
 .satir.alt-satir select{min-width:190px}
 .sutun.sag{overflow:hidden;padding-right:0}
 .sag .sabit{display:flex;flex-direction:column;gap:10px;flex:none}
-.sag .kaydir{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
+.sag .kaydir{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:0;padding-right:4px}
 .sag .kaydir::-webkit-scrollbar{width:8px}.sag .kaydir::-webkit-scrollbar-thumb{background:#34353c;border-radius:4px}
 @media (max-width:700px){main{grid-template-columns:1fr;overflow:auto}.sutun,.sutun.sag,.sag .kaydir{overflow:visible}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -137,7 +137,7 @@ body.surukle::after{content:"Bırak: bu oyun için profil oluştur";position:fix
 .sg-satir.sg-tasinan{opacity:.6;background:var(--kart2);border-radius:8px}
 .sg-tut{cursor:grab;touch-action:none;color:var(--soluk);user-select:none;font-size:15px}.sg-iyi{color:var(--yesil)}.sg-dikkat{color:var(--turuncu2)}.sg-uyari{color:var(--kirmizi);font-weight:600}
 
-.sekmeler{display:flex;gap:4px;padding:8px 14px 0;border-bottom:1px solid var(--cizgi);flex:none;overflow-x:auto}
+.sekmeler{display:flex;gap:4px;padding:8px 14px 0;border-bottom:1px solid var(--cizgi);flex:none;overflow:hidden}
 .sekmeler button{display:flex;align-items:center;gap:0;padding:8px 14px 10px;color:var(--soluk);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;border-radius:8px 8px 0 0}
 .sekmeler button:hover{color:var(--yazi);background:#1d1e23}.sekmeler button.secili{color:var(--yazi);border-bottom-color:var(--turuncu)}
 .sekmeler button.secili .ik{color:var(--turuncu);opacity:1}
@@ -257,12 +257,12 @@ body>.guncel-bant{margin:10px 14px 0;flex:none}
     <section class="grup">
       <div class="grup-bas"><h2><svg class="ik"><use href="#i-kar"/></svg>Soğutma sağlığı</h2><button class="dugme kucuk" id="sgSifirla" title="Termal macunu/putty'yi yeniledikten sonra bas: yeni temel ölçüm alınır">Macunu yeniledim</button></div>
     <div class="kart" id="sgKart"><div class="ipucu">Yükleniyor…</div></div>
-    <p class="ipucu">Aynı güçteki işlemci (≈15 W boşta, ≈30 W hafif yük, ≈50 W oyun) ve ekran kartı (≈15 W boşta) sıcaklığını kendiliğinden toplar; macun bozuldukça bu değer yükselir. Ek yük üretmez, özet ekranı ya da bu pencere açıkken ölçer. Oda sıcaklığı da etkiler: yazın 2–4 °C artış normaldir.</p>
+    <p class="ipucu">Aynı güçteki sıcaklıklar kendiliğinden ölçülür; zamanla yükselirse macun ya da toz sorunu olabilir.</p>
     </section>
     <section class="grup">
       <div class="grup-bas"><h2><svg class="ik"><use href="#i-baslat"/></svg>Başlangıçta açılanlar</h2><button class="dugme" id="basYenile">Yenile</button></div>
     <div class="bas-liste" id="basListe"><div class="ipucu">Yükleniyor…</div></div>
-    <p class="ipucu">Kapattığın program silinmez, sadece Windows açılırken kendiliğinden başlamaz. Windows'un Görev Yöneticisi › Başlangıç sekmesiyle aynı ayar.</p>
+    <p class="ipucu">Kapattığın program silinmez, sadece Windows'la birlikte başlamaz.</p>
     </section>
 </div></section>
 
