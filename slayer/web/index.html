@@ -136,6 +136,19 @@ body.surukle::after{content:"Bırak: bu oyun için profil oluştur";position:fix
 .sg-degerler{display:flex;gap:4px;margin-left:auto}.sg-deger{width:62px;text-align:right;display:flex;flex-direction:column}.sg-deger small{color:var(--soluk);font-size:10.5px;white-space:nowrap}.sg-deger b{font-weight:600;font-variant-numeric:tabular-nums}
 .sg-satir.sg-tasinan{opacity:.6;background:var(--kart2);border-radius:8px}
 .sg-tut{cursor:grab;touch-action:none;color:var(--soluk);user-select:none;font-size:15px}.sg-iyi{color:var(--yesil)}.sg-dikkat{color:var(--turuncu2)}.sg-uyari{color:var(--kirmizi);font-weight:600}
+
+.sekmeler{display:flex;gap:4px;padding:8px 14px 0;border-bottom:1px solid var(--cizgi);flex:none;overflow-x:auto}
+.sekmeler button{display:flex;align-items:center;gap:0;padding:8px 14px 10px;color:var(--soluk);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;border-radius:8px 8px 0 0}
+.sekmeler button:hover{color:var(--yazi);background:#1d1e23}.sekmeler button.secili{color:var(--yazi);border-bottom-color:var(--turuncu)}
+.sekmeler button.secili .ik{color:var(--turuncu);opacity:1}
+body>.guncel-bant{margin:10px 14px 0;flex:none}
+.sayfa{display:none!important}.sayfa.acik{display:grid!important}
+.sayfa.tek.acik{display:block!important;flex:1;min-height:0;overflow:auto;padding:14px}
+.sayfa.tek::-webkit-scrollbar{width:8px}.sayfa.tek::-webkit-scrollbar-thumb{background:#34353c;border-radius:4px}
+.sayfa-ic{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.grup{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:12px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.grup-bas{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}.grup-bas h2{margin:0}
+.grup .satir+.satir{margin-top:0}.grup .ipucu{margin:2px 2px 0}.grup>.kart{background:transparent;border:0;padding:0}
 </style>
 </head>
 <body>
@@ -152,6 +165,10 @@ body.surukle::after{content:"Bırak: bu oyun için profil oluştur";position:fix
 <symbol id="i-grafik" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/></symbol>
 <symbol id="i-ram" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="9" rx="1.5"/><path d="M7 10v3M11 10v3M15 10v3M6 16v3M10 16v3M14 16v3M18 16v3"/></symbol>
 <symbol id="i-ayar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></symbol>
+<symbol id="i-ev" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h4.5v-5h3v5H18V9.5"/></symbol>
+<symbol id="i-kalp" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/><path d="M7 12.5h3l1.2-2.5 2 4.5 1.3-2h2.5"/></symbol>
+<symbol id="i-baslat" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.5v7l5.5-3.5z"/></symbol>
+<symbol id="i-kalkan" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/></symbol>
 </defs></svg>
 <header class="ust">
   <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#1b1c20" stroke="#2d2e34"/><path d="M9.3 22.2A9.5 9.5 0 0 1 21 7.9" stroke="#ff7a1a" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M21 7.9a9.5 9.5 0 0 1 3 14.3" stroke="#3a3b42" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M16 17.5l4.6-5.6" stroke="#ececf0" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="17.5" r="2" fill="#ececf0"/></svg><h1><b>Slayer</b> Control Center</h1>
@@ -159,9 +176,10 @@ body.surukle::after{content:"Bırak: bu oyun için profil oluştur";position:fix
   <button class="dugme" id="cik" title="Arka planda çalışmayı da durdurur (Windows tuşu kilidi de kalkar)">Tamamen kapat</button>
   <span class="pencere-dugmeleri"><button class="pd" id="pKucult" title="Simge durumuna küçült" aria-label="Küçült"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button><button class="pd pd-kapat" id="pKapat" title="Kapat (simgede çalışmaya devam eder)" aria-label="Kapat"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></span>
 </header>
-<main>
+<nav class="sekmeler" id="sekmeler"><button data-sayfa="ana"><svg class="ik"><use href="#i-ev"/></svg><span>Ana sayfa</span></button><button data-sayfa="performans"><svg class="ik"><use href="#i-cip"/></svg><span>Performans</span></button><button data-sayfa="oyun"><svg class="ik"><use href="#i-oyun"/></svg><span>Oyunlar</span></button><button data-sayfa="saglik"><svg class="ik"><use href="#i-kalp"/></svg><span>PC sağlığı</span></button><button data-sayfa="ayarlar"><svg class="ik"><use href="#i-ayar"/></svg><span>Ayarlar</span></button></nav>
+<div class="guncel-bant gizli" id="guncelBant"><div class="metin"><b id="guncelBaslik">Yeni sürüm hazır</b><small id="guncelNot"></small></div><button class="dugme ana" id="guncelKur">Güncelle</button></div>
+<main class="sayfa" data-sayfa="ana">
   <section class="sutun">
-    <div class="guncel-bant gizli" id="guncelBant"><div class="metin"><b id="guncelBaslik">Yeni sürüm hazır</b><small id="guncelNot"></small></div><button class="dugme ana" id="guncelKur">Güncelle</button></div>
     <div class="baslik-satir"><h2>Donanım İzleme</h2><button class="dugme ana kucuk" id="ram" title="Programların kullanmadığı belleği boşaltır (hiçbiri kapanmaz)"><svg class="ik"><use href="#i-ram"/></svg>RAM'i temizle</button></div>
     <div class="kart">
       <div class="halkalar">
@@ -189,29 +207,68 @@ body.surukle::after{content:"Bırak: bu oyun için profil oluştur";position:fix
    <div class="kaydir">
     <div class="satir"><div class="metin"><b><svg class="ik"><use href="#i-isi"/></svg>Isı sınırı</b><small id="sinirNot">Hedefe yaklaşınca işlemci gerektiği kadar yavaşlar</small></div>
       <select id="isiSinir"><option value="0">Kapalı</option><option value="70">70 °C</option><option value="75">75 °C</option><option value="80">80 °C</option></select></div>
-
-    <div class="satir"><div class="metin"><b><svg class="ik"><use href="#i-cip"/></svg>En yüksek işlemci durumu</b><small id="islNot">%100'ün altı turboyu kapatır</small></div></div>
-    <div class="satir alt-satir"><div class="metin"><b>Prize takılı</b></div><select id="islPriz"></select></div>
-    <div class="satir alt-satir"><div class="metin"><b>Pilde</b></div><select id="islPil"></select></div>
-
-
-    <div class="satir"><div class="metin"><b><svg class="ik"><use href="#i-simsek"/></svg>Windows güç modu</b><small id="gucNot">Windows Ayarlar › Güç ve pil</small></div></div>
-    <div class="satir alt-satir"><div class="metin"><b>Prize takılı</b></div><select id="gucPriz"><option value="verimli">En iyi güç verimliliği</option><option value="dengeli">Dengeli</option><option value="performans">En iyi performans</option></select></div>
-    <div class="satir alt-satir"><div class="metin"><b>Pilde</b></div><select id="gucPil"><option value="verimli">En iyi güç verimliliği</option><option value="dengeli">Dengeli</option><option value="performans">En iyi performans</option></select></div>
-
-    <div class="baslik-satir"><h2><svg class="ik"><use href="#i-oyun"/></svg>Oyun profilleri</h2><button class="dugme kucuk" id="profEkle">+ Profil ekle</button></div>
-    <div id="profForm" class="prof-form gizli"></div>
-    <div id="profListe"></div>
-    <p class="ipucu">Yeni profil için oyunun kısayolunu ya da exe'sini pencereye sürükle. Profili olan oyun açılınca mod, güç modu ve ısı sınırı kendiliğinden geçer; oyun kapanınca 10 sn sonra eski hâline döner. Güç modu ve ısı sınırı geçici uygulanır, yukarıdaki seçimlerin değişmez.</p>
-
     <div class="satir"><div class="metin"><b><svg class="ik"><use href="#i-ekran"/></svg>Özet ekranı</b><small>Her zaman üstte; sürükleyerek taşı, çarktan içeriği seç</small></div>
       <button class="anahtar" id="ozet" role="switch" aria-label="Özet ekranı"></button></div>
 
-    <div class="baslik-satir"><h2><svg class="ik"><use href="#i-kayit"/></svg>Oyun kayıtları</h2><button class="dugme kucuk" id="kayitYenile">Yenile</button></div>
-    <div id="kayitListe"><div class="ipucu">Özet ekranındaki ⏺ düğmesiyle (Ctrl+Shift+R) kaydı başlat ve bitir; raporlar burada listelenir.</div></div>
+   </div>
+  </section>
+</main>
 
-    <h2><svg class="ik"><use href="#i-ayar"/></svg>Genel ayarlar</h2>
-    <div>
+<section class="sayfa tek" data-sayfa="performans"><div class="sayfa-ic">
+    <section class="grup">
+      <div class="grup-bas"><h2><svg class="ik"><use href="#i-cip"/></svg>İşlemci ve güç</h2></div>
+    <div class="satir"><div class="metin"><b>En yüksek işlemci durumu</b><small id="islNot">%100'ün altı turboyu kapatır</small></div></div>
+    <div class="satir alt-satir"><div class="metin"><b>Prize takılı</b></div><select id="islPriz"></select></div>
+    <div class="satir alt-satir"><div class="metin"><b>Pilde</b></div><select id="islPil"></select></div>
+    <div class="satir"><div class="metin"><b>Windows güç modu</b><small id="gucNot">Windows Ayarlar › Güç ve pil</small></div></div>
+    <div class="satir alt-satir"><div class="metin"><b>Prize takılı</b></div><select id="gucPriz"><option value="verimli">En iyi güç verimliliği</option><option value="dengeli">Dengeli</option><option value="performans">En iyi performans</option></select></div>
+    <div class="satir alt-satir"><div class="metin"><b>Pilde</b></div><select id="gucPil"><option value="verimli">En iyi güç verimliliği</option><option value="dengeli">Dengeli</option><option value="performans">En iyi performans</option></select></div>
+    </section>
+    <section class="grup">
+      <div class="grup-bas"><h2><svg class="ik"><use href="#i-simsek"/></svg>ThrottleStop</h2></div>
+      <div class="satir"><div class="metin"><b>Durum</b><small id="tsNot">Aranıyor…</small></div>
+        <button class="dugme" id="ts">Başlat</button></div>
+      <div class="satir"><div class="metin"><b>Windows açılınca başlasın</b><small>Girişten 20 sn sonra açılır</small></div>
+        <button class="anahtar" id="tsOto" role="switch" aria-label="ThrottleStop otomatik başlasın"></button></div>
+    </section>
+</div></section>
+
+<section class="sayfa tek" data-sayfa="oyun"><div class="sayfa-ic">
+    <section class="grup">
+      <div class="grup-bas"><h2><svg class="ik"><use href="#i-oyun"/></svg>Oyun profilleri</h2><button class="dugme kucuk" id="profEkle">+ Profil ekle</button></div>
+    <div id="profForm" class="prof-form gizli"></div>
+    <div id="profListe"></div>
+    <p class="ipucu">Yeni profil için oyunun kısayolunu ya da exe'sini pencereye sürükle. Profili olan oyun açılınca mod, güç modu ve ısı sınırı kendiliğinden geçer; oyun kapanınca 10 sn sonra eski hâline döner. Güç modu ve ısı sınırı geçici uygulanır, yukarıdaki seçimlerin değişmez.</p>
+    </section>
+    <section class="grup">
+      <div class="grup-bas"><h2><svg class="ik"><use href="#i-kayit"/></svg>Oyun kayıtları</h2><button class="dugme kucuk" id="kayitYenile">Yenile</button></div>
+    <div id="kayitListe"><div class="ipucu">Özet ekranındaki ⏺ düğmesiyle (Ctrl+Shift+R) kaydı başlat ve bitir; raporlar burada listelenir.</div></div>
+    </section>
+</div></section>
+
+<section class="sayfa tek" data-sayfa="saglik"><div class="sayfa-ic">
+    <section class="grup">
+      <div class="grup-bas"><h2><svg class="ik"><use href="#i-supurge"/></svg>Temizlik</h2></div>
+      <div class="satir satir-genis"><div class="metin"><b>Sistem temizliği</b><small id="temizNot">Geçici dosyalar, eski sürücüler, log'lar ve artıklar</small></div>
+        <div class="satir-eylem"><label class="secim" title="Geçmiş için Chrome/Edge kapatılır; sekmeler geri yüklenebilir"><input type="checkbox" id="temizZorla">Tarayıcıları kapat</label>
+          <button class="dugme" id="temizTara">Ayrıntılı</button><button class="dugme ana" id="temizHizli">Temizle</button></div></div>
+      <div id="temizListe" style="display:none;padding:4px 0 10px"></div>
+    </section>
+    <section class="grup">
+      <div class="grup-bas"><h2><svg class="ik"><use href="#i-kar"/></svg>Soğutma sağlığı</h2><button class="dugme kucuk" id="sgSifirla" title="Termal macunu/putty'yi yeniledikten sonra bas: yeni temel ölçüm alınır">Macunu yeniledim</button></div>
+    <div class="kart" id="sgKart"><div class="ipucu">Yükleniyor…</div></div>
+    <p class="ipucu">Aynı güçteki işlemci (≈15 W boşta, ≈30 W hafif yük, ≈50 W oyun) ve ekran kartı (≈15 W boşta) sıcaklığını kendiliğinden toplar; macun bozuldukça bu değer yükselir. Ek yük üretmez, özet ekranı ya da bu pencere açıkken ölçer. Oda sıcaklığı da etkiler: yazın 2–4 °C artış normaldir.</p>
+    </section>
+    <section class="grup">
+      <div class="grup-bas"><h2><svg class="ik"><use href="#i-baslat"/></svg>Başlangıçta açılanlar</h2><button class="dugme" id="basYenile">Yenile</button></div>
+    <div class="bas-liste" id="basListe"><div class="ipucu">Yükleniyor…</div></div>
+    <p class="ipucu">Kapattığın program silinmez, sadece Windows açılırken kendiliğinden başlamaz. Windows'un Görev Yöneticisi › Başlangıç sekmesiyle aynı ayar.</p>
+    </section>
+</div></section>
+
+<section class="sayfa tek" data-sayfa="ayarlar"><div class="sayfa-ic">
+    <section class="grup">
+      <div class="grup-bas"><h2><svg class="ik"><use href="#i-ayar"/></svg>Genel</h2></div>
       <div class="satir"><div class="metin"><b>Pil şarj sınırı</b><small>Hep prizdeyse %60–80 pil ömrünü uzatır</small></div>
         <select id="pil"><option value="60">%60</option><option value="80">%80</option><option value="100">%100</option></select></div>
       <div class="satir"><div class="metin"><b>Fn ↔ Windows tuşu</b><small>İki tuşun yerini değiştirir</small></div>
@@ -222,38 +279,24 @@ body.surukle::after{content:"Bırak: bu oyun için profil oluştur";position:fix
         <button class="anahtar" id="vanguard" role="switch" aria-label="Vanguard'ı hazır tut"></button></div>
       <div class="satir"><div class="metin"><b>Windows açılınca başlasın</b><small>Arka planda sessizce açılır</small></div>
         <button class="anahtar" id="otomatik" role="switch" aria-label="Windows açılınca başlasın"></button></div>
+    </section>
+    <section class="grup">
+      <div class="grup-bas"><h2><svg class="ik"><use href="#i-kalkan"/></svg>Yedek ve sürüm</h2></div>
       <div class="satir satir-genis"><div class="metin"><b>Ayarları yedekle</b><small id="yedekNot">Tüm ayarlar tek dosyada, masaüstüne</small></div>
         <div class="satir-eylem"><button class="dugme" id="yedekAl">Yedekle</button><button class="dugme" id="yedekYukle">Geri yükle</button><input type="file" id="yedekDosya" accept=".json" hidden></div></div>
-      <div class="satir satir-genis"><div class="metin"><b>Temizlik</b><small id="temizNot">Geçici dosyalar, eski sürücüler, log'lar ve artıklar</small></div>
-        <div class="satir-eylem"><label class="secim" title="Geçmiş için Chrome/Edge kapatılır; sekmeler geri yüklenebilir"><input type="checkbox" id="temizZorla">Tarayıcıları kapat</label>
-          <button class="dugme" id="temizTara">Ayrıntılı</button><button class="dugme ana" id="temizHizli">Temizle</button></div></div>
-      <div id="temizListe" style="display:none;padding:4px 0 10px"></div>
       <div class="satir"><div class="metin"><b>Sürüm</b><small id="surumNot">…</small></div>
         <button class="dugme" id="guncelDenetle">Güncellemeleri denetle</button></div>
-      <div class="satir"><div class="metin"><b>ThrottleStop</b><small id="tsNot">Aranıyor…</small></div>
-        <button class="dugme" id="ts">Başlat</button></div>
-      <div class="satir"><div class="metin"><b>ThrottleStop otomatik başlasın</b><small>Girişten 20 sn sonra açılır</small></div>
-        <button class="anahtar" id="tsOto" role="switch" aria-label="ThrottleStop otomatik başlasın"></button></div>
-    </div>
-
-    <div class="baslik-satir"><h2><svg class="ik"><use href="#i-kar"/></svg>Soğutma sağlığı</h2><button class="dugme kucuk" id="sgSifirla" title="Termal macunu/putty'yi yeniledikten sonra bas: yeni temel ölçüm alınır">Macunu yeniledim</button></div>
-    <div class="kart" id="sgKart"><div class="ipucu">Yükleniyor…</div></div>
-    <p class="ipucu">Aynı güçteki işlemci (≈15 W boşta, ≈30 W hafif yük, ≈50 W oyun) ve ekran kartı (≈15 W boşta) sıcaklığını kendiliğinden toplar; macun bozuldukça bu değer yükselir. Ek yük üretmez, özet ekranı ya da bu pencere açıkken ölçer. Oda sıcaklığı da etkiler: yazın 2–4 °C artış normaldir.</p>
-
-    <h2>Araçlar</h2>
+    </section>
+    <section class="grup">
+      <div class="grup-bas"><h2><svg class="ik"><use href="#i-grafik"/></svg>Windows araçları</h2></div>
     <div class="araclar">
       <button class="dugme" data-arac="temizlik"><svg class="ik"><use href="#i-supurge"/></svg>Disk temizliği</button>
       <button class="dugme" data-arac="gorev"><svg class="ik"><use href="#i-grafik"/></svg>Görev Yöneticisi</button>
       <button class="dugme" data-arac="guc"><svg class="ik"><use href="#i-simsek"/></svg>Güç seçenekleri</button>
-      <button class="dugme" data-arac="featuremgr">Feature Manager'ı aç</button>
+      <button class="dugme" data-arac="featuremgr"><svg class="ik"><use href="#i-ayar"/></svg>Feature Manager</button>
     </div>
-
-    <div class="baslik-satir"><h2>Başlangıçta açılanlar</h2><button class="dugme" id="basYenile">Yenile</button></div>
-    <div class="bas-liste" id="basListe"><div class="ipucu">Yükleniyor…</div></div>
-    <p class="ipucu">Kapattığın program silinmez, sadece Windows açılırken kendiliğinden başlamaz. Windows'un Görev Yöneticisi › Başlangıç sekmesiyle aynı ayar.</p>
-   </div>
-  </section>
-</main>
+    </section>
+</div></section>
 <div class="bildirim" id="bildirim"></div>
 <div class="rapor-arka gizli" id="rapor"><div class="rapor-kart" id="raporKart"></div></div>
 
@@ -410,6 +453,7 @@ function profCiz(pv) {
 }
 const tsNot = () => { const t = profVeri && profVeri.ts; return t && t.pl1 ? `ThrottleStop'un kendi ayarına (${t.pl1}/${t.pl2} W) döner, oyundan önce kapalıysa yine kapanır` : `ThrottleStop'un kendi ayarına döner`; };
 function profFormAc(p) {
+  sayfaAc('oyun');
   const yeni = !p || !p._kayitli; p = p || {};
   p = { exe: '', ad: '', mod: 'performans', gucPriz: 'performans', isiHedef: 0, maxMHz: 0, tsW: 0, ...p };
   const bil = (profVeri && profVeri.bilinen) || [];
@@ -720,6 +764,16 @@ $('#sgSifirla').onclick = () => { if (!confirm('Macunu/putty\'yi yeniledin mi? Y
 sgYukle(); setInterval(sgYukle, 5 * 60 * 1000);
 kayitlariYukle();
 
+
+// Sayfalar: ana sayfada el altındakiler, gerisi sekmelerde
+function sayfaAc(ad) {
+  if (!document.querySelector(`.sayfa[data-sayfa="${ad}"]`)) ad = 'ana';
+  document.querySelectorAll('.sayfa').forEach(x => x.classList.toggle('acik', x.dataset.sayfa === ad));
+  document.querySelectorAll('#sekmeler button').forEach(x => x.classList.toggle('secili', x.dataset.sayfa === ad));
+  try { localStorage.setItem('sayfa', ad); } catch (e) {}
+}
+$('#sekmeler').addEventListener('click', e => { const b = e.target.closest('button[data-sayfa]'); if (b) sayfaAc(b.dataset.sayfa); });
+{ let ilk = 'ana'; try { ilk = localStorage.getItem('sayfa') || 'ana'; } catch (e) {} sayfaAc(ilk); }
 </script>
 </body>
 </html>
