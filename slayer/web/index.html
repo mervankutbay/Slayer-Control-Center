@@ -200,6 +200,9 @@ body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";positio
         <button class="anahtar" id="otomatik" role="switch" aria-label="Windows açılınca başlasın"></button></div>
       <div class="satir"><div class="metin"><b>Ayarları yedekle</b><small id="yedekNot">Profiller, fan eğrisi, şarj sınırı, soğutma verisi ve ThrottleStop ayarı tek dosyada; masaüstüne (D:\Format-Yedek takılıysa oraya da) kaydedilir</small></div>
         <div style="display:flex;gap:8px"><button class="dugme" id="yedekAl">Yedekle</button><button class="dugme" id="yedekYukle">Geri yükle</button><input type="file" id="yedekDosya" accept=".json" hidden></div></div>
+      <div class="satir"><div class="metin"><b>Temizlik</b><small id="temizNot">Geçici dosyalar, güncelleme ve sürücü artıkları, eski sürücü paketleri, çökme dökümleri, hata raporları, log'lar, geri dönüşüm kutusu</small></div>
+        <div style="display:flex;gap:8px"><button class="dugme" id="temizHizli">Tek tuşla temizle</button><button class="dugme" id="temizTara">Ayrıntılı</button></div></div>
+      <div id="temizListe" style="display:none;padding:4px 0 10px"></div>
       <div class="satir"><div class="metin"><b>Sürüm</b><small id="surumNot">…</small></div>
         <button class="dugme" id="guncelDenetle">Güncellemeleri denetle</button></div>
       <div class="satir"><div class="metin"><b>ThrottleStop</b><small id="tsNot">Aranıyor…</small></div>
@@ -655,6 +658,34 @@ $('#yedekDosya').addEventListener('change', async e => {
     if (!confirm(`${y.tarih} tarihli yedek yüklensin mi? Şu anki ayarların yerine geçer, Slayer yeniden başlar.`)) return;
     await api('/api/yedek', { islem: 'yukle', icerik }); bildir('Yedek yüklendi, Slayer yeniden başlıyor…');
   } catch (e) { bildir('Yüklenemedi: ' + (e.message || e)); }
+});
+const boyut = b => b >= 1e9 ? (b / 1e9).toFixed(2).replace('.', ',') + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.round(b / 1e3) + ' KB';
+function temizSonuc(l) {
+  const top = l.reduce((t, k) => t + k.bayt, 0);
+  $('#temizNot').textContent = `Temizlendi: ${boyut(top)} yer açıldı (${new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })})`;
+  $('#temizListe').style.display = '';
+  $('#temizListe').innerHTML = l.filter(k => k.bayt || k.adet || k.not).map(k => `<div class="ipucu">✓ ${esc(k.ad)}: ${boyut(k.bayt)}${k.adet ? `, ${k.adet} dosya` : ''}${k.not ? ` (${esc(k.not)})` : ''}</div>`).join('') || '<div class="ipucu">Temizlenecek bir şey yoktu.</div>';
+}
+async function temizCalistir(kodlar) {
+  const d1 = $('#temizHizli'), d2 = $('#temizTara'); d1.disabled = d2.disabled = true;
+  $('#temizNot').textContent = 'Temizleniyor… (eski sürücüler ve Windows Update artıkları birkaç dakika sürebilir)';
+  try { temizSonuc((await api('/api/temizlik', { kodlar })).sonuc); bildir('Temizlik bitti'); }
+  catch (e) { $('#temizNot').textContent = 'Temizlenemedi: ' + (e.message || e); }
+  d1.disabled = d2.disabled = false;
+}
+$('#temizHizli').addEventListener('click', () => temizCalistir(['varsayilan']));
+$('#temizTara').addEventListener('click', async () => {
+  $('#temizNot').textContent = 'Taranıyor… (sürücü deposu 10-30 sn sürebilir)'; $('#temizTara').disabled = true;
+  try {
+    const l = (await api('/api/temizlik')).kategoriler, top = l.filter(k => k.varsayilan).reduce((t, k) => t + k.bayt, 0);
+    $('#temizNot').textContent = `Bulunan: önerilenlerde ${boyut(top)}. Seç ve temizle:`;
+    $('#temizListe').style.display = '';
+    $('#temizListe').innerHTML = l.map(k => `<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;cursor:pointer"><input type="checkbox" data-temiz="${k.kod}"${k.varsayilan ? ' checked' : ''} style="width:auto;margin-top:3px">
+      <span><b>${esc(k.ad)}</b> — ${k.not ? esc(k.not) : boyut(k.bayt) + (k.adet ? `, ${k.adet} ${k.kod === 'eskisurucu' ? 'paket' : 'dosya'}` : '')}<br><small class="ipucu">${esc(k.aciklama)}</small></span></label>`).join('')
+      + '<button class="dugme" id="temizSecili" style="margin-top:6px">Seçilenleri temizle</button>';
+    $('#temizSecili').onclick = () => { const kodlar = [...document.querySelectorAll('[data-temiz]:checked')].map(x => x.dataset.temiz); if (kodlar.length) temizCalistir(kodlar); };
+  } catch (e) { $('#temizNot').textContent = 'Taranamadı: ' + (e.message || e); }
+  $('#temizTara').disabled = false;
 });
 async function sgYukle() { if (sgSurukle) return; try { sgCiz(await api('/api/sogutma')); } catch { } }
 $('#sgSifirla').onclick = () => { if (!confirm('Macunu/putty\'yi yeniledin mi? Yeni temel ölçüm bugünden başlar.')) return; yap(async () => { sgCiz(await api('/api/sogutma', { islem: 'sifirla' })); }, 'Yeni temel ölçüm bugünden başlıyor'); };
