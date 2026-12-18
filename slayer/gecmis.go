@@ -104,19 +104,47 @@ func gecmisIsle(sil bool) (bayt int64, adet int, not string) {
 				adet += int(n)
 			}
 			if sil && n >= 0 {
-				ok := sqlCalistir(db, `BEGIN;
-DELETE FROM visits WHERE url IN (SELECT id FROM urls WHERE typed_count = 0);
-DELETE FROM urls WHERE typed_count = 0;
-DELETE FROM keyword_search_terms;
-DELETE FROM downloads; DELETE FROM downloads_url_chains;
-DELETE FROM segment_usage; DELETE FROM segments;
-COMMIT;`)
+				pSqlClose.Call(db)
+				// önce yedek: tarayıcı veritabanını beğenmezse geri koymak için
+				if veri, err := os.ReadFile(yol); err == nil {
+					os.WriteFile(yol+".slayer-yedek", veri, 0o600)
+				}
+				db = sqlAc(yol)
+				if db == 0 {
+					continue
+				}
+				// ziyaretler tek işlemde; başarısızsa hiçbir şey değişmez
+				ok := sqlCalistir(db, "BEGIN; DELETE FROM visits WHERE url IN (SELECT id FROM urls WHERE typed_count = 0); DELETE FROM urls WHERE typed_count = 0; COMMIT;")
 				if !ok {
 					sqlCalistir(db, "ROLLBACK;")
+				} else {
+					// sürüme göre olan/olmayan yan tablolar: tek tek, olmayan tablo hatası önemsiz
+					for _, q := range []string{
+						"DELETE FROM keyword_search_terms",
+						"DELETE FROM downloads", "DELETE FROM downloads_url_chains", "DELETE FROM downloads_slices",
+						"DELETE FROM segment_usage", "DELETE FROM segments",
+						"DELETE FROM visit_source WHERE id NOT IN (SELECT id FROM visits)",
+						"DELETE FROM content_annotations WHERE visit_id NOT IN (SELECT id FROM visits)",
+						"DELETE FROM context_annotations WHERE visit_id NOT IN (SELECT id FROM visits)",
+						"DELETE FROM cluster_visits WHERE visit_id NOT IN (SELECT id FROM visits)",
+						"DELETE FROM clusters_and_visits WHERE visit_id NOT IN (SELECT id FROM visits)",
+						"DELETE FROM visited_links WHERE link_url_id NOT IN (SELECT id FROM urls)",
+					} {
+						sqlCalistir(db, q)
+					}
+					sqlCalistir(db, "VACUUM;")
 				}
-				sqlCalistir(db, "VACUUM;")
+				if sqlSay(db, "SELECT count(*) FROM urls WHERE typed_count > 0") < 0 { // okunamıyorsa yedeği geri koy
+					pSqlClose.Call(db)
+					db = 0
+					if veri, err := os.ReadFile(yol + ".slayer-yedek"); err == nil {
+						os.WriteFile(yol, veri, 0o600)
+					}
+				}
 			}
-			pSqlClose.Call(db)
+			if db != 0 {
+				pSqlClose.Call(db)
+			}
 			if sil {
 				os.Remove(filepath.Join(filepath.Dir(yol), "Visited Links")) // mor bağlantı izleri, tarayıcı yeniden oluşturur
 				if s := once - dosyaBoy(yol); s > 0 {

@@ -31,6 +31,7 @@ type temizKategori struct {
 	Bayt     int64    `json:"bayt"`
 	Adet     int      `json:"adet"`
 	Not      string   `json:"not,omitempty"`
+	Detay    []string `json:"detay,omitempty"` // en büyük kalemler (kontrol için)
 	yollar   []string // klasörler (içindekiler silinir)
 	desen    []string // tek tek dosya desenleri (glob)
 	eskilik  time.Duration
@@ -242,6 +243,7 @@ func kategoriIsle(k *temizKategori, sil bool) {
 			for _, s := range temizSurucu {
 				k.Bayt += s.Bayt
 				k.Adet++
+				k.Detay = append(k.Detay, s.Ad+" ("+s.Inf+", "+itoa(int(s.Bayt>>20))+" MB)")
 			}
 			return
 		}
@@ -275,16 +277,14 @@ func kategoriIsle(k *temizKategori, sil bool) {
 				}
 			}
 		}
-	case "wu":
-		if sil { // güncelleme servisi dosyaları tutmasın
-			gizliKomut("net", "stop", "wuauserv").Run()
-			defer gizliKomut("net", "start", "wuauserv").Run()
-		}
 	}
 	for _, y := range k.yollar {
 		b, a := klasorIsle(y, k.eskilik, sil)
 		k.Bayt += b
 		k.Adet += a
+		if !sil && b > 0 {
+			k.Detay = append(k.Detay, enBuyukler(y, k.eskilik)...)
+		}
 	}
 	for _, d := range k.desen {
 		b, a := desenIsle(d, k.eskilik, sil)
@@ -341,4 +341,32 @@ func temizlikYap(kodlar []string) []*temizKategori {
 	temizSon = nil // bir sonraki temizlik taze tarama ister
 	temizMu.Unlock()
 	return sonuc
+}
+
+// klasörün en büyük 8 alt öğesi (tarama ekranında neyin silineceğini görmek için)
+func enBuyukler(kok string, eskilik time.Duration) []string {
+	ogeler, _ := os.ReadDir(kok)
+	type o struct {
+		ad string
+		b  int64
+	}
+	var l []o
+	for _, e := range ogeler {
+		p := filepath.Join(kok, e.Name())
+		var b int64
+		if e.IsDir() {
+			b, _ = klasorIsle(p, eskilik, false)
+		} else if bi, err := e.Info(); err == nil && (eskilik == 0 || bi.ModTime().Before(time.Now().Add(-eskilik))) {
+			b = bi.Size()
+		}
+		if b > 0 {
+			l = append(l, o{e.Name(), b})
+		}
+	}
+	sort.Slice(l, func(i, j int) bool { return l[i].b > l[j].b })
+	var s []string
+	for i := 0; i < len(l) && i < 8; i++ {
+		s = append(s, l[i].ad+" ("+itoa(int(l[i].b>>20))+" MB)")
+	}
+	return s
 }

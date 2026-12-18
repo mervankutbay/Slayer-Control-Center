@@ -681,7 +681,7 @@ $('#temizTara').addEventListener('click', async () => {
     $('#temizNot').textContent = `Bulunan: önerilenlerde ${boyut(top)}. Seç ve temizle:`;
     $('#temizListe').style.display = '';
     $('#temizListe').innerHTML = l.map(k => `<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;cursor:pointer"><input type="checkbox" data-temiz="${k.kod}"${k.varsayilan ? ' checked' : ''} style="width:auto;margin-top:3px">
-      <span><b>${esc(k.ad)}</b> — ${k.not && !k.bayt && !k.adet ? esc(k.not) : boyut(k.bayt) + (k.not ? ` (${esc(k.not)})` : '') + (k.adet ? `, ${k.adet} ${k.kod === 'eskisurucu' ? 'paket' : k.kod === 'gecmis' ? 'ziyaret' : 'dosya'}` : '')}<br><small class="ipucu">${esc(k.aciklama)}</small></span></label>`).join('')
+      <span><b>${esc(k.ad)}</b> — ${k.not && !k.bayt && !k.adet ? esc(k.not) : boyut(k.bayt) + (k.not ? ` (${esc(k.not)})` : '') + (k.adet ? `, ${k.adet} ${k.kod === 'eskisurucu' ? 'paket' : k.kod === 'gecmis' ? 'ziyaret' : 'dosya'}` : '')}<br><small class="ipucu">${esc(k.aciklama)}</small>${k.detay && k.detay.length ? `<details><summary class="ipucu">neler silinecek</summary><small class="ipucu">${k.detay.map(esc).join('<br>')}</small></details>` : ''}</span></label>`).join('')
       + '<button class="dugme" id="temizSecili" style="margin-top:6px">Seçilenleri temizle</button>';
     $('#temizSecili').onclick = () => { const kodlar = [...document.querySelectorAll('[data-temiz]:checked')].map(x => x.dataset.temiz); if (kodlar.length) temizCalistir(kodlar); };
   } catch (e) { $('#temizNot').textContent = 'Taranamadı: ' + (e.message || e); }
