@@ -59,6 +59,9 @@ h2{margin:2px 0 0;font-size:15px;font-weight:700}
 .mod.bekliyor{opacity:.6}
 .satir{display:flex;align-items:center;gap:10px;background:var(--kart2);border-radius:10px;padding:9px 11px}
 .satir+.satir{margin-top:8px}
+.satir-genis{flex-wrap:wrap}.satir-genis .metin{flex:1 1 220px}
+.satir-eylem{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
+.secim{display:flex;gap:6px;align-items:center;cursor:pointer;color:var(--soluk);font-size:12px;white-space:nowrap}.secim input{width:auto;margin:0}
 .satir .metin{flex:1;min-width:0}.satir .metin b{display:block;font-weight:600}.satir .metin small{color:var(--soluk);font-size:11.5px}
 select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radius:8px;padding:6px 10px;font:inherit}
 .anahtar{width:46px;height:26px;border-radius:13px;background:#3a3b42;position:relative;flex:none;transition:background .15s}
@@ -163,15 +166,15 @@ body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";positio
     </div>
    </div>
    <div class="kaydir">
-    <div class="satir"><div class="metin"><b>🌡️ Isı sınırı (bütün modlarda)</b><small id="sinirNot">Serinken tam güç; işlemci hedefe yaklaşınca sadece gerektiği kadar yavaşlar</small></div>
+    <div class="satir"><div class="metin"><b>🌡️ Isı sınırı (bütün modlarda)</b><small id="sinirNot">Hedefe yaklaşınca işlemci gerektiği kadar yavaşlar</small></div>
       <select id="isiSinir"><option value="0">Kapalı</option><option value="70">70 °C</option><option value="75">75 °C</option><option value="80">80 °C</option></select></div>
 
-    <div class="satir"><div class="metin"><b>🧠 En yüksek işlemci durumu</b><small id="islNot">Windows › Gelişmiş güç ayarları › İşlemci güç yönetimi ile aynı. %100'ün altı turboyu kapatır</small></div></div>
+    <div class="satir"><div class="metin"><b>🧠 En yüksek işlemci durumu</b><small id="islNot">%100'ün altı turboyu kapatır</small></div></div>
     <div class="satir alt-satir"><div class="metin"><b>Prize takılı</b></div><select id="islPriz"></select></div>
     <div class="satir alt-satir"><div class="metin"><b>Pilde</b></div><select id="islPil"></select></div>
 
 
-    <div class="satir"><div class="metin"><b>⚡ Windows güç modu</b><small id="gucNot">Windows Ayarlar › Güç ve pil'deki ayarın aynısı</small></div></div>
+    <div class="satir"><div class="metin"><b>⚡ Windows güç modu</b><small id="gucNot">Windows Ayarlar › Güç ve pil</small></div></div>
     <div class="satir alt-satir"><div class="metin"><b>Prize takılı</b></div><select id="gucPriz"><option value="verimli">En iyi güç verimliliği</option><option value="dengeli">Dengeli</option><option value="performans">En iyi performans</option></select></div>
     <div class="satir alt-satir"><div class="metin"><b>Pilde</b></div><select id="gucPil"><option value="verimli">En iyi güç verimliliği</option><option value="dengeli">Dengeli</option><option value="performans">En iyi performans</option></select></div>
 
@@ -180,7 +183,7 @@ body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";positio
     <div id="profListe"></div>
     <p class="ipucu">Yeni profil için oyunun kısayolunu ya da exe'sini pencereye sürükle. Profili olan oyun açılınca mod, güç modu ve ısı sınırı kendiliğinden geçer; oyun kapanınca 10 sn sonra eski hâline döner. Güç modu ve ısı sınırı geçici uygulanır, yukarıdaki seçimlerin değişmez.</p>
 
-    <div class="satir"><div class="metin"><b>🖥️ Özet ekranı</b><small>Her zaman üstte, yarı saydam: mod, CPU/GPU, VRAM, RAM, fan, pil. Tutup istediğin ekrana sürükle. ⚙ çarkından nelerin görüneceğini (FPS dahil) seçersin</small></div>
+    <div class="satir"><div class="metin"><b>🖥️ Özet ekranı</b><small>Her zaman üstte. Sürükleyerek taşı, ⚙ ile içeriği seç</small></div>
       <button class="anahtar" id="ozet" role="switch" aria-label="Özet ekranı"></button></div>
 
     <div class="baslik-satir"><h2>🎮 Oyun kayıtları</h2><button class="dugme kucuk" id="kayitYenile">Yenile</button></div>
@@ -188,26 +191,27 @@ body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";positio
 
     <h2>Genel Ayarlar</h2>
     <div>
-      <div class="satir"><div class="metin"><b>Pil şarj sınırı</b><small>Hep prizdeyse %60–80 pilin ömrünü uzatır</small></div>
+      <div class="satir"><div class="metin"><b>Pil şarj sınırı</b><small>Hep prizdeyse %60–80 pil ömrünü uzatır</small></div>
         <select id="pil"><option value="60">%60</option><option value="80">%80</option><option value="100">%100</option></select></div>
-      <div class="satir"><div class="metin"><b>Fn ↔ Windows tuşu yer değiştirsin</b><small>Klavyenin sol altındaki Fn ve Windows tuşlarının görevini takas eder</small></div>
+      <div class="satir"><div class="metin"><b>Fn ↔ Windows tuşu</b><small>İki tuşun yerini değiştirir</small></div>
         <button class="anahtar" id="fn" role="switch" aria-label="Fn ve Windows tuşu takası"></button></div>
-      <div class="satir"><div class="metin"><b>Windows tuşunu kilitle</b><small>Oyunda yanlışlıkla basınca masaüstüne düşmezsin (uygulama açıkken)</small></div>
+      <div class="satir"><div class="metin"><b>Windows tuşunu kilitle</b><small>Oyunda yanlışlıkla masaüstüne düşmezsin</small></div>
         <button class="anahtar" id="winKilit" role="switch" aria-label="Windows tuşu kilidi"></button></div>
-      <div class="satir"><div class="metin"><b>LoL / Valorant hızlı açılsın</b><small id="vgcNot">Vanguard servisini hazır tutar; Oyna'ya basınca 30 sn beklemezsin</small></div>
+      <div class="satir"><div class="metin"><b>LoL / Valorant hızlı açılsın</b><small id="vgcNot">Vanguard hazır bekler, oyun hızlı açılır</small></div>
         <button class="anahtar" id="vanguard" role="switch" aria-label="Vanguard'ı hazır tut"></button></div>
-      <div class="satir"><div class="metin"><b>Windows açılınca başlasın</b><small>Arka planda sessizce çalışır; Windows tuşu kilidi hep geçerli olur, açınca anında gelir</small></div>
+      <div class="satir"><div class="metin"><b>Windows açılınca başlasın</b><small>Arka planda sessizce açılır</small></div>
         <button class="anahtar" id="otomatik" role="switch" aria-label="Windows açılınca başlasın"></button></div>
-      <div class="satir"><div class="metin"><b>Ayarları yedekle</b><small id="yedekNot">Profiller, fan eğrisi, şarj sınırı, soğutma verisi ve ThrottleStop ayarı tek dosyada; masaüstüne (D:\Format-Yedek takılıysa oraya da) kaydedilir</small></div>
-        <div style="display:flex;gap:8px"><button class="dugme" id="yedekAl">Yedekle</button><button class="dugme" id="yedekYukle">Geri yükle</button><input type="file" id="yedekDosya" accept=".json" hidden></div></div>
-      <div class="satir"><div class="metin"><b>Temizlik</b><small id="temizNot">Geçici dosyalar, güncelleme ve sürücü artıkları, eski sürücü paketleri, çökme dökümleri, hata raporları, log'lar, geri dönüşüm kutusu</small></div>
-        <div style="display:flex;gap:8px;align-items:center"><label class="ipucu" style="display:flex;gap:5px;align-items:center;cursor:pointer" title="Chrome/Edge açıkken geçmiş silinemez; işaretlersen önce kapatılır (sekmeler kaydedilir, açınca geri yüklersin)"><input type="checkbox" id="temizZorla" style="width:auto">Tarayıcıları kapatmaya zorla</label><button class="dugme" id="temizHizli">Tek tuşla temizle</button><button class="dugme" id="temizTara">Ayrıntılı</button></div></div>
+      <div class="satir satir-genis"><div class="metin"><b>Ayarları yedekle</b><small id="yedekNot">Tüm ayarlar tek dosyada, masaüstüne</small></div>
+        <div class="satir-eylem"><button class="dugme" id="yedekAl">Yedekle</button><button class="dugme" id="yedekYukle">Geri yükle</button><input type="file" id="yedekDosya" accept=".json" hidden></div></div>
+      <div class="satir satir-genis"><div class="metin"><b>Temizlik</b><small id="temizNot">Geçici dosyalar, eski sürücüler, log'lar ve artıklar</small></div>
+        <div class="satir-eylem"><label class="secim" title="Geçmiş için Chrome/Edge kapatılır; sekmeler geri yüklenebilir"><input type="checkbox" id="temizZorla">Tarayıcıları kapat</label>
+          <button class="dugme" id="temizTara">Ayrıntılı</button><button class="dugme ana" id="temizHizli">Temizle</button></div></div>
       <div id="temizListe" style="display:none;padding:4px 0 10px"></div>
       <div class="satir"><div class="metin"><b>Sürüm</b><small id="surumNot">…</small></div>
         <button class="dugme" id="guncelDenetle">Güncellemeleri denetle</button></div>
       <div class="satir"><div class="metin"><b>ThrottleStop</b><small id="tsNot">Aranıyor…</small></div>
         <button class="dugme" id="ts">Başlat</button></div>
-      <div class="satir"><div class="metin"><b>ThrottleStop Windows açılınca başlasın</b><small>30 W güç sınırın sadece ThrottleStop açıkken geçerli; girişten 20 sn sonra kendiliğinden açılır</small></div>
+      <div class="satir"><div class="metin"><b>ThrottleStop otomatik başlasın</b><small>Girişten 20 sn sonra açılır</small></div>
         <button class="anahtar" id="tsOto" role="switch" aria-label="ThrottleStop otomatik başlasın"></button></div>
     </div>
 
@@ -312,14 +316,14 @@ function ciz(d) {
     $('#fn').classList.toggle('acik', ec.ok && (ec.e8 & 0x10) !== 0);
     $('#winKilit').classList.toggle('acik', !!d.winKilit);
     $('#vanguard').classList.toggle('acik', !!d.vanguardHazir);
-    $('#vgcNot').textContent = !d.vanguardHazir ? "Kapalı: Vanguard her Oyna'da baştan başlar (~30 sn)"
-      : ({ calisiyor: 'Vanguard hazır ✓ Oyna anında açılır', baslatiliyor: 'Vanguard arka planda başlatılıyor…', yok: 'Vanguard kurulu değil', hata: 'Vanguard başlatılamadı', durdu: 'Vanguard durdu' }[d.vgc] || "Vanguard servisini hazır tutar; Oyna'ya basınca 30 sn beklemezsin");
+    $('#vgcNot').textContent = !d.vanguardHazir ? "Kapalı: her açılışta ~30 sn bekler"
+      : ({ calisiyor: 'Vanguard hazır ✓', baslatiliyor: 'Vanguard başlatılıyor…', yok: 'Vanguard kurulu değil', hata: 'Vanguard başlatılamadı', durdu: 'Vanguard durdu' }[d.vgc] || "Vanguard hazır bekler, oyun hızlı açılır");
     $('#otomatik').classList.toggle('acik', !!d.otomatik);
     $('#tsOto').classList.toggle('acik', !!d.tsOtomatik); $('#tsOto').disabled = !d.tsYol;
     $('#ozet').classList.toggle('acik', !!d.ozet);
     if (d.gucModu) { if (document.activeElement !== $('#gucPriz') && d.gucModu.prizde) $('#gucPriz').value = d.gucModu.prizde; if (document.activeElement !== $('#gucPil') && d.gucModu.pilde) $('#gucPil').value = d.gucModu.pilde;
       { const pr = d.profil && d.profil.aktif && (d.profil.liste || []).find(p => p.ad === d.profil.aktif && p.gucPriz);
-      $('#gucNot').textContent = pr && d.gucModu.simdiPrizde ? `${pr.ad} açık: prizde ${gucAd[pr.gucPriz].toLowerCase()} uygulanıyor (oyun kapanınca seçimine döner)` : `Şu an ${d.gucModu.simdiPrizde ? 'prize takılı' : 'pilde'} · Windows Ayarlar › Güç ve pil ile aynı ayar`; } }
+      $('#gucNot').textContent = pr && d.gucModu.simdiPrizde ? `${pr.ad} açık: prizde ${gucAd[pr.gucPriz].toLowerCase()} uygulanıyor (oyun kapanınca seçimine döner)` : `Şu an ${d.gucModu.simdiPrizde ? 'prize takılı' : 'pilde'} · Windows güç ayarı`; } }
     if (d.sinir && document.activeElement !== $('#isiSinir')) $('#isiSinir').value = String(d.sinir.hedefAyar || 0);
   }
   { const s = d.sinir || {}, ghz = m => (m / 1000).toFixed(1) + ' GHz';
@@ -334,7 +338,7 @@ function ciz(d) {
   if (ptKayitOnce && !d.ptKayit) setTimeout(kayitlariYukle, 5000); ptKayitOnce = !!d.ptKayit;
   if (d.kayit && d.kayit.yeniRapor && d.kayit.yeniRapor !== sonGosterilen) { sonGosterilen = d.kayit.yeniRapor; kayitlariYukle(); raporAc(d.kayit.yeniRapor); }
   $('#modNot').textContent = ec.ok ? '' : 'Kontrol çipi okunamadı';
-  $('#tsNot').textContent = d.tsYol ? (d.throttlestop ? 'Çalışıyor' : 'Kapalı') : 'Bulunamadı (İndirilenler\\ThrottleStop_9.6)';
+  $('#tsNot').textContent = d.tsYol ? (d.throttlestop ? 'Çalışıyor' : 'Kapalı') : 'Bulunamadı';
   $('#ts').textContent = d.throttlestop ? 'Kapat' : 'Başlat'; $('#ts').disabled = !d.tsYol;
   const n = $('#durumYazi');
   n.innerHTML = ec.ok ? `<span class="nokta"></span>${g.ad || 'Bağlı'} · ${new Date().toLocaleTimeString('tr-TR')}` : `<span class="nokta kotu"></span>${ec.hata || 'Kontrol çipi okunamadı'}`;
@@ -598,7 +602,7 @@ function islCiz(d) {
     const ops = islSecenek.some(o => o[0] === v) ? islSecenek : [...islSecenek, [v, '%' + v]];
     $(id).innerHTML = ops.map(([x, a]) => `<option value="${x}"${x === v ? ' selected' : ''}>${a}</option>`).join('');
   }
-  $('#islNot').textContent = d.prizde < 100 ? `Prizde %${d.prizde}: turbo kapalı, işlemci taban hızın civarında kalır` : "Windows › Gelişmiş güç ayarları › İşlemci güç yönetimi ile aynı. %100'ün altı turboyu kapatır";
+  $('#islNot').textContent = d.prizde < 100 ? `Prizde %${d.prizde}: turbo kapalı` : "%100'ün altı turboyu kapatır";
 }
 async function islYukle() { try { const d = await api('/api/islemci'); if (d.ok) islCiz(d); } catch { } }
 for (const id of ['#islPriz', '#islPil']) $(id).onchange = () => yap(async () => islCiz(await api('/api/islemci', { prizde: +$('#islPriz').value, pilde: +$('#islPil').value })), 'En yüksek işlemci durumu ayarlandı');
@@ -646,7 +650,7 @@ const sgBirak = () => {
 };
 $('#sgKart').addEventListener('pointerup', sgBirak); $('#sgKart').addEventListener('pointercancel', sgBirak);
 $('#yedekAl').addEventListener('click', async () => {
-  try { const r = await api('/api/yedek', { islem: 'al' }); $('#yedekNot').textContent = 'Kaydedildi: ' + r.yollar.join(' · '); bildir('Yedek alındı'); }
+  try { const r = await api('/api/yedek', { islem: 'al' }); $('#yedekNot').textContent = 'Kaydedildi: masaüstü' + (r.yollar.length > 1 ? ' + USB' : ''); bildir('Yedek alındı'); }
   catch (e) { bildir('Yedek alınamadı: ' + (e.message || e)); }
 });
 $('#yedekYukle').addEventListener('click', () => $('#yedekDosya').click());
@@ -662,23 +666,23 @@ $('#yedekDosya').addEventListener('change', async e => {
 const boyut = b => b >= 1e9 ? (b / 1e9).toFixed(2).replace('.', ',') + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.round(b / 1e3) + ' KB';
 function temizSonuc(l) {
   const top = l.reduce((t, k) => t + k.bayt, 0);
-  $('#temizNot').textContent = `Temizlendi: ${boyut(top)} yer açıldı (${new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })})`;
+  $('#temizNot').textContent = `${boyut(top)} temizlendi · ${new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`;
   $('#temizListe').style.display = '';
   $('#temizListe').innerHTML = l.filter(k => k.bayt || k.adet || k.not).map(k => `<div class="ipucu">✓ ${esc(k.ad)}: ${boyut(k.bayt)}${k.adet ? `, ${k.adet} dosya` : ''}${k.not ? ` (${esc(k.not)})` : ''}</div>`).join('') || '<div class="ipucu">Temizlenecek bir şey yoktu.</div>';
 }
 async function temizCalistir(kodlar) {
   const d1 = $('#temizHizli'), d2 = $('#temizTara'); d1.disabled = d2.disabled = true;
-  $('#temizNot').textContent = 'Temizleniyor… (eski sürücüler ve Windows Update artıkları birkaç dakika sürebilir)';
+  $('#temizNot').textContent = 'Temizleniyor… (birkaç dakika sürebilir)';
   try { temizSonuc((await api('/api/temizlik', { kodlar, zorla: $('#temizZorla').checked })).sonuc); bildir('Temizlik bitti'); }
   catch (e) { $('#temizNot').textContent = 'Temizlenemedi: ' + (e.message || e); }
   d1.disabled = d2.disabled = false;
 }
 $('#temizHizli').addEventListener('click', () => temizCalistir(['varsayilan']));
 $('#temizTara').addEventListener('click', async () => {
-  $('#temizNot').textContent = 'Taranıyor… (sürücü deposu 10-30 sn sürebilir)'; $('#temizTara').disabled = true;
+  $('#temizNot').textContent = 'Taranıyor…'; $('#temizTara').disabled = true;
   try {
     const l = (await api('/api/temizlik')).kategoriler, top = l.filter(k => k.varsayilan).reduce((t, k) => t + k.bayt, 0);
-    $('#temizNot').textContent = `Bulunan: önerilenlerde ${boyut(top)}. Seç ve temizle:`;
+    $('#temizNot').textContent = `${boyut(top)} temizlenebilir`;
     $('#temizListe').style.display = '';
     $('#temizListe').innerHTML = l.map(k => `<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;cursor:pointer"><input type="checkbox" data-temiz="${k.kod}"${k.varsayilan ? ' checked' : ''} style="width:auto;margin-top:3px">
       <span><b>${esc(k.ad)}</b> — ${k.not && !k.bayt && !k.adet ? esc(k.not) : boyut(k.bayt) + (k.not ? ` (${esc(k.not)})` : '') + (k.adet ? `, ${k.adet} ${k.kod === 'eskisurucu' ? 'paket' : k.kod === 'gecmis' ? 'ziyaret' : 'dosya'}` : '')}<br><small class="ipucu">${esc(k.aciklama)}</small>${k.detay && k.detay.length ? `<details><summary class="ipucu">neler silinecek</summary><small class="ipucu">${k.detay.map(esc).join('<br>')}</small></details>` : ''}</span></label>`).join('')
