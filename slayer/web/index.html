@@ -22,6 +22,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .pd:hover{background:#2a2b31}.pd-kapat:hover{background:#c42b1c}
 body.kenar-k,body.kenar-k *{cursor:ew-resize!important}body.kenar-d,body.kenar-d *{cursor:ns-resize!important}
 body.kenar-kd,body.kenar-kd *{cursor:nwse-resize!important}body.kenar-dk,body.kenar-dk *{cursor:nesw-resize!important}
+.logo{width:24px;height:24px;flex:none}
+.ik{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:7px;opacity:.85}
+h2 .ik{width:16px;height:16px;color:var(--turuncu);opacity:1}.satir .metin b .ik{color:var(--turuncu2)}.dugme .ik{margin-right:6px;width:14px;height:14px}
 .ust h1{margin:0;font-size:17px;font-weight:700;letter-spacing:.2px}
 .ust h1 b{color:var(--turuncu)}
 .ust .bilgi{margin-left:auto;color:var(--soluk);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -31,7 +34,7 @@ body{display:flex;flex-direction:column;overflow:hidden}.ust{flex:none}
 main{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:12px 14px;flex:1;min-height:0;overflow:hidden}
 .sutun{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;padding-right:4px}
 .sutun::-webkit-scrollbar{width:8px}.sutun::-webkit-scrollbar-thumb{background:#34353c;border-radius:4px}
-h2{margin:2px 0 0;font-size:15px;font-weight:700}
+h2{margin:2px 0 0;font-size:15px;font-weight:700;display:flex;align-items:center}
 .kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:12px}
 .halkalar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .halka{text-align:center}
@@ -67,7 +70,7 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
 .anahtar{width:46px;height:26px;border-radius:13px;background:#3a3b42;position:relative;flex:none;transition:background .15s}
 .anahtar::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
 .anahtar.acik{background:var(--turuncu)}.anahtar.acik::after{left:23px}
-.dugme{background:#2a2b31;border:1px solid #3a3b42;border-radius:8px;padding:7px 12px;font-weight:600;white-space:nowrap}
+.dugme{display:inline-flex;align-items:center;justify-content:center;background:#2a2b31;border:1px solid #3a3b42;border-radius:8px;padding:7px 12px;font-weight:600;white-space:nowrap}
 .dugme:hover{border-color:var(--turuncu)}
 .dugme.ana{background:var(--turuncu);border-color:var(--turuncu);color:#1a0d02}
 .araclar{display:flex;flex-wrap:wrap;gap:8px}
@@ -124,7 +127,7 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
 .fan-k input{width:100%;accent-color:var(--turuncu)}.fan-k b{text-align:right;font-variant-numeric:tabular-nums}
 .kayit-eski{margin-top:4px}.kayit-eski>summary{cursor:pointer;padding:8px 4px;color:var(--soluk);font-size:12.5px;list-style:none;user-select:none}
 .kayit-eski>summary::-webkit-details-marker{display:none}.kayit-eski>summary::before{content:"▸ ";display:inline-block;transition:transform .15s}.kayit-eski[open]>summary::before{transform:rotate(90deg)}
-body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";position:fixed;inset:10px;border:2px dashed var(--turuncu);border-radius:14px;background:rgba(20,20,24,.82);display:grid;place-items:center;font-size:18px;font-weight:600;color:var(--turuncu2);z-index:50;pointer-events:none}
+body.surukle::after{content:"Bırak: bu oyun için profil oluştur";position:fixed;inset:10px;border:2px dashed var(--turuncu);border-radius:14px;background:rgba(20,20,24,.82);display:grid;place-items:center;font-size:18px;font-weight:600;color:var(--turuncu2);z-index:50;pointer-events:none}
 .guncel-bant{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 12px;border:1px solid var(--turuncu);border-radius:10px;background:rgba(255,122,26,.10)}
 .guncel-bant .metin{flex:1;min-width:0}.guncel-bant small{display:block;color:var(--soluk);font-size:11.5px}
 .sg-tablo{width:100%;border-collapse:collapse;font-size:12.5px}.sg-tablo td,.sg-tablo th{padding:5px 6px;text-align:left}.sg-tablo th{color:var(--soluk);font-weight:500}
@@ -132,8 +135,22 @@ body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";positio
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-isi" viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 10v7"/></symbol>
+<symbol id="i-cip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol>
+<symbol id="i-simsek" viewBox="0 0 24 24"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></symbol>
+<symbol id="i-oyun" viewBox="0 0 24 24"><path d="M7 7h10a4 4 0 0 1 4 4.4l-.6 5A2.6 2.6 0 0 1 16 18l-2-2.5h-4L8 18a2.6 2.6 0 0 1-4.4-1.6l-.6-5A4 4 0 0 1 7 7z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="15.5" cy="11" r=".6"/><circle cx="17" cy="13" r=".6"/></symbol>
+<symbol id="i-ekran" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></symbol>
+<symbol id="i-kayit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2"/></symbol>
+<symbol id="i-kar" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.5 4.5L12 6.5l2.5-2M9.5 19.5l2.5-2 2.5 2"/></symbol>
+<symbol id="i-fan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.8"/><path d="M12 10.2C11 6 12.5 3.5 15 4s2 4-3 6.2zM13.8 12c4.2-1 6.7.5 6.2 3s-4 2-6.2-3zM12 13.8c1 4.2-.5 6.7-3 6.2s-2-4 3-6.2zM10.2 12C6 13 3.5 11.5 4 9s4-2 6.2 3z"/></symbol>
+<symbol id="i-supurge" viewBox="0 0 24 24"><path d="M19 4l-6.5 6.5"/><path d="M11 9l4 4-1.5 1.5c-1 3-4 5.5-8.5 5.5 0-4.5 2.5-7.5 5.5-8.5z"/><path d="M8 16.5l1.5-1.5"/></symbol>
+<symbol id="i-grafik" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/></symbol>
+<symbol id="i-ram" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="9" rx="1.5"/><path d="M7 10v3M11 10v3M15 10v3M6 16v3M10 16v3M14 16v3M18 16v3"/></symbol>
+<symbol id="i-ayar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></symbol>
+</defs></svg>
 <header class="ust">
-  <h1><b>Slayer</b> Control Center</h1>
+  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#1b1c20" stroke="#2d2e34"/><path d="M9.3 22.2A9.5 9.5 0 0 1 21 7.9" stroke="#ff7a1a" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M21 7.9a9.5 9.5 0 0 1 3 14.3" stroke="#3a3b42" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M16 17.5l4.6-5.6" stroke="#ececf0" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="17.5" r="2" fill="#ececf0"/></svg><h1><b>Slayer</b> Control Center</h1>
   <span class="bilgi" id="durumYazi"><span class="nokta"></span>Bağlanıyor…</span>
   <button class="dugme" id="cik" title="Arka planda çalışmayı da durdurur (Windows tuşu kilidi de kalkar)">Tamamen kapat</button>
   <span class="pencere-dugmeleri"><button class="pd" id="pKucult" title="Simge durumuna küçült" aria-label="Küçült"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button><button class="pd pd-kapat" id="pKapat" title="Kapat (simgede çalışmaya devam eder)" aria-label="Kapat"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></span>
@@ -141,7 +158,7 @@ body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";positio
 <main>
   <section class="sutun">
     <div class="guncel-bant gizli" id="guncelBant"><div class="metin"><b id="guncelBaslik">Yeni sürüm hazır</b><small id="guncelNot"></small></div><button class="dugme ana" id="guncelKur">Güncelle</button></div>
-    <div class="baslik-satir"><h2>Donanım İzleme</h2><button class="dugme ana kucuk" id="ram" title="Programların kullanmadığı belleği boşaltır (hiçbiri kapanmaz)">🧠 RAM'i temizle</button></div>
+    <div class="baslik-satir"><h2>Donanım İzleme</h2><button class="dugme ana kucuk" id="ram" title="Programların kullanmadığı belleği boşaltır (hiçbiri kapanmaz)"><svg class="ik"><use href="#i-ram"/></svg>RAM'i temizle</button></div>
     <div class="kart">
       <div class="halkalar">
         <div class="halka"><div class="ad">CPU Kullanımı</div><svg viewBox="0 0 160 160" id="hCpu"></svg><div class="alt" id="cpuAlt"></div></div>
@@ -166,30 +183,30 @@ body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";positio
     </div>
    </div>
    <div class="kaydir">
-    <div class="satir"><div class="metin"><b>🌡️ Isı sınırı (bütün modlarda)</b><small id="sinirNot">Hedefe yaklaşınca işlemci gerektiği kadar yavaşlar</small></div>
+    <div class="satir"><div class="metin"><b><svg class="ik"><use href="#i-isi"/></svg>Isı sınırı</b><small id="sinirNot">Hedefe yaklaşınca işlemci gerektiği kadar yavaşlar</small></div>
       <select id="isiSinir"><option value="0">Kapalı</option><option value="70">70 °C</option><option value="75">75 °C</option><option value="80">80 °C</option></select></div>
 
-    <div class="satir"><div class="metin"><b>🧠 En yüksek işlemci durumu</b><small id="islNot">%100'ün altı turboyu kapatır</small></div></div>
+    <div class="satir"><div class="metin"><b><svg class="ik"><use href="#i-cip"/></svg>En yüksek işlemci durumu</b><small id="islNot">%100'ün altı turboyu kapatır</small></div></div>
     <div class="satir alt-satir"><div class="metin"><b>Prize takılı</b></div><select id="islPriz"></select></div>
     <div class="satir alt-satir"><div class="metin"><b>Pilde</b></div><select id="islPil"></select></div>
 
 
-    <div class="satir"><div class="metin"><b>⚡ Windows güç modu</b><small id="gucNot">Windows Ayarlar › Güç ve pil</small></div></div>
+    <div class="satir"><div class="metin"><b><svg class="ik"><use href="#i-simsek"/></svg>Windows güç modu</b><small id="gucNot">Windows Ayarlar › Güç ve pil</small></div></div>
     <div class="satir alt-satir"><div class="metin"><b>Prize takılı</b></div><select id="gucPriz"><option value="verimli">En iyi güç verimliliği</option><option value="dengeli">Dengeli</option><option value="performans">En iyi performans</option></select></div>
     <div class="satir alt-satir"><div class="metin"><b>Pilde</b></div><select id="gucPil"><option value="verimli">En iyi güç verimliliği</option><option value="dengeli">Dengeli</option><option value="performans">En iyi performans</option></select></div>
 
-    <div class="baslik-satir"><h2>🎮 Oyun profilleri</h2><button class="dugme kucuk" id="profEkle">+ Profil ekle</button></div>
+    <div class="baslik-satir"><h2><svg class="ik"><use href="#i-oyun"/></svg>Oyun profilleri</h2><button class="dugme kucuk" id="profEkle">+ Profil ekle</button></div>
     <div id="profForm" class="prof-form gizli"></div>
     <div id="profListe"></div>
     <p class="ipucu">Yeni profil için oyunun kısayolunu ya da exe'sini pencereye sürükle. Profili olan oyun açılınca mod, güç modu ve ısı sınırı kendiliğinden geçer; oyun kapanınca 10 sn sonra eski hâline döner. Güç modu ve ısı sınırı geçici uygulanır, yukarıdaki seçimlerin değişmez.</p>
 
-    <div class="satir"><div class="metin"><b>🖥️ Özet ekranı</b><small>Her zaman üstte. Sürükleyerek taşı, ⚙ ile içeriği seç</small></div>
+    <div class="satir"><div class="metin"><b><svg class="ik"><use href="#i-ekran"/></svg>Özet ekranı</b><small>Her zaman üstte; sürükleyerek taşı, çarktan içeriği seç</small></div>
       <button class="anahtar" id="ozet" role="switch" aria-label="Özet ekranı"></button></div>
 
-    <div class="baslik-satir"><h2>🎮 Oyun kayıtları</h2><button class="dugme kucuk" id="kayitYenile">Yenile</button></div>
-    <div id="kayitListe"><div class="ipucu">Özet ekranındaki ⏺ düğmesine bas (ya da Ctrl+Shift+R), oyunu oyna, bitince tekrar bas: Performans Testi kaydı alır, işlemci sıcaklığı ve ısı sınırı dahil tam rapor burada listelenir.</div></div>
+    <div class="baslik-satir"><h2><svg class="ik"><use href="#i-kayit"/></svg>Oyun kayıtları</h2><button class="dugme kucuk" id="kayitYenile">Yenile</button></div>
+    <div id="kayitListe"><div class="ipucu">Özet ekranındaki ⏺ düğmesiyle (Ctrl+Shift+R) kaydı başlat ve bitir; raporlar burada listelenir.</div></div>
 
-    <h2>Genel Ayarlar</h2>
+    <h2><svg class="ik"><use href="#i-ayar"/></svg>Genel ayarlar</h2>
     <div>
       <div class="satir"><div class="metin"><b>Pil şarj sınırı</b><small>Hep prizdeyse %60–80 pil ömrünü uzatır</small></div>
         <select id="pil"><option value="60">%60</option><option value="80">%80</option><option value="100">%100</option></select></div>
@@ -215,15 +232,15 @@ body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";positio
         <button class="anahtar" id="tsOto" role="switch" aria-label="ThrottleStop otomatik başlasın"></button></div>
     </div>
 
-    <div class="baslik-satir"><h2>🧊 Soğutma sağlığı</h2><button class="dugme kucuk" id="sgSifirla" title="Termal macunu/putty'yi yeniledikten sonra bas: yeni temel ölçüm alınır">Macunu yeniledim</button></div>
+    <div class="baslik-satir"><h2><svg class="ik"><use href="#i-kar"/></svg>Soğutma sağlığı</h2><button class="dugme kucuk" id="sgSifirla" title="Termal macunu/putty'yi yeniledikten sonra bas: yeni temel ölçüm alınır">Macunu yeniledim</button></div>
     <div class="kart" id="sgKart"><div class="ipucu">Yükleniyor…</div></div>
     <p class="ipucu">Aynı güçteki işlemci (≈15 W boşta, ≈30 W hafif yük, ≈50 W oyun) ve ekran kartı (≈15 W boşta) sıcaklığını kendiliğinden toplar; macun bozuldukça bu değer yükselir. Ek yük üretmez, özet ekranı ya da bu pencere açıkken ölçer. Oda sıcaklığı da etkiler: yazın 2–4 °C artış normaldir.</p>
 
     <h2>Araçlar</h2>
     <div class="araclar">
-      <button class="dugme" data-arac="temizlik">🧹 Disk temizliği</button>
-      <button class="dugme" data-arac="gorev">📊 Görev Yöneticisi</button>
-      <button class="dugme" data-arac="guc">⚡ Güç seçenekleri</button>
+      <button class="dugme" data-arac="temizlik"><svg class="ik"><use href="#i-supurge"/></svg>Disk temizliği</button>
+      <button class="dugme" data-arac="gorev"><svg class="ik"><use href="#i-grafik"/></svg>Görev Yöneticisi</button>
+      <button class="dugme" data-arac="guc"><svg class="ik"><use href="#i-simsek"/></svg>Güç seçenekleri</button>
       <button class="dugme" data-arac="featuremgr">Feature Manager'ı aç</button>
     </div>
 
@@ -237,7 +254,7 @@ body.surukle::after{content:"🎮 Bırak: bu oyun için profil oluştur";positio
 <div class="rapor-arka gizli" id="rapor"><div class="rapor-kart" id="raporKart"></div></div>
 
 <div class="fan-perde gizli" id="fanPerde"><div class="fan-pencere kart">
-  <div class="baslik-satir"><h2>🌀 Fan eğrisi · Yüksek Performans</h2><button class="dugme kucuk" id="fanKapat">Kapat</button></div>
+  <div class="baslik-satir"><h2><svg class="ik"><use href="#i-fan"/></svg>Fan eğrisi · Yüksek Performans</h2><button class="dugme kucuk" id="fanKapat">Kapat</button></div>
   <small class="ipucu" id="fanNot">Feature Manager'ın Gelişmiş fan ayarının aynısı</small>
   <div class="fan-hazir"><button class="dugme kucuk" data-fan="fabrika">Fabrika</button><button class="dugme kucuk" data-fan="serin">Serin</button><button class="dugme kucuk" data-fan="cokserin">Çok serin</button></div>
   <div class="fan-izgara" id="fanIzgara"></div>
@@ -476,11 +493,11 @@ async function otoYukle() {
   el.forEach(x => {
     const exe = x.dataset.oto, e = d[exe] || {}, kl = e.kalibrasyonlar || [];
     let h = '';
-    if (c.kalibre && c.exe === exe) h = `⚙️ <b>Kalibrasyon sürüyor:</b> adım ${c.adim}/${c.adimSayisi}${c.w ? ` (${c.w} W)` : ''}`;
-    else if (e.kalibre) h = '⚙️ <b>Sonraki maç kalibrasyon maçı</b> (ARAM önerilir)';
-    else if (!kl.length) h = '⚙️ Akıllı güç: önce bir kalibrasyon maçı lazım';
+    if (c.kalibre && c.exe === exe) h = `<b>Kalibrasyon sürüyor:</b> adım ${c.adim}/${c.adimSayisi}${c.w ? ` (${c.w} W)` : ''}`;
+    else if (e.kalibre) h = '<b>Sonraki maç kalibrasyon maçı</b> (ARAM önerilir)';
+    else if (!kl.length) h = 'Akıllı güç: önce bir kalibrasyon maçı lazım';
     else { const k = kl[kl.length - 1];
-      h = `⚙️ Kalibrasyon: <b>${k.secilenW} W</b> (${k.tarih.slice(5)})<br><span class="ipucu">${k.adimlar.map(a => `${a.w} W: FPS %${a.kilitYzd} kilitte, ${Math.round(a.ortW)} W/${Math.round(a.ortC)} °C`).join(' · ')}</span>`;
+      h = `Kalibrasyon: <b>${k.secilenW} W</b> (${k.tarih.slice(5)})<br><span class="ipucu">${k.adimlar.map(a => `${a.w} W: FPS %${a.kilitYzd} kilitte, ${Math.round(a.ortW)} W/${Math.round(a.ortC)} °C`).join(' · ')}</span>`;
       if (e.simdiW) h += `<br>Şu an arka plan ${e.sinif}: <b>${e.simdiW} W</b>`; }
     if (e.arka && e.arka.length) h += ` · açık: ${esc(e.arka.join(', '))}`;
     if (e.arkaMs) h += ` (${Math.round(e.arkaMs)} ms/sn)`;
@@ -505,10 +522,10 @@ $('#winKilit').onclick = () => { const a = !$('#winKilit').classList.contains('a
 $('#otomatik').onclick = () => { const a = !$('#otomatik').classList.contains('acik'); $('#otomatik').classList.toggle('acik', a); yap(() => api('/api/otomatik', { ac: a }), a ? 'Windows açılınca arka planda başlayacak' : 'Otomatik açılış kapandı'); };
 $('#tsOto').onclick = () => { const a = !$('#tsOto').classList.contains('acik'); $('#tsOto').classList.toggle('acik', a); yap(() => api('/api/tsotomatik', { ac: a }), a ? 'ThrottleStop artık Windows açılınca başlayacak' : 'ThrottleStop otomatik başlamayacak'); };
 $('#ram').onclick = async () => {
-  const b = $('#ram'); b.disabled = true; b.textContent = '🧠 Temizleniyor…';
+  const b = $('#ram'); b.disabled = true; b.textContent = 'Temizleniyor…';
   try { const r = await api('/api/ram', {}); bildir(r.kazancMB > 50 ? `${(r.kazancMB / 1024).toFixed(1)} GB boşaldı (${r.program} program)` : 'Zaten boştu, kayda değer bir şey çıkmadı'); }
   catch (e) { bildir('Olmadı: ' + e.message, true); }
-  finally { b.disabled = false; b.textContent = "🧠 RAM'i temizle"; }
+  finally { b.disabled = false; b.innerHTML = '<svg class="ik"><use href="#i-ram"/></svg>RAM\'i temizle'; }
 };
 $('#cik').onclick = async () => { try { await api('/api/cik', {}); } catch { } document.body.innerHTML = '<p style="padding:40px;text-align:center;color:#8d8f99">Slayer Control Center kapandı. Bu pencereyi kapatabilirsin.</p>'; setTimeout(() => window.close(), 800); };
 $('#ts').onclick = () => yap(() => api('/api/throttlestop', { ac: !(son && son.throttlestop) }));
@@ -557,7 +574,7 @@ async function raporAc(id) {
   let r; try { r = (await api('/api/kayit?id=' + id)).rapor; } catch (e) { bildir('Rapor açılamadı: ' + e.message, true); return; }
   api('/api/kayit', { islem: 'goruldu', id }).catch(() => {});
   const o = r.ornekler || [], fpsMax = Math.max(60, ...o.map(x => x.FPS || 0)) * 1.1;
-  $('#raporKart').innerHTML = `<div class="rapor-ust"><h3>🎮 ${esc(r.oyun || 'Oyun')} · ${esc(r.baslangic)}</h3><span class="ipucu">${sureYaz(r.sure)} · ${esc(r.mod || '')}</span>
+  $('#raporKart').innerHTML = `<div class="rapor-ust"><h3>${esc(r.oyun || 'Oyun')} · ${esc(r.baslangic)}</h3><span class="ipucu">${sureYaz(r.sure)} · ${esc(r.mod || '')}</span>
       <button class="dugme kucuk" id="raporSil">Sil</button><button class="dugme kucuk" id="raporKapat">Kapat</button></div>
     <div class="metrikler">
       <div class="metrik"><small>Ortalama FPS</small><b>${Math.round(r.fpsOrt)}</b></div>
