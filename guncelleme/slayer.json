@@ -1,10 +1,10 @@
 {
-  "surum": 20261248,
-  "ad": "18 Aralık 2026 · 6",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261248.exe",
-  "sha256": "601332fd09d59fd1cf899004f34c82787c64fd4d7fe09297c9b8cad48e2b45f7",
-  "boyut": 7718912,
-  "notlar": "Arayüz metinleri düzenlendi.",
+  "surum": 20261249,
+  "ad": "18 Aralık 2026 · 7",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261249.exe",
+  "sha256": "88907be4b8b8a1a74dcb8db3ad33d6c60592f0eca6b7932f797e844a79bd146b",
+  "boyut": 7721984,
+  "notlar": "Yeni ikonlar ve logo.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
