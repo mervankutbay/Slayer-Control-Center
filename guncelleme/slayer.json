@@ -1,10 +1,10 @@
 {
-  "surum": 20261244,
-  "ad": "18 Aralık 2026 · 2",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261244.exe",
-  "sha256": "68fc6f4239719e74dc4b73f07bf18362888ec449a4ab18cc53bfc07a3a9a5fa6",
-  "boyut": 7710720,
-  "notlar": "Temizliğe internet geçmişi eklendi.",
+  "surum": 20261245,
+  "ad": "18 Aralık 2026 · 3",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261245.exe",
+  "sha256": "d1305d84340f27fe33a461e4362c9e5ed60971c5540c4a8f8b104740c7ab2657",
+  "boyut": 7715840,
+  "notlar": "Temizlik güvenlik kontrolleri.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
