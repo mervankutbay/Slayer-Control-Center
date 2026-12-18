@@ -24,18 +24,23 @@ import (
 )
 
 type temizKategori struct {
-	Kod      string   `json:"kod"`
-	Ad       string   `json:"ad"`
-	Aciklama string   `json:"aciklama"`
-	Varsayil bool     `json:"varsayilan"` // tek tuşta temizlenir
-	Bayt     int64    `json:"bayt"`
-	Adet     int      `json:"adet"`
-	Not      string   `json:"not,omitempty"`
-	Detay    []string `json:"detay,omitempty"` // en büyük kalemler (kontrol için)
-	yollar   []string // klasörler (içindekiler silinir)
-	desen    []string // tek tek dosya desenleri (glob)
-	eskilik  time.Duration
+	Kod       string   `json:"kod"`
+	Ad        string   `json:"ad"`
+	Aciklama  string   `json:"aciklama"`
+	Varsayil  bool     `json:"varsayilan"` // tek tuşta temizlenir
+	Bayt      int64    `json:"bayt"`
+	Adet      int      `json:"adet"`
+	Not       string   `json:"not,omitempty"`
+	Detay     []string `json:"detay,omitempty"` // en büyük kalemler (kontrol için)
+	yollar    []string // klasörler (içindekiler silinir)
+	desen     []string // tek tek dosya desenleri (glob)
+	eskilik   time.Duration
+	belgeKoru bool // kişisel belge/medya uzantılı dosyalara dokunma (ör. %temp%'te arşivden açılmış sohbet dökümü)
 }
+
+var belgeUzanti = map[string]bool{".txt": true, ".doc": true, ".docx": true, ".pdf": true, ".xls": true, ".xlsx": true, ".ppt": true, ".pptx": true,
+	".csv": true, ".jpg": true, ".jpeg": true, ".png": true, ".gif": true, ".heic": true, ".webp": true, ".mp4": true, ".mov": true, ".mkv": true,
+	".mp3": true, ".wav": true, ".m4a": true, ".opus": true, ".zip": true, ".rar": true, ".7z": true, ".psd": true, ".odt": true, ".rtf": true}
 
 var (
 	temizMu     sync.Mutex
@@ -56,8 +61,8 @@ func temizKategoriler() []*temizKategori {
 	la, win, pd, sd := ortam("LOCALAPPDATA"), ortam("WINDIR"), ortam("PROGRAMDATA"), ortam("SystemDrive")+`\`
 	gun := 24 * time.Hour
 	return []*temizKategori{
-		{Kod: "temp", Ad: "Geçici dosyalar (%temp%)", Aciklama: "Programların bıraktığı geçici dosyalar", Varsayil: true, yollar: []string{filepath.Join(la, "Temp")}, eskilik: gun},
-		{Kod: "wintemp", Ad: "Windows geçici dosyaları", Aciklama: `C:\Windows\Temp`, Varsayil: true, yollar: []string{filepath.Join(win, "Temp")}, eskilik: gun},
+		{Kod: "temp", Ad: "Geçici dosyalar (%temp%)", Aciklama: "Programların bıraktığı geçici dosyalar", Varsayil: true, yollar: []string{filepath.Join(la, "Temp")}, eskilik: gun, belgeKoru: true},
+		{Kod: "wintemp", Ad: "Windows geçici dosyaları", Aciklama: `C:\Windows\Temp`, Varsayil: true, yollar: []string{filepath.Join(win, "Temp")}, eskilik: gun, belgeKoru: true},
 		{Kod: "wu", Ad: "Windows Update indirme artıkları", Aciklama: "Kurulmuş güncellemelerin indirilen dosyaları", Varsayil: true, yollar: []string{filepath.Join(win, `SoftwareDistribution\Download`)}, eskilik: gun},
 		{Kod: "do", Ad: "Teslim iyileştirme önbelleği", Aciklama: "Güncellemeleri başka bilgisayarlarla paylaşmak için tutulan kopyalar", Varsayil: true, yollar: []string{filepath.Join(win, `ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache`)}},
 		{Kod: "dokum", Ad: "Çökme dökümleri", Aciklama: "Mavi ekran ve program çökmesi dökümleri", Varsayil: true,
@@ -97,7 +102,8 @@ func tarayiciOnbellek(la string) []string {
 }
 
 // klasördeki (eskilik filtresiyle) dosyalar; sil=true ise siler, boşalan alt klasörleri kaldırır
-func klasorIsle(kok string, eskilik time.Duration, sil bool) (bayt int64, adet int) {
+func klasorIsle(kok string, eskilik time.Duration, sil bool, koru ...bool) (bayt int64, adet int) {
+	belge := len(koru) > 0 && koru[0]
 	if _, err := os.Lstat(kok); err != nil {
 		return
 	}
@@ -114,6 +120,9 @@ func klasorIsle(kok string, eskilik time.Duration, sil bool) (bayt int64, adet i
 			return nil
 		}
 		if d.Type()&fs.ModeIrregular != 0 || d.Type()&fs.ModeSymlink != 0 { // bağlantı/junction: hedefe dokunma
+			return nil
+		}
+		if belge && belgeUzanti[strings.ToLower(filepath.Ext(p))] {
 			return nil
 		}
 		bilgi, err := d.Info()
@@ -279,11 +288,11 @@ func kategoriIsle(k *temizKategori, sil bool) {
 		}
 	}
 	for _, y := range k.yollar {
-		b, a := klasorIsle(y, k.eskilik, sil)
+		b, a := klasorIsle(y, k.eskilik, sil, k.belgeKoru)
 		k.Bayt += b
 		k.Adet += a
 		if !sil && b > 0 {
-			k.Detay = append(k.Detay, enBuyukler(y, k.eskilik)...)
+			k.Detay = append(k.Detay, enBuyukler(y, k.eskilik, k.belgeKoru)...)
 		}
 	}
 	for _, d := range k.desen {
@@ -344,7 +353,7 @@ func temizlikYap(kodlar []string) []*temizKategori {
 }
 
 // klasörün en büyük 8 alt öğesi (tarama ekranında neyin silineceğini görmek için)
-func enBuyukler(kok string, eskilik time.Duration) []string {
+func enBuyukler(kok string, eskilik time.Duration, belge bool) []string {
 	ogeler, _ := os.ReadDir(kok)
 	type o struct {
 		ad string
@@ -355,7 +364,9 @@ func enBuyukler(kok string, eskilik time.Duration) []string {
 		p := filepath.Join(kok, e.Name())
 		var b int64
 		if e.IsDir() {
-			b, _ = klasorIsle(p, eskilik, false)
+			b, _ = klasorIsle(p, eskilik, false, belge)
+		} else if belge && belgeUzanti[strings.ToLower(filepath.Ext(p))] {
+			continue
 		} else if bi, err := e.Info(); err == nil && (eskilik == 0 || bi.ModTime().Before(time.Now().Add(-eskilik))) {
 			b = bi.Size()
 		}
