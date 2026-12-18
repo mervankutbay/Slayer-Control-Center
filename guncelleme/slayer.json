@@ -1,10 +1,10 @@
 {
-  "surum": 20261246,
-  "ad": "18 Aralık 2026 · 4",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261246.exe",
-  "sha256": "f50b43030324bb1f5550249fe0f39a59aa8ac5257c6459cc1c96614f2390178c",
-  "boyut": 7717376,
-  "notlar": "Temizlik kişisel dosyaları korur.",
+  "surum": 20261247,
+  "ad": "18 Aralık 2026 · 5",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261247.exe",
+  "sha256": "dcfeb2461c4ec26d4d2323b8a58d629b6b12ecab5a28ff3a62efe7b560d63037",
+  "boyut": 7719936,
+  "notlar": "Temizlikte tarayıcıları kapatmaya zorla seçeneği.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
