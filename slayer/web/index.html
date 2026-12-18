@@ -63,7 +63,7 @@ h2{margin:2px 0 0;font-size:15px;font-weight:700;display:flex;align-items:center
 .satir{display:flex;align-items:center;gap:10px;background:var(--kart2);border-radius:10px;padding:9px 11px}
 .satir+.satir{margin-top:8px}
 #temizListe+.satir{margin-top:8px}
-.satir-genis{flex-wrap:wrap}.satir-genis .metin{flex:1 1 220px}
+.satir-genis{flex-wrap:wrap;row-gap:8px}.satir.satir-genis .metin{flex:1 1 210px;min-width:190px}
 .satir-eylem{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
 .secim{display:flex;gap:6px;align-items:center;cursor:pointer;color:var(--soluk);font-size:12px;white-space:nowrap}.secim input{width:auto;margin:0}
 .satir .metin{flex:1;min-width:0}.satir .metin b{display:block;font-weight:600}.satir .metin small{color:var(--soluk);font-size:11.5px}
@@ -131,8 +131,11 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
 body.surukle::after{content:"Bırak: bu oyun için profil oluştur";position:fixed;inset:10px;border:2px dashed var(--turuncu);border-radius:14px;background:rgba(20,20,24,.82);display:grid;place-items:center;font-size:18px;font-weight:600;color:var(--turuncu2);z-index:50;pointer-events:none}
 .guncel-bant{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 12px;border:1px solid var(--turuncu);border-radius:10px;background:rgba(255,122,26,.10)}
 .guncel-bant .metin{flex:1;min-width:0}.guncel-bant small{display:block;color:var(--soluk);font-size:11.5px}
-.sg-tablo{width:100%;border-collapse:collapse;font-size:12.5px}.sg-tablo td,.sg-tablo th{padding:5px 6px;text-align:left}.sg-tablo th{color:var(--soluk);font-weight:500}
-.sg-tablo tr+tr td{border-top:1px solid var(--cizgi)}.sg-tut{cursor:grab;touch-action:none;padding:2px 4px;font-size:15px}.sg-tablo tr.sg-tasinan td{background:var(--kart2,rgba(255,255,255,.06))}.sg-tablo tr.sg-tasinan{opacity:.75}.sg-tablo tr.sg-hedef td{box-shadow:inset 0 2px 0 var(--vurgu,#4ea1ff)}.sg-tut{color:var(--soluk);margin-right:6px;user-select:none}.sg-iyi{color:var(--yesil)}.sg-dikkat{color:var(--turuncu2)}.sg-uyari{color:var(--kirmizi);font-weight:600}
+.sg-liste{display:flex;flex-direction:column}.sg-satir{display:flex;align-items:center;gap:10px;padding:9px 4px;flex-wrap:wrap}.sg-satir+.sg-satir{border-top:1px solid var(--cizgi)}
+.sg-ad{flex:1 1 170px;min-width:150px;display:flex;flex-direction:column;gap:1px}.sg-ad b{font-weight:600}.sg-ad small{font-size:11.5px}
+.sg-degerler{display:flex;gap:4px;margin-left:auto}.sg-deger{width:62px;text-align:right;display:flex;flex-direction:column}.sg-deger small{color:var(--soluk);font-size:10.5px;white-space:nowrap}.sg-deger b{font-weight:600;font-variant-numeric:tabular-nums}
+.sg-satir.sg-tasinan{opacity:.6;background:var(--kart2);border-radius:8px}
+.sg-tut{cursor:grab;touch-action:none;color:var(--soluk);user-select:none;font-size:15px}.sg-iyi{color:var(--yesil)}.sg-dikkat{color:var(--turuncu2)}.sg-uyari{color:var(--kirmizi);font-weight:600}
 </style>
 </head>
 <body>
@@ -642,28 +645,31 @@ const tarihKisa = g => g ? new Date(g + 'T12:00').toLocaleDateString('tr-TR', { 
 function sgCiz(s) {
   const k = $('#sgKart');
   if (!s.satirlar || !s.satirlar.length) { k.innerHTML = `<div class="ipucu">Henüz sabit yük ölçümü yok. Özet ekranı açıkken normal kullandıkça birikir (temel: ${tarihKisa(s.temelTarih)}'ten beri).</div>`; return; }
-  const d = v => v && v.n ? `${v.t.toFixed(1)} °C <small class="ipucu">(${Math.round(v.n / 6)} dk)</small>${v.mhz ? `<br><small class="ipucu">en çok ${(v.mhz / 1000).toFixed(2)} GHz</small>` : ''}` : '<span class="ipucu">—</span>';
-  let html = '<table class="sg-tablo"><tr><th>Durum <small class="ipucu">(⠿ tutup sürükle)</small></th><th>Temel</th><th>Geçen ay</th><th>Son 7 gün</th><th>Fark</th></tr>';
+  const ipu = v => v && v.n ? `${Math.round(v.n / 6)} dk ölçüm${v.mhz ? `, en çok ${(v.mhz / 1000).toFixed(2)} GHz` : ''}` : '';
+  const d = (ad, v, ek = '') => `<div class="sg-deger" title="${ipu(v)}${ek}"><small>${ad}</small><b>${v && v.n ? v.t.toFixed(1) + '°' : '—'}</b></div>`;
+  let html = '<div class="sg-liste">';
   for (const r of s.satirlar) {
     const [sinif, yazi] = sgSeviye[r.seviye] || ['', r.seviye];
-    const fark = r.fark != null ? `<span class="${sinif}">${r.fark > 0 ? '+' : ''}${r.fark.toFixed(1)} °C</span>${r.ayFark != null ? `<br><small class="ipucu">aya göre ${r.ayFark > 0 ? '+' : ''}${r.ayFark.toFixed(1)}</small>` : ''}` : '<span class="ipucu">—</span>';
-    html += `<tr data-a="${r.anahtar}"><td><span class="sg-tut" title="Tutup sürükle">⠿</span><b>${r.bant[0] === 'G' ? 'Ekran kartı' : 'İşlemci'} · ${modAd[r.mod] || r.mod} · ${r.bant.replace('G', '')} W${{ '15': ' (boşta)', 'G15': ' (boşta)', '50': ' (oyun)' }[r.bant] || ''}</b><br><small class="${sinif}">${yazi}</small></td><td>${d(r.temel)}${r.temel && r.temel.bas ? `<br><small class="ipucu">${tarihKisa(r.temel.bas)}–${tarihKisa(r.temel.son)}</small>` : ''}</td><td>${d(r.gecenAy)}</td><td>${d(r.son7)}</td><td>${fark}</td></tr>`;
+    const fark = `<div class="sg-deger" title="${r.ayFark != null ? `Geçen aya göre ${r.ayFark > 0 ? '+' : ''}${r.ayFark.toFixed(1)} °C` : ''}"><small>Fark</small><b class="${sinif}">${r.fark != null ? (r.fark > 0 ? '+' : '') + r.fark.toFixed(1) + '°' : '—'}</b></div>`;
+    const ad = `${r.bant[0] === 'G' ? 'Ekran kartı' : 'İşlemci'} · ${modAd[r.mod] || r.mod} · ${r.bant.replace('G', '')} W${{ '15': ' boşta', 'G15': ' boşta', '50': ' oyun' }[r.bant] || ''}`;
+    const tem = r.temel && r.temel.bas ? ` · ${tarihKisa(r.temel.bas)}–${tarihKisa(r.temel.son)}` : '';
+    html += `<div class="sg-satir" data-a="${r.anahtar}"><span class="sg-tut" title="Tutup sürükle">⠿</span><div class="sg-ad"><b>${ad}</b><small class="${sinif || 'ipucu'}">${yazi}</small></div><div class="sg-degerler">${d('Temel', r.temel, tem)}${d('Geçen ay', r.gecenAy)}${d('7 gün', r.son7)}${fark}</div></div>`;
   }
-  k.innerHTML = html + '</table>' + (s.satirlar.some(r => r.seviye === 'uyari') ? '<div class="ipucu sg-uyari" style="margin-top:8px">Aynı güçte belirgin daha sıcak çalışıyor: termal macun pump-out yapmış ya da fanlar tozlanmış olabilir.</div>' : '');
+  k.innerHTML = html + '</div>' + (s.satirlar.some(r => r.seviye === 'uyari') ? '<div class="ipucu sg-uyari" style="margin-top:8px">Aynı güçte daha sıcak: macun bozulmuş ya da fanlar tozlanmış olabilir.</div>' : '');
 }
 let sgSurukle = null;
 $('#sgKart').addEventListener('pointerdown', e => {
   const tut = e.target.closest('.sg-tut'); if (!tut) return; e.preventDefault();
-  sgSurukle = tut.closest('tr[data-a]'); sgSurukle.classList.add('sg-tasinan'); tut.setPointerCapture(e.pointerId);
+  sgSurukle = tut.closest('.sg-satir'); sgSurukle.classList.add('sg-tasinan'); tut.setPointerCapture(e.pointerId);
 });
 $('#sgKart').addEventListener('pointermove', e => {
   if (!sgSurukle) return;
-  const tr = document.elementFromPoint(e.clientX, e.clientY)?.closest('#sgKart tr[data-a]'); if (!tr || tr === sgSurukle) return;
+  const tr = document.elementFromPoint(e.clientX, e.clientY)?.closest('#sgKart .sg-satir'); if (!tr || tr === sgSurukle) return;
   const k = tr.getBoundingClientRect(); tr.parentNode.insertBefore(sgSurukle, e.clientY > k.top + k.height / 2 ? tr.nextSibling : tr);
 });
 const sgBirak = () => {
   if (!sgSurukle) return; const tbody = sgSurukle.parentNode; sgSurukle.classList.remove('sg-tasinan'); sgSurukle = null;
-  const sira = [...tbody.querySelectorAll('tr[data-a]')].map(x => x.dataset.a);
+  const sira = [...tbody.querySelectorAll('.sg-satir')].map(x => x.dataset.a);
   api('/api/sogutma', { islem: 'sira', sira }).catch(() => bildir('Sıra kaydedilemedi'));
 };
 $('#sgKart').addEventListener('pointerup', sgBirak); $('#sgKart').addEventListener('pointercancel', sgBirak);
