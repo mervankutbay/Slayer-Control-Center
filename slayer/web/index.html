@@ -180,7 +180,7 @@ body>.guncel-bant{margin:10px 14px 0;flex:none}
 <div class="guncel-bant gizli" id="guncelBant"><div class="metin"><b id="guncelBaslik">Yeni sürüm hazır</b><small id="guncelNot"></small></div><button class="dugme ana" id="guncelKur">Güncelle</button></div>
 <main class="sayfa" data-sayfa="ana">
   <section class="sutun">
-    <div class="baslik-satir"><h2>Donanım İzleme</h2><button class="dugme ana kucuk" id="ram" title="Programların kullanmadığı belleği boşaltır (hiçbiri kapanmaz)"><svg class="ik"><use href="#i-ram"/></svg>RAM'i temizle</button></div>
+    <div class="baslik-satir"><h2>Donanım İzleme</h2><button class="dugme ana kucuk" id="ram" title="Programların kullanmadığı belleği bırakır; RAM doluysa daha derin temizler. Oyuna dokunmaz."><svg class="ik"><use href="#i-ram"/></svg>RAM'i temizle</button></div>
     <div class="kart">
       <div class="halkalar">
         <div class="halka"><div class="ad">CPU Kullanımı</div><svg viewBox="0 0 160 160" id="hCpu"></svg><div class="alt" id="cpuAlt"></div></div>
@@ -571,7 +571,7 @@ $('#otomatik').onclick = () => { const a = !$('#otomatik').classList.contains('a
 $('#tsOto').onclick = () => { const a = !$('#tsOto').classList.contains('acik'); $('#tsOto').classList.toggle('acik', a); yap(() => api('/api/tsotomatik', { ac: a }), a ? 'ThrottleStop artık Windows açılınca başlayacak' : 'ThrottleStop otomatik başlamayacak'); };
 $('#ram').onclick = async () => {
   const b = $('#ram'); b.disabled = true; b.textContent = 'Temizleniyor…';
-  try { const r = await api('/api/ram', {}); bildir(r.kazancMB > 50 ? `${(r.kazancMB / 1024).toFixed(1)} GB boşaldı (${r.program} program)` : 'Zaten boştu, kayda değer bir şey çıkmadı'); }
+  try { const r = await api('/api/ram', {}); const bos = `RAM'in %${Math.round(r.bosYuzde)}'i boş`; bildir(r.agir ? `${(r.kazancMB / 1024).toFixed(1)} GB boşaldı · ${bos}` : r.kazancMB > 200 ? `${(r.kazancMB / 1024).toFixed(1)} GB boşaldı · ${bos}` : `Gerek yoktu: ${bos}, programlar hafifletildi`); }
   catch (e) { bildir('Olmadı: ' + e.message, true); }
   finally { b.disabled = false; b.innerHTML = '<svg class="ik"><use href="#i-ram"/></svg>RAM\'i temizle'; }
 };

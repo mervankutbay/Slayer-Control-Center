@@ -1382,17 +1382,35 @@ func ayricalikAc(ad string) bool {
 	return r != 0 && e == syscall.Errno(0)
 }
 
-// Programların kullanmadığı belleği boşaltır (hiçbiri kapanmaz) + Windows'un bekleme önbelleğini temizler
+// RAM temizliği. Hafif adım her zaman: programların kullanmadığı sayfalar bırakılır
+// (Windows önbellekte tutar, gerekince anında geri gelir; diske yazma yok).
+// Ağır adım sadece RAM gerçekten dolunca (%15'in altında boş): değişmiş sayfalar diske
+// yazılır ve önbelleğin en düşük öncelikli kısmı boşaltılır. Tüm önbellek hiç silinmez:
+// silinirse programlar diskten yeniden okur, takılma yapar.
+// Ön plandaki pencere (oyun), profili olan oyunlar ve sistem/ekran süreçleri hiç ellenmez.
 func ramTemizle() map[string]any {
 	ayricalikAc("SeIncreaseQuotaPrivilege")
-	onbellekIzni := ayricalikAc("SeProfileSingleProcessPrivilege")
-	once := bosBellekMB()
+	m0 := bellekDurumu()
+	once := float64(m0.AvailPhys) / (1 << 20)
+
+	dokunma := map[string]bool{"dwm": true, "csrss": true, "audiodg": true, "lsass": true, "winlogon": true, "smss": true, "wininit": true, "services": true, "memory compression": true}
+	ayarMu.Lock()
+	for _, p := range ayar.Profiller {
+		dokunma[strings.ToLower(strings.TrimSuffix(p.Exe, ".exe"))] = true
+	}
+	ayarMu.Unlock()
+	var onPid uint32
+	if hw, _, _ := pGetForegroundWnd.Call(); hw != 0 {
+		pGetWndThreadPid.Call(hw, uintptr(unsafe.Pointer(&onPid)))
+	}
+	kendi := uint32(os.Getpid())
+
 	pidler := make([]uint32, 4096)
 	var donen uint32
 	pEnumProcesses.Call(uintptr(unsafe.Pointer(&pidler[0])), uintptr(len(pidler)*4), uintptr(unsafe.Pointer(&donen)))
 	say := 0
 	for _, pid := range pidler[:donen/4] {
-		if pid <= 4 {
+		if pid <= 4 || pid == onPid || pid == kendi || dokunma[strings.ToLower(surecAdi(pid))] {
 			continue
 		}
 		h, _, _ := pOpenProcess.Call(0x0500 /* QUERY_INFORMATION | SET_QUOTA */, 0, uintptr(pid))
@@ -1404,18 +1422,20 @@ func ramTemizle() map[string]any {
 		}
 		pCloseHandle.Call(h)
 	}
-	onbellek := false
-	if onbellekIzni {
-		// SystemMemoryListInformation (0x50): 3 = değiştirilmiş sayfaları yaz, 4 = bekleme listesini boşalt
-		for _, komut := range []uint32{3, 4} {
+
+	agir := false
+	if m := bellekDurumu(); m.TotalPhys > 0 && float64(m.AvailPhys)/float64(m.TotalPhys) < 0.15 && ayricalikAc("SeProfileSingleProcessPrivilege") {
+		// SystemMemoryListInformation (0x50): 3 = değişmiş sayfaları diske yaz, 5 = önbelleğin düşük öncelikli kısmını boşalt
+		for _, komut := range []uint32{3, 5} {
 			k := komut
-			r, _, _ := pNtSetSystemInformation.Call(0x50, uintptr(unsafe.Pointer(&k)), 4)
-			if r == 0 && komut == 4 {
-				onbellek = true
+			if r, _, _ := pNtSetSystemInformation.Call(0x50, uintptr(unsafe.Pointer(&k)), 4); r == 0 {
+				agir = true
 			}
 		}
 	}
-	time.Sleep(600 * time.Millisecond)
-	sonra := bosBellekMB()
-	return map[string]any{"ok": true, "onceMB": once, "sonraMB": sonra, "kazancMB": sonra - once, "program": say, "onbellek": onbellek}
+	time.Sleep(250 * time.Millisecond)
+	m1 := bellekDurumu()
+	sonra := float64(m1.AvailPhys) / (1 << 20)
+	return map[string]any{"ok": true, "onceMB": once, "sonraMB": sonra, "kazancMB": sonra - once, "program": say, "agir": agir,
+		"bosYuzde": float64(m1.AvailPhys) * 100 / float64(m1.TotalPhys)}
 }
