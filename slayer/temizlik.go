@@ -74,6 +74,7 @@ func temizKategoriler() []*temizKategori {
 		{Kod: "geridonusum", Ad: "Geri dönüşüm kutusu", Aciklama: "Sildiğin dosyalar (geri alınamaz)", Varsayil: true},
 		{Kod: "tarayici", Ad: "Tarayıcı önbelleği", Aciklama: "Chrome/Edge önbelleği; siteler ilk açılışta biraz yavaş yüklenir, oturumlar kapanmaz", Varsayil: false,
 			yollar: tarayiciOnbellek(la)},
+		{Kod: "gecmis", Ad: "İnternet geçmişi", Aciklama: "Chrome/Edge/Brave ziyaret geçmişi, arama terimleri, indirme listesi. Şifreler, oturumlar, yer imleri ve adres çubuğuna yazıp girdiğin siteler (T yazınca Twitter) kalır. Tarayıcı kapalı olmalı", Varsayil: true},
 		{Kod: "winold", Ad: "Eski Windows kurulumu (Windows.old)", Aciklama: "Büyük güncellemeden önceki Windows; silinince eskiye geri dönülemez", Varsayil: false,
 			yollar: []string{sd + "Windows.old", sd + "$Windows.~BT", sd + "$Windows.~WS"}},
 		{Kod: "bilesen", Ad: "Windows bileşen deposu", Aciklama: "Eski güncellemelerin yedekleri (DISM ile, birkaç dakika sürer, boyutu önceden ölçülemez)", Varsayil: false},
@@ -250,6 +251,9 @@ func kategoriIsle(k *temizKategori, sil bool) {
 				k.Adet++
 			}
 		}
+		return
+	case "gecmis":
+		k.Bayt, k.Adet, k.Not = gecmisIsle(sil)
 		return
 	case "bilesen":
 		if !sil {
