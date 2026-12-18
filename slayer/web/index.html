@@ -149,6 +149,9 @@ body>.guncel-bant{margin:10px 14px 0;flex:none}
 .grup{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:12px 12px 12px;display:flex;flex-direction:column;gap:8px}
 .grup-bas{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}.grup-bas h2{margin:0}
 .grup .satir+.satir{margin-top:0}.grup .ipucu{margin:2px 2px 0}.grup>.kart{background:transparent;border:0;padding:0}
+.vr-liste{display:flex;flex-direction:column;gap:4px;margin-top:2px}.vr-ogesi{display:flex;gap:10px;align-items:baseline;padding:7px 11px;background:var(--kart2);border-radius:10px;font-size:12.5px}
+.vr-ogesi b{font-weight:600}.vr-ogesi small{color:var(--soluk);margin-left:auto;white-space:nowrap}.vr-ogesi .yol{color:var(--soluk);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+.vr-iyi{color:var(--yesil)}.vr-kotu{color:var(--kirmizi)}.vr-dikkat{color:var(--turuncu2)}
 </style>
 </head>
 <body>
@@ -169,6 +172,7 @@ body>.guncel-bant{margin:10px 14px 0;flex:none}
 <symbol id="i-kalp" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/><path d="M7 12.5h3l1.2-2.5 2 4.5 1.3-2h2.5"/></symbol>
 <symbol id="i-baslat" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.5v7l5.5-3.5z"/></symbol>
 <symbol id="i-kalkan" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+<symbol id="i-yedek" viewBox="0 0 24 24"><path d="M4 8h16v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M3 4.5h18V8H3z"/><path d="M10 12h4"/></symbol>
 </defs></svg>
 <header class="ust">
   <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#1b1c20" stroke="#2d2e34"/><path d="M9.3 22.2A9.5 9.5 0 0 1 21 7.9" stroke="#ff7a1a" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M21 7.9a9.5 9.5 0 0 1 3 14.3" stroke="#3a3b42" stroke-width="3.2" stroke-linecap="round" fill="none"/><path d="M16 17.5l4.6-5.6" stroke="#ececf0" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="17.5" r="2" fill="#ececf0"/></svg><h1><b>Slayer</b> Control Center</h1>
@@ -255,6 +259,12 @@ body>.guncel-bant{margin:10px 14px 0;flex:none}
       <div id="temizListe" style="display:none;padding:4px 0 10px"></div>
     </section>
     <section class="grup">
+      <div class="grup-bas"><h2><svg class="ik"><use href="#i-kalkan"/></svg>Virüs taraması</h2><button class="dugme kucuk" id="vrGuncelle" title="Windows Defender virüs tanımlarını şimdi indirir">Tanımları güncelle</button></div>
+      <div class="satir satir-genis"><div class="metin"><b id="vrBaslik">Windows Defender</b><small id="vrNot">Durum okunuyor…</small></div>
+        <div class="satir-eylem" id="vrEylem"><button class="dugme" id="vrTam" title="Bütün diskleri tarar; 30 dk–2 saat sürebilir, bu sırada oyun oynama">Tam tarama</button><button class="dugme ana" id="vrHizli" title="Virüslerin en çok saklandığı yerleri tarar; birkaç dakika sürer">Hızlı tarama</button></div></div>
+      <div id="vrTehdit"></div>
+    </section>
+    <section class="grup">
       <div class="grup-bas"><h2><svg class="ik"><use href="#i-kar"/></svg>Soğutma sağlığı</h2><button class="dugme kucuk" id="sgSifirla" title="Termal macunu/putty'yi yeniledikten sonra bas: yeni temel ölçüm alınır">Macunu yeniledim</button></div>
     <div class="kart" id="sgKart"><div class="ipucu">Yükleniyor…</div></div>
     <p class="ipucu">Aynı güçteki sıcaklıklar kendiliğinden ölçülür; zamanla yükselirse macun ya da toz sorunu olabilir.</p>
@@ -281,7 +291,7 @@ body>.guncel-bant{margin:10px 14px 0;flex:none}
         <button class="anahtar" id="otomatik" role="switch" aria-label="Windows açılınca başlasın"></button></div>
     </section>
     <section class="grup">
-      <div class="grup-bas"><h2><svg class="ik"><use href="#i-kalkan"/></svg>Yedek ve sürüm</h2></div>
+      <div class="grup-bas"><h2><svg class="ik"><use href="#i-yedek"/></svg>Yedek ve sürüm</h2></div>
       <div class="satir satir-genis"><div class="metin"><b>Ayarları yedekle</b><small id="yedekNot">Tüm ayarlar tek dosyada, masaüstüne</small></div>
         <div class="satir-eylem"><button class="dugme" id="yedekAl">Yedekle</button><button class="dugme" id="yedekYukle">Geri yükle</button><input type="file" id="yedekDosya" accept=".json" hidden></div></div>
       <div class="satir"><div class="metin"><b>Sürüm</b><small id="surumNot">…</small></div>
@@ -765,12 +775,48 @@ sgYukle(); setInterval(sgYukle, 5 * 60 * 1000);
 kayitlariYukle();
 
 
+
+// Virüs taraması (Windows Defender)
+let vrZaman = null, vrSon = null;
+const vrTarih = t => { if (!t) return 'hiç'; const d = new Date(t), g = Math.floor((Date.now() - d) / 864e5); return g <= 0 ? 'bugün ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : g === 1 ? 'dün' : g + ' gün önce'; };
+const vrSure = sn => `${Math.floor(sn / 60)}:${String(sn % 60).padStart(2, '0')}`;
+function vrCiz(d) {
+  vrSon = d; const not = $('#vrNot'), t = d.tarama, suruyor = t && !t.bitti;
+  const kullanilir = !d.hata && d.acik && (d.mod || '').toLowerCase() === 'normal';
+  $('#vrHizli').disabled = $('#vrTam').disabled = !kullanilir;
+  $('#vrGuncelle').disabled = !!d.guncelleniyor || !kullanilir; $('#vrGuncelle').textContent = d.guncelleniyor ? 'Güncelleniyor…' : 'Tanımları güncelle';
+  if (d.hata) { not.innerHTML = `<span class="vr-kotu">${esc(d.hata)}</span>`; }
+  else if (!kullanilir) { not.innerHTML = `<span class="vr-dikkat">Defender ${d.mod && d.mod.toLowerCase() !== 'normal' ? 'pasif (başka bir antivirüs kurulu olabilir)' : 'kapalı'}; tarama o antivirüsten yapılmalı</span>`; }
+  else if (suruyor) { not.innerHTML = `<span class="vr-dikkat">${t.tur === 'tam' ? 'Tam' : 'Hızlı'} tarama sürüyor · ${vrSure(Math.floor(Date.now() / 1000 - t.basla))}</span>`; }
+  else {
+    const parca = [d.gercek ? '<span class="vr-iyi">Koruma açık</span>' : '<span class="vr-kotu">Gerçek zamanlı koruma kapalı</span>',
+      d.imzaGun > 3 ? `<span class="vr-dikkat">tanımlar ${d.imzaGun} gün eski</span>` : 'tanımlar güncel',
+      `son tarama ${vrTarih([d.hizliSon, d.tamSon].sort().pop())}`];
+    if (t && t.bitti) parca.unshift(t.sonuc === 'temiz' ? '<span class="vr-iyi">Tehdit bulunmadı ✓</span>' : t.sonuc === 'tehdit' ? '<span class="vr-kotu">Tehdit bulundu</span>' : t.sonuc === 'iptal' ? 'Tarama durduruldu' : `<span class="vr-kotu">Tarama tamamlanamadı${t.mesaj ? ': ' + esc(t.mesaj) : ''}</span>`);
+    not.innerHTML = parca.join(' · ');
+  }
+  const e = $('#vrEylem');
+  if (suruyor && !e.querySelector('#vrIptal')) e.insertAdjacentHTML('afterbegin', '<button class="dugme" id="vrIptal">Durdur</button>');
+  if (!suruyor) e.querySelector('#vrIptal')?.remove();
+  $('#vrHizli').style.display = $('#vrTam').style.display = suruyor ? 'none' : '';
+  const l = d.tehditler || [];
+  $('#vrTehdit').innerHTML = l.length ? `<div class="ipucu" style="margin:4px 2px">Son bulunanlar</div><div class="vr-liste">${l.map(x => `<div class="vr-ogesi" title="${esc(x.yol)}"><b class="${x.durum === 'işlem bekliyor' || x.durum.includes('başarısız') ? 'vr-kotu' : ''}">${esc(x.ad)}</b><span class="yol">${esc(x.yol)}</span><small>${esc(x.durum)} · ${vrTarih(x.tarih)}</small></div>`).join('')}</div>` : '';
+  clearTimeout(vrZaman);
+  if ((suruyor || d.guncelleniyor) && document.querySelector('.sayfa.acik[data-sayfa="saglik"]')) vrZaman = setTimeout(vrYukle, 3000);
+}
+async function vrYukle() { try { vrCiz((await api('/api/virus')).durum); } catch (e) { $('#vrNot').textContent = 'Durum okunamadı: ' + e.message; } }
+const vrIslem = async (islem, mesaj) => { try { vrCiz((await api('/api/virus', { islem })).durum); if (mesaj) bildir(mesaj); } catch (e) { bildir(e.message, true); } };
+$('#vrHizli').onclick = () => vrIslem('hizli', 'Hızlı tarama başladı');
+$('#vrTam').onclick = () => { if (confirm('Tam tarama 30 dakika ile 2 saat sürebilir ve bu sürede bilgisayarı yavaşlatır. Başlasın mı?')) vrIslem('tam', 'Tam tarama başladı'); };
+$('#vrGuncelle').onclick = () => vrIslem('guncelle', 'Virüs tanımları indiriliyor');
+$('#vrEylem').addEventListener('click', e => { if (e.target.id === 'vrIptal') vrIslem('iptal', 'Tarama durduruluyor'); });
 // Sayfalar: ana sayfada el altındakiler, gerisi sekmelerde
 function sayfaAc(ad) {
   if (!document.querySelector(`.sayfa[data-sayfa="${ad}"]`)) ad = 'ana';
   document.querySelectorAll('.sayfa').forEach(x => x.classList.toggle('acik', x.dataset.sayfa === ad));
   document.querySelectorAll('#sekmeler button').forEach(x => x.classList.toggle('secili', x.dataset.sayfa === ad));
   try { localStorage.setItem('sayfa', ad); } catch (e) {}
+  if (ad === 'saglik') vrYukle(); else clearTimeout(vrZaman);
 }
 $('#sekmeler').addEventListener('click', e => { const b = e.target.closest('button[data-sayfa]'); if (b) sayfaAc(b.dataset.sayfa); });
 { let ilk = 'ana'; try { ilk = localStorage.getItem('sayfa') || 'ana'; } catch (e) {} sayfaAc(ilk); }

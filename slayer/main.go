@@ -1112,6 +1112,32 @@ func sunucu(dinleyici net.Listener) {
 		}
 		jsonYaz(w, map[string]any{"ok": true, "sonuc": sonuc}, 200)
 	}))
+	mux.HandleFunc("/api/virus", korumali(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			jsonYaz(w, map[string]any{"ok": true, "durum": virusDurumOku(r.URL.Query().Get("taze") == "1")}, 200)
+			return
+		}
+		g := govde(r)
+		switch g["islem"] {
+		case "hizli", "tam":
+			if d := virusDurumOku(false); !virusKullanilabilir(d) {
+				jsonYaz(w, map[string]any{"ok": false, "hata": "Windows Defender etkin değil"}, 409)
+				return
+			}
+			if !virusTaramaBaslat(g["islem"].(string)) {
+				jsonYaz(w, map[string]any{"ok": false, "hata": "bir tarama zaten sürüyor"}, 409)
+				return
+			}
+		case "iptal":
+			virusTaramaIptal()
+		case "guncelle":
+			virusImzaGuncelle()
+		default:
+			jsonYaz(w, map[string]any{"ok": false, "hata": "bilinmeyen işlem"}, 400)
+			return
+		}
+		jsonYaz(w, map[string]any{"ok": true, "durum": virusDurumOku(false)}, 200)
+	}))
 	mux.HandleFunc("/api/yedek", korumali(func(w http.ResponseWriter, r *http.Request) {
 		g := govdeSinir(r, 8<<20) // yedek dosyası soğutma verisiyle büyüyebilir
 		switch g["islem"] {
