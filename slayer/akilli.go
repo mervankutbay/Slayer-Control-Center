@@ -625,7 +625,8 @@ func akilliOzet() map[string]any {
 	oaMu.Unlock()
 	ayarMu.Lock()
 	defer ayarMu.Unlock()
-	m := map[string]any{"canli": canli}
+	_, simdiAcik := acikUygulamalar("")
+	m := map[string]any{"canli": canli, "acik": simdiAcik}
 	for exe := range ayar.AkilliGuc {
 		d := akilliDurumu(exe)
 		var temiz, yan *akilliKalib

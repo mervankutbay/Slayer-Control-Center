@@ -565,6 +565,7 @@ async function otoYukle() {
       if (e.temiz || e.yan) h += ` · <a href="#" data-ak-detay="${esc(exe)}">ayrıntı</a>`;
       h += `<div class="oto-detay" data-detay="${esc(exe)}" style="display:none">${e.temiz ? 'Temiz: ' + adim(e.temiz) : ''}${e.yan ? '<br>Yan: ' + adim(e.yan) : ''}</div>`;
     }
+    if (!(c.kalibre && c.exe === exe)) h += `<br><span class="ipucu">Şu an açık: ${(d.acik || []).length ? esc(d.acik.join(', ')) : 'oyun dışında bir şey yok'}</span>`;
     if (e.sonOlay) h += `<br><span class="ipucu">Son: ${esc(e.sonOlay)}</span>`;
     x.innerHTML = h;
   });
