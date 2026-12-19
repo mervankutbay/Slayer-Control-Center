@@ -411,6 +411,7 @@ func durum() map[string]any {
 	d["gucModu"] = gucModu()
 	d["profil"] = profilDurumu()
 	d["ptKayit"] = ptKayitta()
+	d["ptSon"] = ptSonRapor()
 	aktif, sure := kayitAktif()
 	kyt.Lock()
 	d["kayit"] = map[string]any{"aktif": aktif, "sure": int(sure.Seconds()), "yeniRapor": kyt.sonRapor}

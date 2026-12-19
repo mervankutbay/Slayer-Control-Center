@@ -188,3 +188,34 @@ func ptRaporAc(dosya string) bool {
 	pShellExecuteW.Call(0, uintptr(unsafe.Pointer(u16p("open"))), uintptr(unsafe.Pointer(u16p(y))), 0, 0, 1)
 	return true
 }
+
+// En yeni Performans Testi raporunun adı: klasörün değişme zamanı aynıysa yeniden taramayız (durum her 1-2 sn'de sorulur)
+var (
+	ptSonMu    sync.Mutex
+	ptSonZaman time.Time
+	ptSonAd    string
+)
+
+func ptSonRapor() string {
+	d := ptRaporKlasoru()
+	if d == "" {
+		return ""
+	}
+	st, err := os.Stat(d)
+	if err != nil {
+		return ""
+	}
+	ptSonMu.Lock()
+	defer ptSonMu.Unlock()
+	if st.ModTime().Equal(ptSonZaman) {
+		return ptSonAd
+	}
+	m, _ := filepath.Glob(filepath.Join(d, "*.json"))
+	sort.Strings(m)
+	ad := ""
+	if len(m) > 0 {
+		ad = strings.TrimSuffix(filepath.Base(m[len(m)-1]), ".json")
+	}
+	ptSonZaman, ptSonAd = st.ModTime(), ad
+	return ad
+}

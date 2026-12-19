@@ -409,7 +409,8 @@ function ciz(d) {
       : `${s.hedefAyar} °C · işlemci ${s.cpuC} °C, sınır yok${s.mhz ? ` (${ghz(s.mhz)})` : ''}`;
     if (s.tavan) $('#sinirNot').textContent += ` · ${d.profil.aktif || 'profil'} hız tavanı ${ghz(s.tavan)}`; }
   profCiz(d.profil);
-  if (ptKayitOnce && !d.ptKayit) setTimeout(kayitlariYukle, 5000); ptKayitOnce = !!d.ptKayit;
+  // Yeni Performans Testi raporu klasöre düşünce listeyi yenile (kaydın bitişini görmüş olmamız gerekmez)
+  if (d.ptSon !== undefined && d.ptSon !== ptSonGorulen) { const ilk = ptSonGorulen === null; ptSonGorulen = d.ptSon; if (!ilk) { kayitlariYukle(); if (d.ptSon) bildir('Yeni oyun kaydı listede'); } }
   if (d.kayit && d.kayit.yeniRapor && d.kayit.yeniRapor !== sonGosterilen) { sonGosterilen = d.kayit.yeniRapor; kayitlariYukle(); raporAc(d.kayit.yeniRapor); }
   $('#modNot').textContent = ec.ok ? '' : 'Kontrol çipi okunamadı';
   $('#tsNot').textContent = d.tsYol ? (d.throttlestop ? 'Çalışıyor' : 'Kapalı') : 'Bulunamadı';
@@ -603,7 +604,7 @@ async function baslangic() {
 }
 baslangic(); $('#basYenile').onclick = baslangic;
 // 🎮 Oyun kayıtları ve raporu
-let kayitlar = [], sonGosterilen = '';
+let kayitlar = [], sonGosterilen = '', ptSonGorulen = null;
 const sureYaz = sn => sn >= 3600 ? `${Math.floor(sn / 3600)} sa ${Math.floor(sn % 3600 / 60)} dk` : `${Math.floor(sn / 60)} dk ${sn % 60} sn`;
 let kayitEskiAcik = false;
 async function kayitlariYukle() {
@@ -817,6 +818,7 @@ function sayfaAc(ad) {
   document.querySelectorAll('#sekmeler button').forEach(x => x.classList.toggle('secili', x.dataset.sayfa === ad));
   try { localStorage.setItem('sayfa', ad); } catch (e) {}
   if (ad === 'saglik') vrYukle(); else clearTimeout(vrZaman);
+  if (ad === 'oyun') kayitlariYukle();
 }
 $('#sekmeler').addEventListener('click', e => { const b = e.target.closest('button[data-sayfa]'); if (b) sayfaAc(b.dataset.sayfa); });
 { let ilk = 'ana'; try { ilk = localStorage.getItem('sayfa') || 'ana'; } catch (e) {} sayfaAc(ilk); }
