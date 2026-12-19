@@ -478,7 +478,7 @@ function profFormAc(p) {
     <label>Prizde güç modu</label>${sec('pfGuc', p.gucPriz, [['', 'Dokunma'], ['performans', 'En iyi performans'], ['dengeli', 'Dengeli'], ['verimli', 'En iyi güç verimliliği']])}
     <label>Isı sınırı</label>${sec('pfIsi', p.isiHedef, [[0, 'Dokunma (genel ayar)'], [-1, 'Kapalı'], [70, '70 °C'], [75, '75 °C'], [80, '80 °C'], [85, '85 °C']])}
     <label>Hız tavanı</label>${sec('pfTavan', p.maxMHz || 0, [[0, 'Dokunma (5,5 GHz)'], [5200, '5,2 GHz'], [5000, '5,0 GHz (önerilen)'], [4800, '4,8 GHz'], [4600, '4,6 GHz'], [4400, '4,4 GHz'], [4200, '4,2 GHz'], [4000, '4,0 GHz']])}
-    <label>ThrottleStop gücü</label>${sec('pfTs', p.tsW || 0, [[0, 'Dokunma'], ...[20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 75, 85].map(w => [w, w + ' W'])])}
+    <label>ThrottleStop gücü</label>${sec('pfTs', p.tsW || 0, [[0, 'Dokunma'], ...Array.from({ length: 46 }, (_, i) => 15 + i).concat([65, 70, 75, 80, 85]).map(w => [w, w + ' W'])])}
     <label>Oyun bitince</label>${sec('pfTsSonra', p.tsSonra || '', [['', `ThrottleStop ayarına dön${profVeri && profVeri.ts && profVeri.ts.pl1 ? ` (${profVeri.ts.pl1} W)` : ''}`], ['kaldir', '85 W (fabrika ayarına yakın)']])}
     <label>Akıllı güç</label><label style="display:flex;gap:8px;align-items:center;color:var(--yazi)"><input type="checkbox" id="pfOto" style="width:auto"${p.otoAyar ? ' checked' : ''}> Watt'ı kalibrasyona ve arka plana göre kendisi seçsin</label>
     <small class="pf-not">Bir kalibrasyon maçında (ARAM önerilir) ThrottleStop watt'ını 2,5 dakikalık adımlarla 20–45 W arasında dener, FPS'i en iyiyle aynı tutan en düşük watt'ı seçer. Sonraki maçlarda maç yüklenirken arka planda açık olanlara (sesli sohbet, tarayıcı…) bakıp gerekiyorsa watt ekler. Aşağıdaki watt lobi/istemci için kalır.</small>
