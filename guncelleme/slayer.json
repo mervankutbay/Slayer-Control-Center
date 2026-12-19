@@ -1,10 +1,10 @@
 {
-  "surum": 20261256,
-  "ad": "19 Aralık 2026",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261256.exe",
-  "sha256": "f856ee82870f7808eb09a377c94aa1b650b45739cabfcda1888da68996f03786",
+  "surum": 20261257,
+  "ad": "19 Aralık 2026 · 2",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261257.exe",
+  "sha256": "8c3e689f51b6def12f144642cd342db469f74e30c90391bd8bf0ec4709809c46",
   "boyut": 7755776,
-  "notlar": "Oyun kayıtları listesi yeni raporu kaçırmıyor.",
+  "notlar": "ThrottleStop gücü 1 W adımlarla.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
