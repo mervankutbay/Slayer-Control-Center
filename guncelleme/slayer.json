@@ -1,10 +1,10 @@
 {
-  "surum": 20261259,
-  "ad": "19 Aralık 2026 · 4",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261259.exe",
-  "sha256": "67084e28ec8565397e81c5100657ae54b30a7e8df7c10e1c2b2ebacf405553ea",
-  "boyut": 7764992,
-  "notlar": "Yan uygulamalar görev çubuğundan.",
+  "surum": 20261260,
+  "ad": "19 Aralık 2026 · 5",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261260.exe",
+  "sha256": "c2acffa365db018986a8dac926291b0e8d1c2f62434b603675607c5fa5f11671",
+  "boyut": 7765504,
+  "notlar": "Açık uygulamalar gösterimi.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
