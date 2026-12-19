@@ -1,10 +1,10 @@
 {
-  "surum": 20261258,
-  "ad": "19 Aralık 2026 · 3",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261258.exe",
-  "sha256": "90e06c3d9095e48452392bff44878ac75dc4502016f429cb2935ada3ce9dbdd2",
-  "boyut": 7762432,
-  "notlar": "Akıllı güç: temiz ve yan uygulamalı kalibrasyon.",
+  "surum": 20261259,
+  "ad": "19 Aralık 2026 · 4",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261259.exe",
+  "sha256": "67084e28ec8565397e81c5100657ae54b30a7e8df7c10e1c2b2ebacf405553ea",
+  "boyut": 7764992,
+  "notlar": "Yan uygulamalar görev çubuğundan.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
