@@ -242,11 +242,11 @@ body>.guncel-bant{margin:10px 14px 0;flex:none}
       <div class="grup-bas"><h2><svg class="ik"><use href="#i-oyun"/></svg>Oyun profilleri</h2><button class="dugme kucuk" id="profEkle">+ Profil ekle</button></div>
     <div id="profForm" class="prof-form gizli"></div>
     <div id="profListe"></div>
-    <p class="ipucu">Yeni profil için oyunun kısayolunu ya da exe'sini pencereye sürükle. Profili olan oyun açılınca mod, güç modu ve ısı sınırı kendiliğinden geçer; oyun kapanınca 10 sn sonra eski hâline döner. Güç modu ve ısı sınırı geçici uygulanır, yukarıdaki seçimlerin değişmez.</p>
+    <p class="ipucu">Yeni profil: oyunun exe'sini pencereye sürükle.</p>
     </section>
     <section class="grup">
       <div class="grup-bas"><h2><svg class="ik"><use href="#i-kayit"/></svg>Oyun kayıtları</h2><button class="dugme kucuk" id="kayitYenile">Yenile</button></div>
-    <div id="kayitListe"><div class="ipucu">Özet ekranındaki ⏺ düğmesiyle (Ctrl+Shift+R) kaydı başlat ve bitir; raporlar burada listelenir.</div></div>
+    <div id="kayitListe"><div class="ipucu">Kayıt: özet ekranındaki ⏺ ya da Ctrl+Shift+R.</div></div>
     </section>
 </div></section>
 
@@ -261,18 +261,18 @@ body>.guncel-bant{margin:10px 14px 0;flex:none}
     <section class="grup">
       <div class="grup-bas"><h2><svg class="ik"><use href="#i-kalkan"/></svg>Virüs taraması</h2><button class="dugme kucuk" id="vrGuncelle" title="Windows Defender virüs tanımlarını şimdi indirir">Tanımları güncelle</button></div>
       <div class="satir satir-genis"><div class="metin"><b id="vrBaslik">Windows Defender</b><small id="vrNot">Durum okunuyor…</small></div>
-        <div class="satir-eylem" id="vrEylem"><button class="dugme" id="vrTam" title="Bütün diskleri tarar; 30 dk–2 saat sürebilir, bu sırada oyun oynama">Tam tarama</button><button class="dugme ana" id="vrHizli" title="Virüslerin en çok saklandığı yerleri tarar; birkaç dakika sürer">Hızlı tarama</button></div></div>
+        <div class="satir-eylem" id="vrEylem"><button class="dugme" id="vrTam" title="30 dk–2 saat">Tam tarama</button><button class="dugme ana" id="vrHizli" title="Birkaç dakika">Hızlı tarama</button></div></div>
       <div id="vrTehdit"></div>
     </section>
     <section class="grup">
       <div class="grup-bas"><h2><svg class="ik"><use href="#i-kar"/></svg>Soğutma sağlığı</h2><button class="dugme kucuk" id="sgSifirla" title="Termal macunu/putty'yi yeniledikten sonra bas: yeni temel ölçüm alınır">Macunu yeniledim</button></div>
     <div class="kart" id="sgKart"><div class="ipucu">Yükleniyor…</div></div>
-    <p class="ipucu">Aynı güçteki sıcaklıklar kendiliğinden ölçülür; zamanla yükselirse macun ya da toz sorunu olabilir.</p>
+    <p class="ipucu">Zamanla yükselirse macun ya da toz.</p>
     </section>
     <section class="grup">
       <div class="grup-bas"><h2><svg class="ik"><use href="#i-baslat"/></svg>Başlangıçta açılanlar</h2><button class="dugme" id="basYenile">Yenile</button></div>
     <div class="bas-liste" id="basListe"><div class="ipucu">Yükleniyor…</div></div>
-    <p class="ipucu">Kapattığın program silinmez, sadece Windows'la birlikte başlamaz.</p>
+    <p class="ipucu">Kapatılan program silinmez.</p>
     </section>
 </div></section>
 
@@ -315,7 +315,7 @@ body>.guncel-bant{margin:10px 14px 0;flex:none}
   <small class="ipucu" id="fanNot">Feature Manager'ın Gelişmiş fan ayarının aynısı</small>
   <div class="fan-hazir"><button class="dugme kucuk" data-fan="fabrika">Fabrika</button><button class="dugme kucuk" data-fan="serin">Serin</button><button class="dugme kucuk" data-fan="cokserin">Çok serin</button></div>
   <div class="fan-izgara" id="fanIzgara"></div>
-  <p class="ipucu">Her sürgü, işlemci/ekran kartı o sıcaklığa gelince fanın döneceği hızdır. Daha yüksek = daha serin ama daha gürültülü. Sadece Yüksek Performans modunda etkilidir; 100 °C'de %90 kademesi sabittir.</p>
+  <p class="ipucu">Sadece Yüksek Performans modunda geçerli.</p>
   <div class="dugmeler"><button class="dugme ana" id="fanKaydet">Kaydet ve uygula</button></div>
 </div></div>
 <script>
@@ -472,7 +472,7 @@ function profFormAc(p) {
   const f = $('#profForm');
   f.innerHTML = `<label>Profil adı</label><input id="pfAd" placeholder="ör. LoL" value="${esc(p.ad)}">
     <label>Oyunun exe'si</label><input id="pfExe" placeholder="ör. League of Legends.exe" value="${esc(p.exe)}">
-    <small class="pf-not">Oyunun kısayolunu ya da exe'sini bu pencereye sürükleyip bırakabilirsin. Bu exe çalışmaya başlayınca profil açılır.</small>
+    <small class="pf-not">Exe'yi pencereye sürükleyebilirsin.</small>
     <label>Hazır listeden</label>${sec('pfOyun', '', [['', 'Seç (isteğe bağlı)…'], ...bil.map(b => [b[0], b[1]])])}
     <label>Mod</label>${sec('pfMod', p.mod, [['', 'Dokunma'], ['performans', 'Yüksek Performans'], ['dengeli', 'Dengeli'], ['silent', 'Silent'], ['pil', 'Süper Pil Ömrü']])}
     <label>Prizde güç modu</label>${sec('pfGuc', p.gucPriz, [['', 'Dokunma'], ['performans', 'En iyi performans'], ['dengeli', 'Dengeli'], ['verimli', 'En iyi güç verimliliği']])}
@@ -480,9 +480,9 @@ function profFormAc(p) {
     <label>Hız tavanı</label>${sec('pfTavan', p.maxMHz || 0, [[0, 'Dokunma (5,5 GHz)'], [5200, '5,2 GHz'], [5000, '5,0 GHz (önerilen)'], [4800, '4,8 GHz'], [4600, '4,6 GHz'], [4400, '4,4 GHz'], [4200, '4,2 GHz'], [4000, '4,0 GHz']])}
     <label>ThrottleStop gücü</label>${sec('pfTs', p.tsW || 0, [[0, 'Dokunma'], ...Array.from({ length: 46 }, (_, i) => 15 + i).concat([65, 70, 75, 80, 85]).map(w => [w, w + ' W'])])}
     <label>Oyun bitince</label>${sec('pfTsSonra', p.tsSonra || '', [['', `ThrottleStop ayarına dön${profVeri && profVeri.ts && profVeri.ts.pl1 ? ` (${profVeri.ts.pl1} W)` : ''}`], ['kaldir', '85 W (fabrika ayarına yakın)']])}
-    <label>Akıllı güç</label><label style="display:flex;gap:8px;align-items:center;color:var(--yazi)"><input type="checkbox" id="pfOto" style="width:auto"${p.otoAyar ? ' checked' : ''}> Yan uygulamalar açıksa maç başında yan watt'ını kullansın</label>
-    <small class="pf-not">Kalibrasyonla iki watt bulunur: sadece oyun açıkken ve yan uygulamalarla (görev çubuğunda açık olanlar). Açıksa, oyun başlarken o yan uygulamalardan biri açıksa yan watt'ı kullanılır; oyun içinde watt değişmez.</small>
-    <small class="pf-not">ThrottleStop ile işlemcinin gücünü sabitler (PL1 = PL2). Oyun açılınca ThrottleStop bu değerle yeniden başlar. Oyun kapanınca ya ThrottleStop'un kendi ayarına döner ya da 85 W'a çıkar (fabrika ayarında ölçülen en yüksek güce yakın; ThrottleStop'un kayıtlı ayarı değişmez). Oyundan önce ThrottleStop açıksa her durumda kendi ayarına döner.${(profVeri && profVeri.ts && !profVeri.ts.var) ? ' <b>ThrottleStop bulunamadı (İndirilenler\\ThrottleStop_9.6).</b>' : ''}</small>
+    <label>Akıllı güç</label><label style="display:flex;gap:8px;align-items:center;color:var(--yazi)"><input type="checkbox" id="pfOto" style="width:auto"${p.otoAyar ? ' checked' : ''}> Yan uygulama açıksa yan watt'ı</label>
+    <small class="pf-not">Yan uygulama açıksa oyun başında yan watt'ı kullanılır.</small>
+    <small class="pf-not">Oyun kapanınca ThrottleStop kendi ayarına ya da 85 W'a döner.${(profVeri && profVeri.ts && !profVeri.ts.var) ? ' <b>ThrottleStop bulunamadı (İndirilenler\\ThrottleStop_9.6).</b>' : ''}</small>
     <div class="dugmeler">${yeni ? '' : '<button class="dugme" id="pfSil">Sil</button>'}<button class="dugme" id="pfIptal">İptal</button><button class="dugme ana" id="pfKaydet">Kaydet</button></div>`;
   $('#pfOyun').onchange = e => { const b = bil.find(x => x[0] === e.target.value); if (b) { $('#pfExe').value = b[0]; if (!$('#pfAd').value.trim()) $('#pfAd').value = b[1]; } };
   f.classList.remove('gizli');
@@ -553,26 +553,23 @@ async function otoYukle() {
   el.forEach(x => {
     const exe = x.dataset.oto, e = d[exe] || {}, ac = x.dataset.otoAc === '1', l = (ak, yazi) => `<a href="#" data-ak="${ak}" data-exe="${esc(exe)}">${yazi}</a>`;
     let h;
-    if (c.kalibre && c.exe === exe) h = `<b>${c.tur === 'yan' ? 'Yan uygulamalı' : 'Temiz'} kalibrasyon sürüyor:</b> adım ${c.adim}/${c.adimSayisi}${c.w ? ` (${c.w} W)` : ''} · ${l('iptal', 'iptal')}`;
-    else if (e.kalibTur) h = `<b>Sonraki oyunda ${e.kalibTur === 'yan' ? 'yan uygulamalı' : 'temiz'} kalibrasyon</b> · ${e.kalibTur === 'yan' ? 'normalde açık tuttuğun uygulamaları (Dudescord vb.) aç, en az 10 dk oyna' : 'görev çubuğunda oyundan başka bir şey açık olmasın, en az 15 dk oyna'} · ${l('iptal', 'iptal')}`;
+    if (c.kalibre && c.exe === exe) h = `<b>Kalibrasyon:</b> adım ${c.adim}/${c.adimSayisi}${c.w ? ` (${c.w} W)` : ''} · ${l('iptal', 'iptal')}`;
+    else if (e.kalibTur) h = `<b>Sonraki oyunda kalibrasyon</b> (${e.kalibTur === 'yan' ? 'yan uygulamalar açık, ~10 dk' : 'sadece oyun, ~15 dk'}) · ${l('iptal', 'iptal')}`;
     else {
-      h = `Sadece oyun: <b>${e.temizW ? e.temizW + ' W' : '—'}</b>${e.temiz ? ` <span class="ipucu">(${e.temiz.tarih.slice(5)})</span>` : ''}`;
-      h += ` · Yan uygulamalarla: <b>${e.yanW ? e.yanW + ' W' : '—'}</b>${e.yanUyg && e.yanUyg.length ? ` <span class="ipucu">(${esc(e.yanUyg.join(', '))})</span>` : ''}`;
-      if (e.yan && e.yan.yeterli === false) h += ' <span class="vr-dikkat">denenen watt\'lar yetmedi, 2 W fazlası önerildi</span>';
-      if (e.yanW && !ac) h += '<br><span class="ipucu">Yan watt\'ı maçlarda kullanmak için profilde "Akıllı güç"ü aç</span>';
-      h += `<br>${l('temiz', e.temizW ? 'temiz kalibrasyonu yenile' : 'temiz kalibrasyon başlat')}`;
-      h += e.temizW ? ` · ${l('yan', e.yanW ? 'yan kalibrasyonu yenile' : 'yan uygulamalı kalibrasyon başlat')}` : ' · <span class="ipucu">yan uygulamalı kalibrasyon, temiz değer bulunduktan sonra açılır (onu başlangıç ve kıyas olarak kullanır)</span>';
+      h = `Sadece oyun: <b>${e.temizW ? e.temizW + ' W' : '—'}</b>`;
+      h += ` · Yan uygulamalarla: <b>${e.yanW ? e.yanW + ' W' : '—'}</b>`;
+      if (e.yanW && !ac) h += ' <span class="ipucu">(akıllı güç kapalı)</span>';
+      h += `<br>Kalibre et: ${l('temiz', 'sadece oyun')}${e.temizW ? ` · ${l('yan', 'yan uygulamalarla')}` : ''}`;
       if (e.temiz || e.yan) h += ` · <a href="#" data-ak-detay="${esc(exe)}">ayrıntı</a>`;
       h += `<div class="oto-detay" data-detay="${esc(exe)}" style="display:none">${e.temiz ? 'Temiz: ' + adim(e.temiz) : ''}${e.yan ? '<br>Yan: ' + adim(e.yan) : ''}</div>`;
     }
-    if (!(c.kalibre && c.exe === exe)) h += `<br><span class="ipucu">Şu an açık: ${(d.acik || []).length ? esc(d.acik.join(', ')) : 'oyun dışında bir şey yok'}</span>`;
-    if (e.sonOlay) h += `<br><span class="ipucu">Son: ${esc(e.sonOlay)}</span>`;
+    if (e.sonOlay) h += `<br><span class="ipucu">${esc(e.sonOlay)}</span>`;
     x.innerHTML = h;
   });
   document.querySelectorAll('[data-ak-detay]').forEach(a => a.onclick = ev => { ev.preventDefault(); const dd = document.querySelector(`[data-detay="${a.dataset.akDetay}"]`); if (dd) dd.style.display = dd.style.display === 'none' ? '' : 'none'; });
   document.querySelectorAll('[data-ak]').forEach(a => a.onclick = ev => { ev.preventDefault();
     yap(async () => { await api('/api/akilli', { islem: a.dataset.ak, exe: a.dataset.exe }); otoYukle(); },
-      { temiz: 'Sonraki oyunda temiz kalibrasyon: oyun dışındakileri kapat', yan: 'Sonraki oyunda yan uygulamalı kalibrasyon: yan uygulamaları açık tut', iptal: 'Kalibrasyon iptal' }[a.dataset.ak]); });
+      { temiz: 'Sonraki oyunda kalibrasyon', yan: 'Sonraki oyunda kalibrasyon', iptal: 'İptal' }[a.dataset.ak]); });
 }
 setInterval(() => { if (document.visibilityState === 'visible') otoYukle(); }, 15000);
 function profKaydet(p, mesaj) { yap(async () => { await api('/api/profil', p); profAnahtar = ''; }, mesaj); }
@@ -812,7 +809,7 @@ function vrCiz(d) {
 async function vrYukle() { try { vrCiz((await api('/api/virus')).durum); } catch (e) { $('#vrNot').textContent = 'Durum okunamadı: ' + e.message; } }
 const vrIslem = async (islem, mesaj) => { try { vrCiz((await api('/api/virus', { islem })).durum); if (mesaj) bildir(mesaj); } catch (e) { bildir(e.message, true); } };
 $('#vrHizli').onclick = () => vrIslem('hizli', 'Hızlı tarama başladı');
-$('#vrTam').onclick = () => { if (confirm('Tam tarama 30 dakika ile 2 saat sürebilir ve bu sürede bilgisayarı yavaşlatır. Başlasın mı?')) vrIslem('tam', 'Tam tarama başladı'); };
+$('#vrTam').onclick = () => { if (confirm('Tam tarama 30 dk–2 saat sürer. Başlasın mı?')) vrIslem('tam', 'Tam tarama başladı'); };
 $('#vrGuncelle').onclick = () => vrIslem('guncelle', 'Virüs tanımları indiriliyor');
 $('#vrEylem').addEventListener('click', e => { if (e.target.id === 'vrIptal') vrIslem('iptal', 'Tarama durduruluyor'); });
 // Sayfalar: ana sayfada el altındakiler, gerisi sekmelerde
