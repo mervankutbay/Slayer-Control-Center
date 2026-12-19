@@ -300,6 +300,10 @@ func akilliIzle() {
 		switch {
 		case oyunda && !oyundaydi:
 			oyundaydi, disZ = true, time.Time{}
+			if lobiHam == nil { // profil oyunla birlikte açıldı (ayrı istemci/lobi yok): şimdi bak
+				ham, adlar := acikUygulamalar(mac)
+				lobiAd, lobiHam = adlar, append([]string{}, ham...)
+			}
 			simdi := time.Now().Format("15:04")
 			ayarMu.Lock()
 			d := akilliDurumu(exe)
@@ -311,13 +315,13 @@ func akilliIzle() {
 				fallthrough
 			case tur == "temiz" && len(lobiHam) > 0:
 				tur = ""
-				d.SonOlay = simdi + " temiz kalibrasyon için sadece oyun açık olmalı (açık: " + strings.Join(lobiAd, ", ") + "); sonraki maça kaldı"
+				d.SonOlay = simdi + " temiz kalibrasyon için sadece oyun açık olmalı (açık: " + strings.Join(lobiAd, ", ") + "); sonraki oyuna kaldı"
 			case tur == "temiz":
 				sira = akilliSira
-				d.SonOlay = simdi + " temiz kalibrasyon maçı başladı (sadece oyun açık)"
+				d.SonOlay = simdi + " temiz kalibrasyon başladı (sadece oyun açık)"
 			case tur == "yan" && len(lobiHam) == 0:
 				tur = ""
-				d.SonOlay = simdi + " oyundan başka açık uygulama yoktu; yan kalibrasyon sonraki maça kaldı"
+				d.SonOlay = simdi + " oyundan başka açık uygulama yoktu; yan kalibrasyon sonraki oyuna kaldı"
 			case tur == "yan":
 				sira = yanSira(d.TemizW)
 				d.SonOlay = simdi + " yan uygulamalı kalibrasyon başladı (" + strings.Join(lobiAd, ", ") + ")"
@@ -330,9 +334,9 @@ func akilliIzle() {
 				}
 				macW, bulunan = akilliMacW(d, acik)
 				if macW > 0 {
-					d.SonOlay = simdi + " maç: " + itoa(macW) + " W (" + strings.Join(bulunan, ", ") + " açık)"
+					d.SonOlay = simdi + " oyun: " + itoa(macW) + " W (" + strings.Join(bulunan, ", ") + " açık)"
 				} else if p.TsW > 0 {
-					d.SonOlay = simdi + " maç: " + itoa(p.TsW) + " W (sadece oyun)"
+					d.SonOlay = simdi + " oyun: " + itoa(p.TsW) + " W (sadece oyun)"
 				}
 			}
 			ayarKaydet()
@@ -562,7 +566,7 @@ func akilliMacBitti(p *OyunProfili) {
 			ayarMu.Lock()
 			d := akilliDurumu(exe)
 			d.KalibTur = tur // yarım kaldı: sonraki maçta yeniden
-			d.SonOlay = time.Now().Format("15:04") + " kalibrasyon yarım kaldı (maç kısa sürdü), sonraki maçta tekrar"
+			d.SonOlay = time.Now().Format("15:04") + " kalibrasyon yarım kaldı (oyun kısa sürdü), sonraki oyunda tekrar"
 			ayarKaydet()
 			ayarMu.Unlock()
 		}
@@ -591,11 +595,11 @@ func akilliIslem(exe, islem string) {
 	switch islem {
 	case "kalibre", "temiz":
 		d.KalibTur = "temiz"
-		d.SonOlay = simdi + " sonraki maç temiz kalibrasyon (sadece oyun açık olsun)"
+		d.SonOlay = simdi + " sonraki oyunda temiz kalibrasyon (sadece oyun açık olsun)"
 	case "yan":
 		if d.TemizW > 0 {
 			d.KalibTur = "yan"
-			d.SonOlay = simdi + " sonraki maç yan uygulamalı kalibrasyon (yan programları açık tut)"
+			d.SonOlay = simdi + " sonraki oyunda yan uygulamalı kalibrasyon (yan uygulamaları açık tut)"
 		}
 	case "iptal":
 		d.KalibTur = ""

@@ -481,7 +481,7 @@ function profFormAc(p) {
     <label>ThrottleStop gücü</label>${sec('pfTs', p.tsW || 0, [[0, 'Dokunma'], ...Array.from({ length: 46 }, (_, i) => 15 + i).concat([65, 70, 75, 80, 85]).map(w => [w, w + ' W'])])}
     <label>Oyun bitince</label>${sec('pfTsSonra', p.tsSonra || '', [['', `ThrottleStop ayarına dön${profVeri && profVeri.ts && profVeri.ts.pl1 ? ` (${profVeri.ts.pl1} W)` : ''}`], ['kaldir', '85 W (fabrika ayarına yakın)']])}
     <label>Akıllı güç</label><label style="display:flex;gap:8px;align-items:center;color:var(--yazi)"><input type="checkbox" id="pfOto" style="width:auto"${p.otoAyar ? ' checked' : ''}> Yan uygulamalar açıksa maç başında yan watt'ını kullansın</label>
-    <small class="pf-not">Bir kalibrasyon maçında (ARAM önerilir) ThrottleStop watt'ını 2,5 dakikalık adımlarla 20–45 W arasında dener, FPS'i en iyiyle aynı tutan en düşük watt'ı seçer. Sonraki maçlarda maç yüklenirken arka planda açık olanlara (sesli sohbet, tarayıcı…) bakıp gerekiyorsa watt ekler. Aşağıdaki watt lobi/istemci için kalır.</small>
+    <small class="pf-not">Kalibrasyonla iki watt bulunur: sadece oyun açıkken ve yan uygulamalarla (görev çubuğunda açık olanlar). Açıksa, oyun başlarken o yan uygulamalardan biri açıksa yan watt'ı kullanılır; oyun içinde watt değişmez.</small>
     <small class="pf-not">ThrottleStop ile işlemcinin gücünü sabitler (PL1 = PL2). Oyun açılınca ThrottleStop bu değerle yeniden başlar. Oyun kapanınca ya ThrottleStop'un kendi ayarına döner ya da 85 W'a çıkar (fabrika ayarında ölçülen en yüksek güce yakın; ThrottleStop'un kayıtlı ayarı değişmez). Oyundan önce ThrottleStop açıksa her durumda kendi ayarına döner.${(profVeri && profVeri.ts && !profVeri.ts.var) ? ' <b>ThrottleStop bulunamadı (İndirilenler\\ThrottleStop_9.6).</b>' : ''}</small>
     <div class="dugmeler">${yeni ? '' : '<button class="dugme" id="pfSil">Sil</button>'}<button class="dugme" id="pfIptal">İptal</button><button class="dugme ana" id="pfKaydet">Kaydet</button></div>`;
   $('#pfOyun').onchange = e => { const b = bil.find(x => x[0] === e.target.value); if (b) { $('#pfExe').value = b[0]; if (!$('#pfAd').value.trim()) $('#pfAd').value = b[1]; } };
@@ -554,14 +554,14 @@ async function otoYukle() {
     const exe = x.dataset.oto, e = d[exe] || {}, ac = x.dataset.otoAc === '1', l = (ak, yazi) => `<a href="#" data-ak="${ak}" data-exe="${esc(exe)}">${yazi}</a>`;
     let h;
     if (c.kalibre && c.exe === exe) h = `<b>${c.tur === 'yan' ? 'Yan uygulamalı' : 'Temiz'} kalibrasyon sürüyor:</b> adım ${c.adim}/${c.adimSayisi}${c.w ? ` (${c.w} W)` : ''} · ${l('iptal', 'iptal')}`;
-    else if (e.kalibTur) h = `<b>Sonraki maç ${e.kalibTur === 'yan' ? 'yan uygulamalı' : 'temiz'} kalibrasyon</b> · ${e.kalibTur === 'yan' ? 'yan programları (Dudescord vb.) açık tut' : 'oyun dışında her şeyi kapat'}, ARAM önerilir · ${l('iptal', 'iptal')}`;
+    else if (e.kalibTur) h = `<b>Sonraki oyunda ${e.kalibTur === 'yan' ? 'yan uygulamalı' : 'temiz'} kalibrasyon</b> · ${e.kalibTur === 'yan' ? 'normalde açık tuttuğun uygulamaları (Dudescord vb.) aç, en az 10 dk oyna' : 'görev çubuğunda oyundan başka bir şey açık olmasın, en az 15 dk oyna'} · ${l('iptal', 'iptal')}`;
     else {
       h = `Sadece oyun: <b>${e.temizW ? e.temizW + ' W' : '—'}</b>${e.temiz ? ` <span class="ipucu">(${e.temiz.tarih.slice(5)})</span>` : ''}`;
       h += ` · Yan uygulamalarla: <b>${e.yanW ? e.yanW + ' W' : '—'}</b>${e.yanUyg && e.yanUyg.length ? ` <span class="ipucu">(${esc(e.yanUyg.join(', '))})</span>` : ''}`;
       if (e.yan && e.yan.yeterli === false) h += ' <span class="vr-dikkat">denenen watt\'lar yetmedi, 2 W fazlası önerildi</span>';
       if (e.yanW && !ac) h += '<br><span class="ipucu">Yan watt\'ı maçlarda kullanmak için profilde "Akıllı güç"ü aç</span>';
       h += `<br>${l('temiz', e.temizW ? 'temiz kalibrasyonu yenile' : 'temiz kalibrasyon başlat')}`;
-      if (e.temizW) h += ` · ${l('yan', e.yanW ? 'yan kalibrasyonu yenile' : 'yan uygulamalı kalibrasyon başlat')}`;
+      h += e.temizW ? ` · ${l('yan', e.yanW ? 'yan kalibrasyonu yenile' : 'yan uygulamalı kalibrasyon başlat')}` : ' · <span class="ipucu">yan uygulamalı kalibrasyon, temiz değer bulunduktan sonra açılır (onu başlangıç ve kıyas olarak kullanır)</span>';
       if (e.temiz || e.yan) h += ` · <a href="#" data-ak-detay="${esc(exe)}">ayrıntı</a>`;
       h += `<div class="oto-detay" data-detay="${esc(exe)}" style="display:none">${e.temiz ? 'Temiz: ' + adim(e.temiz) : ''}${e.yan ? '<br>Yan: ' + adim(e.yan) : ''}</div>`;
     }
@@ -572,7 +572,7 @@ async function otoYukle() {
   document.querySelectorAll('[data-ak-detay]').forEach(a => a.onclick = ev => { ev.preventDefault(); const dd = document.querySelector(`[data-detay="${a.dataset.akDetay}"]`); if (dd) dd.style.display = dd.style.display === 'none' ? '' : 'none'; });
   document.querySelectorAll('[data-ak]').forEach(a => a.onclick = ev => { ev.preventDefault();
     yap(async () => { await api('/api/akilli', { islem: a.dataset.ak, exe: a.dataset.exe }); otoYukle(); },
-      { temiz: 'Sonraki maç temiz kalibrasyon: oyun dışındakileri kapat', yan: 'Sonraki maç yan uygulamalı kalibrasyon: yan programları açık tut', iptal: 'Kalibrasyon iptal' }[a.dataset.ak]); });
+      { temiz: 'Sonraki oyunda temiz kalibrasyon: oyun dışındakileri kapat', yan: 'Sonraki oyunda yan uygulamalı kalibrasyon: yan uygulamaları açık tut', iptal: 'Kalibrasyon iptal' }[a.dataset.ak]); });
 }
 setInterval(() => { if (document.visibilityState === 'visible') otoYukle(); }, 15000);
 function profKaydet(p, mesaj) { yap(async () => { await api('/api/profil', p); profAnahtar = ''; }, mesaj); }
