@@ -1,10 +1,10 @@
 {
-  "surum": 20261255,
-  "ad": "18 Aralık 2026 · 13",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261255.exe",
-  "sha256": "3473ff74b42d94cecc0895bc7e6291f204bbcb608185ee07c18c461003fb0d9f",
-  "boyut": 7754240,
-  "notlar": "Virüs taraması eklendi.",
+  "surum": 20261256,
+  "ad": "19 Aralık 2026",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261256.exe",
+  "sha256": "f856ee82870f7808eb09a377c94aa1b650b45739cabfcda1888da68996f03786",
+  "boyut": 7755776,
+  "notlar": "Oyun kayıtları listesi yeni raporu kaçırmıyor.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
