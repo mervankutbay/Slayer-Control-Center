@@ -257,9 +257,7 @@ func akilliTS(w int, kaldir bool) {
 }
 
 func akilliIzle() {
-	var arkaOnce map[uint32]surecAnlik
-	var arkaZ time.Time
-	var lobiAd, lobiHam []string // maç öncesi son ölçümde açık yan programlar
+	var lobiAd, lobiHam []string // maç öncesi görev çubuğunda açık olan uygulamalar
 	oyundaydi := false
 	var disZ time.Time
 	tik := 0
@@ -283,26 +281,21 @@ func akilliIzle() {
 			if oyundaydi || akCanli.exe != "" {
 				akilliMacBitti(nil)
 			}
-			oyundaydi, arkaOnce = false, nil
+			oyundaydi, lobiAd, lobiHam = false, nil, nil
 			continue
 		}
 		exe := strings.ToLower(p.Exe)
 		mac := otoMacAdi(exe)
-		acik := surecAdlari()
-		oyunda := acik[mac]
-		// arka plan: 10 sn'de bir (sadece gösterim ve kalibrasyon kaydı için)
-		if tik%5 == 0 || arkaOnce == nil {
-			ms, adlar, ham, yeni := arkaOlc(arkaOnce, time.Since(arkaZ).Seconds(), mac)
-			if arkaOnce != nil {
-				if !oyunda {
-					lobiAd, lobiHam = adlar, ham
-				}
-				ayarMu.Lock()
-				d := akilliDurumu(exe)
-				d.SonArkaMs, d.SonArka = ms, adlar
-				ayarMu.Unlock()
+		oyunda := surecAdlari()[mac]
+		// açık uygulamalar (görev çubuğu): 10 sn'de bir; maç öncesi son görülen hali kalibrasyona yazılır
+		if tik%5 == 0 || !oyunda && lobiHam == nil {
+			ham, adlar := acikUygulamalar(mac)
+			if !oyunda {
+				lobiAd, lobiHam = adlar, append([]string{}, ham...)
 			}
-			arkaOnce, arkaZ = yeni, time.Now()
+			ayarMu.Lock()
+			akilliDurumu(exe).SonArka = adlar
+			ayarMu.Unlock()
 		}
 		switch {
 		case oyunda && !oyundaydi:
@@ -316,21 +309,25 @@ func akilliIzle() {
 			case tur == "yan" && d.TemizW <= 0:
 				tur, d.KalibTur = "temiz", "temiz" // önce temiz watt lazım
 				fallthrough
+			case tur == "temiz" && len(lobiHam) > 0:
+				tur = ""
+				d.SonOlay = simdi + " temiz kalibrasyon için sadece oyun açık olmalı (açık: " + strings.Join(lobiAd, ", ") + "); sonraki maça kaldı"
 			case tur == "temiz":
 				sira = akilliSira
-				d.SonOlay = simdi + " temiz kalibrasyon maçı başladı"
-				if len(lobiAd) > 0 {
-					d.SonOlay += " (açık: " + strings.Join(lobiAd, ", ") + ")"
-				}
+				d.SonOlay = simdi + " temiz kalibrasyon maçı başladı (sadece oyun açık)"
 			case tur == "yan" && len(lobiHam) == 0:
 				tur = ""
-				d.SonOlay = simdi + " yan program açık değildi; yan kalibrasyon sonraki maça kaldı"
+				d.SonOlay = simdi + " oyundan başka açık uygulama yoktu; yan kalibrasyon sonraki maça kaldı"
 			case tur == "yan":
 				sira = yanSira(d.TemizW)
 				d.SonOlay = simdi + " yan uygulamalı kalibrasyon başladı (" + strings.Join(lobiAd, ", ") + ")"
 			}
 			macW, bulunan := 0, []string(nil)
 			if tur == "" && p.OtoAyar {
+				acik := map[string]bool{}
+				for _, h := range lobiHam {
+					acik[h] = true
+				}
 				macW, bulunan = akilliMacW(d, acik)
 				if macW > 0 {
 					d.SonOlay = simdi + " maç: " + itoa(macW) + " W (" + strings.Join(bulunan, ", ") + " açık)"
