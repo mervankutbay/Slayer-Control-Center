@@ -1232,7 +1232,9 @@ func main() {
 		return
 	}
 	dpiFarkinda()
+	cokusKaydiKur()
 	ayarYukle()
+	olay("başladı · " + surumAd)
 	oturum := filepath.Join(klasor(), "oturum")
 
 	dinleyici, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
@@ -1308,6 +1310,7 @@ func main() {
 
 // Tamamen kapat: sınırları geri al, simgeyi kaldır
 func cikis() {
+	olay("tamamen kapatıldı")
 	cikisHazirla()
 	os.Exit(0)
 }

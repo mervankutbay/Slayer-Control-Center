@@ -113,6 +113,7 @@ func profilUygula(p OyunProfili) {
 	ayarMu.Lock()
 	ilk := profAktif == nil // başka bir profilden geçiyorsak oyundan önceki hâli koru
 	profAktif = &p
+	go olay("profil açıldı: " + p.Ad)
 	if ilk {
 		profOncekiGuc = ayar.GucPriz
 		if p.Mod != "" && onceki != "" && onceki != p.Mod {
@@ -146,6 +147,9 @@ func profilBitir() {
 	p := profAktif
 	onceki, oncekiGuc := ayar.ProfilOncekiMod, profOncekiGuc
 	profAktif = nil
+	if p != nil {
+		go olay("profil kapandı: " + p.Ad)
+	}
 	ayar.ProfilOncekiMod = ""
 	ayarKaydet()
 	ayarMu.Unlock()

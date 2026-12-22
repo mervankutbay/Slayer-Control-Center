@@ -139,6 +139,9 @@ func webviewDongusu() {
 			webviewGosterIc()
 			return 0
 		case wmKapat:
+			if wv.hwnd != 0 {
+				olay("pencere uygulama tarafından kapatıldı")
+			}
 			webviewKapatIc()
 			return 0
 		case wmIslem:
@@ -230,6 +233,7 @@ func pencereIslem(islem, yon int) {
 			pShowWindow.Call(h, 3) // SW_MAXIMIZE
 		}
 	case 4:
+		olay("pencere: kapat düğmesi")
 		pPostMessage.Call(h, 0x0010 /* WM_CLOSE */, 0, 0)
 	case 5:
 		if yon >= 10 && yon <= 17 {
@@ -267,7 +271,12 @@ func webviewPencereProc(hwnd, msg, wp, lp uintptr) uintptr {
 		r := (*[4]int32)(unsafe.Pointer(lp))
 		pSetWindowPos.Call(hwnd, 0, uintptr(r[0]), uintptr(r[1]), uintptr(r[2]-r[0]), uintptr(r[3]-r[1]), 0x0004|0x0010)
 		return 0
+	case 0x0112: // WM_SYSCOMMAND
+		if wp&0xFFF0 == 0xF060 { // SC_CLOSE: Alt+F4 ya da görev çubuğundan kapat
+			olay("pencere: Alt+F4 / görev çubuğundan kapat")
+		}
 	case 0x0010: // WM_CLOSE: pencereyi kapat (uygulama tepside çalışmaya devam eder), belleği bırak
+		olay("pencere kapandı")
 		pencereKonumKaydet(hwnd)
 		webviewKapatIc()
 		return 0
@@ -331,6 +340,7 @@ func webviewGosterIc() {
 	}
 	pSetWindowPos.Call(hwnd, 0, 0, 0, 0, 0, 0x0027 /* NOSIZE|NOMOVE|NOZORDER|FRAMECHANGED */)
 	wv.hwnd = hwnd
+	olay("pencere açıldı")
 	pShowWindow.Call(hwnd, 5)
 	pSetForegroundWin.Call(hwnd)
 	ch := yeniIsleyici(func(hr, ctrl uintptr) {

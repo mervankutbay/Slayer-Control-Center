@@ -454,7 +454,9 @@ func ozetGosterIc(ac bool, hInst uintptr, sinif, ad *uint16) {
 		ozetMu.Lock()
 		ozetHwnd = h
 		ozetMu.Unlock()
+		olay("özet ekranı açıldı")
 	} else if !ac && h != 0 {
+		olay("özet ekranı kapandı")
 		ozetMu.Lock()
 		ozetHwnd = 0
 		ozetMu.Unlock()
