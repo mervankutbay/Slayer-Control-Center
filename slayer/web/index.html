@@ -134,7 +134,7 @@ body.surukle::after{content:"Bırak: bu oyun için profil oluştur";position:fix
 .sg-liste{display:flex;flex-direction:column}.sg-satir{display:flex;align-items:center;gap:10px;padding:9px 4px;flex-wrap:wrap}.sg-satir+.sg-satir{border-top:1px solid var(--cizgi)}
 .sg-ad{flex:1 1 170px;min-width:150px;display:flex;flex-direction:column;gap:1px}.sg-ad b{font-weight:600}.sg-ad small{font-size:11.5px}
 .sg-degerler{display:flex;gap:4px;margin-left:auto}.sg-deger{width:62px;text-align:right;display:flex;flex-direction:column}.sg-deger small{color:var(--soluk);font-size:10.5px;white-space:nowrap}.sg-deger b{font-weight:600;font-variant-numeric:tabular-nums}
-.sg-satir.sg-tasinan{opacity:.6;background:var(--kart2);border-radius:8px}
+.sg-ust{display:flex;flex-direction:column;gap:2px;padding:2px 4px 8px}.sg-deger{width:78px}
 .sg-tut{cursor:grab;touch-action:none;color:var(--soluk);user-select:none;font-size:15px}.sg-iyi{color:var(--yesil)}.sg-dikkat{color:var(--turuncu2)}.sg-uyari{color:var(--kirmizi);font-weight:600}
 
 .sekmeler{display:flex;gap:4px;padding:8px 14px 0;border-bottom:1px solid var(--cizgi);flex:none;overflow:hidden}
@@ -267,7 +267,6 @@ body>.guncel-bant{margin:10px 14px 0;flex:none}
     <section class="grup">
       <div class="grup-bas"><h2><svg class="ik"><use href="#i-kar"/></svg>Soğutma sağlığı</h2><button class="dugme kucuk" id="sgSifirla" title="Termal macunu/putty'yi yeniledikten sonra bas: yeni temel ölçüm alınır">Macunu yeniledim</button></div>
     <div class="kart" id="sgKart"><div class="ipucu">Yükleniyor…</div></div>
-    <p class="ipucu">Zamanla yükselirse macun ya da toz.</p>
     </section>
     <section class="grup">
       <div class="grup-bas"><h2><svg class="ik"><use href="#i-baslat"/></svg>Başlangıçta açılanlar</h2><button class="dugme" id="basYenile">Yenile</button></div>
@@ -696,39 +695,25 @@ $('#guncelDenetle').onclick = () => { $('#surumNot').textContent = 'Denetleniyor
 $('#guncelKur').onclick = () => { $('#guncelKur').disabled = true; yap(async () => { await api('/api/guncelle', { islem: 'kur' }); bildir('Güncelleniyor, birkaç saniye içinde yeniden açılacak…'); }, null).finally(() => setTimeout(() => $('#guncelKur').disabled = false, 15000)); };
 guncelYukle(); setInterval(guncelYukle, 10 * 60 * 1000);
 // 🧊 Soğutma sağlığı
-const sgSeviye = { iyi: ['sg-iyi', 'İyi'], dikkat: ['sg-dikkat', 'Biraz ısınmış'], uyari: ['sg-uyari', 'Macun bozuluyor olabilir'], temel: ['', 'Temel alındı'], toplaniyor: ['', 'Veri toplanıyor'] };
 const tarihKisa = g => g ? new Date(g + 'T12:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : '';
+const sgSinif = f => f >= 5 ? 'sg-uyari' : f >= 3 ? 'sg-dikkat' : 'sg-iyi';
+const sgIsaret = f => (f > 0 ? '+' : '') + f.toFixed(1) + '°';
 function sgCiz(s) {
-  const k = $('#sgKart');
-  if (!s.satirlar || !s.satirlar.length) { k.innerHTML = `<div class="ipucu">Henüz sabit yük ölçümü yok. Özet ekranı açıkken normal kullandıkça birikir (temel: ${tarihKisa(s.temelTarih)}'ten beri).</div>`; return; }
-  const ipu = v => v && v.n ? `${Math.round(v.n / 6)} dk ölçüm${v.mhz ? `, en çok ${(v.mhz / 1000).toFixed(2)} GHz` : ''}` : '';
-  const d = (ad, v, ek = '') => `<div class="sg-deger" title="${ipu(v)}${ek}"><small>${ad}</small><b>${v && v.n ? v.t.toFixed(1) + '°' : '—'}</b></div>`;
-  let html = '<div class="sg-liste">';
-  for (const r of s.satirlar) {
-    const [sinif, yazi] = sgSeviye[r.seviye] || ['', r.seviye];
-    const fark = `<div class="sg-deger" title="${r.ayFark != null ? `Geçen aya göre ${r.ayFark > 0 ? '+' : ''}${r.ayFark.toFixed(1)} °C` : ''}"><small>Fark</small><b class="${sinif}">${r.fark != null ? (r.fark > 0 ? '+' : '') + r.fark.toFixed(1) + '°' : '—'}</b></div>`;
-    const ad = `${r.bant[0] === 'G' ? 'Ekran kartı' : 'İşlemci'} · ${modAd[r.mod] || r.mod} · ${r.bant.replace('G', '')} W${{ '15': ' boşta', 'G15': ' boşta', '50': ' oyun' }[r.bant] || ''}`;
-    const tem = r.temel && r.temel.bas ? ` · ${tarihKisa(r.temel.bas)}–${tarihKisa(r.temel.son)}` : '';
-    html += `<div class="sg-satir" data-a="${r.anahtar}"><span class="sg-tut" title="Tutup sürükle">⠿</span><div class="sg-ad"><b>${ad}</b><small class="${sinif || 'ipucu'}">${yazi}</small></div><div class="sg-degerler">${d('Temel', r.temel, tem)}${d('Geçen ay', r.gecenAy)}${d('7 gün', r.son7)}${fark}</div></div>`;
+  const k = $('#sgKart'), h = s.hava || {};
+  const hava = h.sicaklik != null ? `Dış hava ${h.sicaklik.toFixed(0)} °C${h.yer ? ' · ' + esc(h.yer) : ''}` : 'Dış hava alınamadı';
+  let ust;
+  if (!s.hazir) {
+    const d = Object.entries(s.temelDurum || {}).map(([a, n]) => `${esc(a)} ${n}`).join(', ');
+    ust = `<b>Temel toplanıyor</b> · ${s.temelGun}/${s.temelGunHedef} gün · ${s.temelOlcum} ölçüm${d ? ` <span class="ipucu">(${d})</span>` : ''}`;
+  } else if (s.yorum) ust = `<b class="sg-${s.yorum.seviye}">${esc(s.yorum.metin)}</b>`;
+  else ust = '<b>Temel hazır</b> · karşılaştırma için yeni ölçümler bekleniyor';
+  let html = `<div class="sg-ust">${ust}<small class="ipucu">${hava} · temel ${tarihKisa(s.temelTarih)}</small></div>`;
+  if ((s.satirlar || []).length) {
+    const d = (ad, f, olc, bek) => `<div class="sg-deger" title="Ölçülen ${olc.toFixed(1)}°, beklenen ${bek.toFixed(1)}°"><small>${ad}</small><b class="${sgSinif(f)}">${sgIsaret(f)}</b></div>`;
+    html += '<div class="sg-liste">' + s.satirlar.map(r => `<div class="sg-satir"><div class="sg-ad"><b>${esc(r.durum)} · ${modAd[r.mod] || r.mod}</b><small class="ipucu">İşlemci ${r.cw} W · Ekran kartı ${r.gw} W · ${r.n} dk</small></div><div class="sg-degerler">${d('İşlemci', r.cpuFark, r.cc, r.ccBek)}${d('Ekran kartı', r.gpuFark, r.gc, r.gcBek)}</div></div>`).join('') + '</div>';
   }
-  k.innerHTML = html + '</div>' + (s.satirlar.some(r => r.seviye === 'uyari') ? '<div class="ipucu sg-uyari" style="margin-top:8px">Aynı güçte daha sıcak: macun bozulmuş ya da fanlar tozlanmış olabilir.</div>' : '');
+  k.innerHTML = html;
 }
-let sgSurukle = null;
-$('#sgKart').addEventListener('pointerdown', e => {
-  const tut = e.target.closest('.sg-tut'); if (!tut) return; e.preventDefault();
-  sgSurukle = tut.closest('.sg-satir'); sgSurukle.classList.add('sg-tasinan'); tut.setPointerCapture(e.pointerId);
-});
-$('#sgKart').addEventListener('pointermove', e => {
-  if (!sgSurukle) return;
-  const tr = document.elementFromPoint(e.clientX, e.clientY)?.closest('#sgKart .sg-satir'); if (!tr || tr === sgSurukle) return;
-  const k = tr.getBoundingClientRect(); tr.parentNode.insertBefore(sgSurukle, e.clientY > k.top + k.height / 2 ? tr.nextSibling : tr);
-});
-const sgBirak = () => {
-  if (!sgSurukle) return; const tbody = sgSurukle.parentNode; sgSurukle.classList.remove('sg-tasinan'); sgSurukle = null;
-  const sira = [...tbody.querySelectorAll('.sg-satir')].map(x => x.dataset.a);
-  api('/api/sogutma', { islem: 'sira', sira }).catch(() => bildir('Sıra kaydedilemedi'));
-};
-$('#sgKart').addEventListener('pointerup', sgBirak); $('#sgKart').addEventListener('pointercancel', sgBirak);
 $('#yedekAl').addEventListener('click', async () => {
   try { const r = await api('/api/yedek', { islem: 'al' }); $('#yedekNot').textContent = 'Kaydedildi: masaüstü' + (r.yollar.length > 1 ? ' + USB' : ''); bildir('Yedek alındı'); }
   catch (e) { bildir('Yedek alınamadı: ' + (e.message || e)); }
@@ -771,7 +756,7 @@ $('#temizTara').addEventListener('click', async () => {
   } catch (e) { $('#temizNot').textContent = 'Taranamadı: ' + (e.message || e); }
   $('#temizTara').disabled = false;
 });
-async function sgYukle() { if (sgSurukle) return; try { sgCiz(await api('/api/sogutma')); } catch { } }
+async function sgYukle() { try { sgCiz(await api('/api/sogutma')); } catch { } }
 $('#sgSifirla').onclick = () => { if (!confirm('Macunu/putty\'yi yeniledin mi? Yeni temel ölçüm bugünden başlar.')) return; yap(async () => { sgCiz(await api('/api/sogutma', { islem: 'sifirla' })); }, 'Yeni temel ölçüm bugünden başlıyor'); };
 sgYukle(); setInterval(sgYukle, 5 * 60 * 1000);
 kayitlariYukle();

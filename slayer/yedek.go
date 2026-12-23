@@ -21,7 +21,8 @@ type slayerYedek struct {
 	Tarih      string          `json:"tarih"`
 	Ayar       json.RawMessage `json:"ayar"`
 	Sogutma    json.RawMessage `json:"sogutma,omitempty"`
-	TsIni      []byte          `json:"tsIniB64,omitempty"` // ham bayt (ini ANSI kodlamalı, Türkçe yol bozulmasın): base64
+	SgOlcum    []byte          `json:"sogutmaOlcumB64,omitempty"` // sogutma-olcum.csv
+	TsIni      []byte          `json:"tsIniB64,omitempty"`        // ham bayt (ini ANSI kodlamalı, Türkçe yol bozulmasın): base64
 	Otomatik   bool            `json:"otomatik"`
 	TsOtomatik bool            `json:"tsOtomatik"`
 }
@@ -45,6 +46,7 @@ func yedekAl() ([]string, error) {
 	ayarMu.Unlock()
 	sgMu.Lock()
 	y.Sogutma, _ = json.Marshal(sgVeri)
+	y.SgOlcum, _ = os.ReadFile(sgCsvYolu())
 	sgMu.Unlock()
 	if p := tsIniYolu(); p != "" {
 		if b, err := os.ReadFile(p); err == nil {
@@ -80,7 +82,7 @@ func yedekYukle(icerik string) error {
 		return errors.New("yedekteki ayarlar okunamadı")
 	}
 	var sg sogutmaVeri
-	sgVar := len(y.Sogutma) > 0 && json.Unmarshal(y.Sogutma, &sg) == nil && sg.Gun != nil
+	sgVar := len(y.Sogutma) > 0 && json.Unmarshal(y.Sogutma, &sg) == nil && sg.Temel != ""
 
 	// ThrottleStop.ini: ThrottleStop kapanırken ini'yi yeniden yazar, önce kapat
 	if len(y.TsIni) > 0 {
@@ -104,7 +106,11 @@ func yedekYukle(icerik string) error {
 	if sgVar {
 		sgMu.Lock()
 		sgVeri, sgKirli = sg, true
+		if len(y.SgOlcum) > 0 {
+			os.WriteFile(sgCsvYolu(), y.SgOlcum, 0o644)
+		}
 		sgMu.Unlock()
+		sogutmaKaydet()
 	}
 	// her şey (fan eğrisi, şarj sınırı, profiller, özet ekranı) açılışta uygulansın diye yeniden başla
 	go func() {

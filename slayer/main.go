@@ -82,6 +82,7 @@ func mesaj(baslik, metin string) {
 type Ayar struct {
 	WinKilit            bool                    `json:"winKilit"`
 	SogutmaSira         []string                `json:"sogutmaSira,omitempty"` // soğutma sağlığı satır sırası (sürükle-bırak)
+	HavaKonum           havaKonum               `json:"havaKonum,omitempty"`   // dış hava için konum (bir kez bulunur)
 	FanEgrisi           *fanEgrisi              `json:"fanEgrisi,omitempty"`   // Yüksek Performans fan eğrisi; nil = fabrika
 	PilSinir            int                     `json:"pilSinir,omitempty"`    // seçilen şarj sınırı (60/80/100); 0 = hiç seçilmedi
 	Ozet                bool                    `json:"ozet"`                  // özet ekranı açık
@@ -1278,6 +1279,7 @@ func main() {
 	go akilliIzle()
 	go vanguardIzle()
 	go sogutmaIzle()
+	go havaIzle()
 	go pilIzle()
 	go fanEgrisiAcilis()
 	go guncellemeIzle()
