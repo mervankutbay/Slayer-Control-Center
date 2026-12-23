@@ -166,9 +166,9 @@ body>.guncel-bant{margin:10px 14px 0;flex:none}
 .fan-kutu{--fa:#ff7a1a;--fb:#ffb070;--fk:#ff3b30;--fz:#2b2c32;transition:border-color .5s}
 .fan-kutu.buz{--fa:#59c8ff;--fb:#dff6ff;--fk:#dff6ff;border-color:#59c8ff}
 .fan-kutu.buz .fan-bilgi b{color:#bfeaff}
-.fan-cark{width:64px;height:64px;flex:none}.fan-cark *{transition:fill .6s,stroke .6s}
-.fan-cark .don{animation:fanDon var(--d,1s) linear infinite;transform-box:view-box;transform-origin:50% 50%}
-.fan-kutu.duruyor .fan-cark .don{animation-play-state:paused}
+.fan-cark{width:64px;height:64px;flex:none;position:relative}.fan-cark svg{position:absolute;inset:0;width:100%;height:100%}.fan-cark svg *{transition:fill .6s,stroke .6s}
+.fan-cark .fc-don{animation:fanDon var(--d,1s) linear infinite;will-change:transform}
+.fan-kutu.duruyor .fan-cark .fc-don,body.gizli .fan-cark .fc-don{animation-play-state:paused}
 .fan-cark .ayaz{opacity:0;transition:opacity .6s}.fan-kutu.buz .fan-cark .ayaz{opacity:1}
 .fan-kutu.buz .fan-cubuk i{background:#59c8ff}
 .boost-dugme.acik{background:#59c8ff!important;border-color:#59c8ff!important;color:#06263a!important;box-shadow:0 0 14px rgba(89,200,255,.45)!important}
@@ -222,8 +222,8 @@ body>.guncel-bant{margin:10px 14px 0;flex:none}
    <div class="sabit">
     <div class="baslik-satir"><h2>Fanlar</h2><button class="boost-dugme" id="boost" title="Fanları tam hıza al"><svg class="ik"><use href="#i-fan"/></svg>Boost</button></div>
     <div class="fanlar">
-      <div class="fan-kutu duruyor" id="fanC"><svg class="fan-cark" viewBox="0 0 130 130"></svg><div class="fan-bilgi"><small>İşlemci fanı</small><b id="fanCR">–</b><div class="fan-cubuk"><i id="fanCI"></i></div></div></div>
-      <div class="fan-kutu duruyor" id="fanG"><svg class="fan-cark" viewBox="0 0 130 130"></svg><div class="fan-bilgi"><small>Ekran kartı fanı</small><b id="fanGR">–</b><div class="fan-cubuk"><i id="fanGI"></i></div></div></div>
+      <div class="fan-kutu duruyor" id="fanC"><div class="fan-cark"><svg class="fc-sabit" viewBox="0 0 130 130"></svg><svg class="fc-don" viewBox="0 0 130 130"></svg></div><div class="fan-bilgi"><small>İşlemci fanı</small><b id="fanCR">–</b><div class="fan-cubuk"><i id="fanCI"></i></div></div></div>
+      <div class="fan-kutu duruyor" id="fanG"><div class="fan-cark"><svg class="fc-sabit" viewBox="0 0 130 130"></svg><svg class="fc-don" viewBox="0 0 130 130"></svg></div><div class="fan-bilgi"><small>Ekran kartı fanı</small><b id="fanGR">–</b><div class="fan-cubuk"><i id="fanGI"></i></div></div></div>
     </div>
     <div class="baslik-satir"><h2>Modlar</h2><span class="ipucu" id="modNot"></span></div>
     <div class="modlar" id="modlar">
@@ -835,15 +835,19 @@ $('#vrGuncelle').onclick = () => vrIslem('guncelle', 'Virüs tanımları indiril
 $('#vrEylem').addEventListener('click', e => { if (e.target.id === 'vrIptal') vrIslem('iptal', 'Tarama durduruluyor'); });
 
 // Fanlar ve boost: shuriken çark, parçalı halka (devir), boost'ta buz rengi
-const shuriken = (() => {
+// sabit katman (halka, ayaz) bir kez çizilir; dönen bıçaklar ayrı katman: ekran kartı döndürür, işlemci her karede yeniden çizmez
+const [fcSabit, fcDon] = (() => {
   const C = 65, rad = d => d * Math.PI / 180, P = (r, a) => (C + r * Math.cos(a)).toFixed(2) + ' ' + (C + r * Math.sin(a)).toFixed(2);
   let s = '<circle cx="65" cy="65" r="62" fill="#1c1d22" stroke="var(--fz)" stroke-width="2"/>';
   for (let i = 0; i < 36; i++) { const a1 = rad(-90 + i * 10 + 1.2), a2 = rad(-90 + (i + 1) * 10 - 1.2); s += `<path class="sg" d="M${P(52, a1)} L${P(59, a1)} A59 59 0 0 1 ${P(59, a2)} L${P(52, a2)} A52 52 0 0 0 ${P(52, a1)}Z" fill="var(--fz)"/>`; }
   s += '<g class="ayaz">'; for (let i = 0; i < 8; i++) { const a = rad(i * 45 + 20); s += `<path d="M${P(50, a)} L${P(44, a + rad(3))} M${P(47, a + rad(1.5))} L${P(45, a - rad(4))}" stroke="#dff6ff" stroke-width="1" stroke-linecap="round"/>`; } s += '</g>';
-  s += '<g class="don">'; for (let i = 0; i < 6; i++) { const a = rad(i * 60); s += `<path d="M${P(10, a - rad(22))} L${P(47, a + rad(6))} L${P(18, a + rad(30))}Z" fill="${i % 2 ? 'var(--fa)' : 'var(--fb)'}"/><path d="M${P(14, a + rad(2))} L${P(36, a + rad(10))}" stroke="#1c1d22" stroke-width="1.4"/>`; }
-  return s + '<circle cx="65" cy="65" r="11" fill="#1c1d22" stroke="var(--fa)" stroke-width="2"/><circle cx="65" cy="65" r="4" fill="var(--fk)"/></g>';
+  let d = ''; for (let i = 0; i < 6; i++) { const a = rad(i * 60); d += `<path d="M${P(10, a - rad(22))} L${P(47, a + rad(6))} L${P(18, a + rad(30))}Z" fill="${i % 2 ? 'var(--fa)' : 'var(--fb)'}"/><path d="M${P(14, a + rad(2))} L${P(36, a + rad(10))}" stroke="#1c1d22" stroke-width="1.4"/>`; }
+  d += '<circle cx="65" cy="65" r="11" fill="#1c1d22" stroke="var(--fa)" stroke-width="2"/><circle cx="65" cy="65" r="4" fill="var(--fk)"/>';
+  return [s, d];
 })();
-document.querySelectorAll('.fan-cark').forEach(x => x.innerHTML = shuriken);
+document.querySelectorAll('.fc-sabit').forEach(x => x.innerHTML = fcSabit);
+document.querySelectorAll('.fc-don').forEach(x => x.innerHTML = fcDon);
+document.addEventListener('visibilitychange', () => document.body.classList.toggle('gizli', document.hidden));
 let fanTavan = 7000, boostAcik = false;
 function fanCiz(ec) {
   if (ec.b98 != null && !boostIslem) boostAcik = (ec.b98 & 0x80) !== 0;
@@ -854,8 +858,9 @@ function fanCiz(ec) {
     $('#fan' + k + 'R').innerHTML = r > 0 ? `${r.toLocaleString('tr-TR')}<small>RPM</small>` : 'Durdu';
     $('#fan' + k + 'I').style.width = (oran * 100).toFixed(0) + '%';
     kutu.classList.toggle('duruyor', !(r > 0)); kutu.classList.toggle('buz', boostAcik);
-    kutu.style.setProperty('--d', (0.16 + (1 - oran) * 2.2).toFixed(2) + 's'); // hızlı fan, hızlı dönen çark
-    kutu.querySelectorAll('.sg').forEach((e, i) => e.setAttribute('fill', i < dolu ? (i >= 30 ? 'var(--fk)' : i >= 22 ? 'var(--fb)' : 'var(--fa)') : 'var(--fz)'));
+    const sure = (0.16 + (1 - oran) * 2.2).toFixed(1) + 's'; // hızlı fan, hızlı dönen çark (0,1 sn adımla: her ölçümde animasyon baştan kurulmasın)
+    if (kutu.style.getPropertyValue('--d') !== sure) kutu.style.setProperty('--d', sure);
+    if (kutu.dataset.dolu !== String(dolu)) { kutu.dataset.dolu = dolu; kutu.querySelectorAll('.sg').forEach((e, i) => e.setAttribute('fill', i < dolu ? (i >= 30 ? 'var(--fk)' : i >= 22 ? 'var(--fb)' : 'var(--fa)') : 'var(--fz)')); }
   });
 }
 let boostIslem = false;
