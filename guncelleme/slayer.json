@@ -1,10 +1,10 @@
 {
-  "surum": 20261265,
-  "ad": "23 Aralık 2026 · 2",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261265.exe",
-  "sha256": "f7b34ea5a375c16c63e981e0944a11f325b85186ea7903c05beb44d5f07a1bb9",
-  "boyut": 7808512,
-  "notlar": "Soğutma sağlığı yenilendi.",
+  "surum": 20261266,
+  "ad": "23 Aralık 2026 · 3",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261266.exe",
+  "sha256": "f482e8a7e7012094d1a0e0c0d9a4b73e7fd3fb5617bef4cc02c84b7e6ee4bb2c",
+  "boyut": 7829504,
+  "notlar": "Eski soğutma verisi korunuyor.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
