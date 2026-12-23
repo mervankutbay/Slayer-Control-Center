@@ -108,11 +108,16 @@ func profilGucPriz() string {
 	return profAktif.GucPriz
 }
 
+var profBasZ time.Time // profilin açıldığı an (ayarMu)
+
 func profilUygula(p OyunProfili) {
 	onceki := simdikiMod()
 	ayarMu.Lock()
 	ilk := profAktif == nil // başka bir profilden geçiyorsak oyundan önceki hâli koru
 	profAktif = &p
+	if ilk {
+		profBasZ = time.Now()
+	}
 	go olay("profil açıldı: " + p.Ad)
 	if ilk {
 		profOncekiGuc = ayar.GucPriz
@@ -149,6 +154,9 @@ func profilBitir() {
 	profAktif = nil
 	if p != nil {
 		go olay("profil kapandı: " + p.Ad)
+		if time.Since(profBasZ) >= 10*time.Minute {
+			go boostBaslat(p.Ad + " kapandı")
+		}
 	}
 	ayar.ProfilOncekiMod = ""
 	ayarKaydet()

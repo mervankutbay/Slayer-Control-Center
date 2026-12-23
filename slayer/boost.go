@@ -4,9 +4,8 @@ package main
 
 // Fan boost (Cooler Boost): kontrol çipinde 0x98'in en üst biti. Oyun sonu boost: prizdeyken ve Silent modda
 // değilken fanlar 5 dk tam hızda döner; kasa ve ısı borularında biriken ısı atılır.
-// Tetik: profili olan oyunda oyun süreci (LoL'de maçın kendisi, istemci değil) en az 5 dk çalışıp kapanınca.
-// Profili olmayan oyunlar için yedek: en az 10 dk ağır yük (işlemci >35 W ya da ekran kartı >40 W), sonra
-// yük 1 dk düşük. Boost'u kullanıcı açtıysa dokunulmaz; yük geri gelirse (yeni maç) erken kapanır.
+// Tetik: oyun profili kapanınca (LoL'de istemci kapanınca; maç aralarında değil), profil en az 10 dk açık
+// kaldıysa. Boost'u kullanıcı açtıysa dokunulmaz; ağır yük geri gelirse (yeni oyun) erken kapanır.
 // Her seferin sıcaklık eğrisi kaydedilir.
 
 import (
@@ -81,88 +80,12 @@ type oyunSonuIzleyici struct {
 }
 
 func (o *oyunSonuIzleyici) tik(cw, gw, cc, gc float64, prizde bool, mod string) {
-	simdi := time.Now()
-	adim := simdi.Sub(o.sonTik)
-	if o.sonTik.IsZero() || adim > time.Minute {
-		adim = 10 * time.Second
-	}
-	o.sonTik = simdi
-	agir := cw > 35 || gw > 40
 	boostMu.Lock()
 	sonCC, sonGC, sonPrizde, sonMod = cc, gc, prizde, mod
-	profOyun := time.Since(profOyunSonZ) < 2*time.Minute
-	boostMu.Unlock()
-
-	boostMu.Lock()
 	biz := boostBiz
 	boostMu.Unlock()
 	if biz {
-		boostTik(cc, gc, agir)
-		if agir {
-			o.agirSure, o.dusukBas = adim, time.Time{}
-		}
-		return
-	}
-	if agir {
-		if o.agirSure == 0 || simdi.Sub(o.agirSon) > 5*time.Minute { // 5 dk'dan uzun ara: yeni oturum
-			o.agirSure = 0
-		}
-		o.agirSure += adim
-		o.agirSon, o.dusukBas = simdi, time.Time{}
-		return
-	}
-	if o.agirSure < 10*time.Minute || cw > 25 || gw > 20 {
-		if simdi.Sub(o.agirSon) > 5*time.Minute {
-			o.agirSure = 0
-		}
-		return
-	}
-	if o.dusukBas.IsZero() {
-		o.dusukBas = simdi
-		return
-	}
-	if simdi.Sub(o.dusukBas) < time.Minute {
-		return
-	}
-	o.agirSure, o.dusukBas = 0, time.Time{}
-	if profOyun { // profilli oyunlarda tetik oyun sürecinin kapanması
-		return
-	}
-	boostBaslat("ağır yük bitti")
-}
-
-// profilli oyunun süreci kapanınca (5 sn'de bir bakılır)
-func boostOyunIzle() {
-	var mac, ad string
-	var bas, gorulme time.Time
-	for {
-		time.Sleep(5 * time.Second)
-		ayarMu.Lock()
-		if profAktif != nil {
-			if m := otoMacAdi(profAktif.Exe); m != mac {
-				mac, ad, bas, gorulme = m, profAktif.Ad, time.Time{}, time.Time{}
-			}
-		}
-		ayarMu.Unlock()
-		if mac == "" {
-			continue
-		}
-		if surecAdlari()[mac] {
-			if bas.IsZero() {
-				bas = time.Now()
-			}
-			gorulme = time.Now()
-			boostMu.Lock()
-			profOyunSonZ = gorulme
-			boostMu.Unlock()
-			continue
-		}
-		if !bas.IsZero() && time.Since(gorulme) >= 10*time.Second { // kısa kesinti değil: kapandı
-			if gorulme.Sub(bas) >= 5*time.Minute {
-				boostBaslat(ad + " kapandı")
-			}
-			bas = time.Time{}
-		}
+		boostTik(cc, gc, cw > 35 || gw > 40)
 	}
 }
 

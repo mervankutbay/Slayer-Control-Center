@@ -716,7 +716,7 @@ function sgCiz(s) {
   let bs = '';
   if (b.suruyor) bs = ' · <b class="sg-dikkat">şu an açık</b>';
   else if (b.son && b.son.cpu.length > 1) bs = ` · son: işlemci ${b.son.cpu[0].toFixed(0)}→${b.son.cpu[b.son.cpu.length - 1].toFixed(0)}°, ekran kartı ${b.son.gpu[0].toFixed(0)}→${b.son.gpu[b.son.gpu.length - 1].toFixed(0)}° (${b.son.cpu.length - 1} dk)`;
-  html += `<label class="secim sg-boost"><input type="checkbox" id="sgBoost"${b.acik ? ' checked' : ''}>Oyun sonu 5 dk boost${bs}</label>`;
+  html += `<label class="secim sg-boost"><input type="checkbox" id="sgBoost"${b.acik ? ' checked' : ''}>Oyun kapanınca 5 dk boost${bs}</label>`;
   const eski = s.eski || [];
   if (eski.length) {
     const v = x => x && x.n ? x.t.toFixed(1) + '°' : '—';
