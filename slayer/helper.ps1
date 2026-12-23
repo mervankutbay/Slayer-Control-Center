@@ -77,6 +77,7 @@ while ($null -ne ($satir = [Console]::In.ReadLine())) {
         for ($j = 1; $j + 1 -lt $p.Count; $j += 2) { $a = [Convert]::ToInt32($p[$j], 16); $v = [Convert]::ToInt32($p[$j + 1], 16); $o = EcYaz $a $v; $sonuc += ('{0:X2}={1:X2}' -f $a, $o); if ($o -ne $v) { $tamam = $false } }
         Cik @{ ok = $tamam; sonuc = $sonuc }
       }
+      'oku' { Cik @{ ok = $true; v = (Oku ([Convert]::ToInt32($p[1], 16))) } }
       'isi' {
         # Isi sinirlayici icin hafif okuma: islemci/ekran karti sicakligi + mod (D2)
         $t = Cagir 'Get_Temperature' ([byte[]](0)); $ap = Cagir 'Get_AP' ([byte[]](0))

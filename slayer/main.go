@@ -83,13 +83,15 @@ type Ayar struct {
 	WinKilit            bool                    `json:"winKilit"`
 	SogutmaSira         []string                `json:"sogutmaSira,omitempty"` // soğutma sağlığı satır sırası (sürükle-bırak)
 	HavaKonum           havaKonum               `json:"havaKonum,omitempty"`   // dış hava için konum (bir kez bulunur)
-	FanEgrisi           *fanEgrisi              `json:"fanEgrisi,omitempty"`   // Yüksek Performans fan eğrisi; nil = fabrika
-	PilSinir            int                     `json:"pilSinir,omitempty"`    // seçilen şarj sınırı (60/80/100); 0 = hiç seçilmedi
-	Ozet                bool                    `json:"ozet"`                  // özet ekranı açık
-	OzetX               int                     `json:"ozetX"`                 // özet ekranının yeri
-	OzetY               int                     `json:"ozetY"`                 //
-	OzetKonum           bool                    `json:"ozetKonum"`             // yer kaydedildi mi
-	OzetFPS             bool                    `json:"ozetFps"`               // özet ekranında FPS göster (FPS ölçümü açık)
+	OyunSonuBoostKapali bool                    `json:"oyunSonuBoostKapali,omitempty"`
+	BoostKayitlari      []boostKayit            `json:"boostKayitlari,omitempty"`
+	FanEgrisi           *fanEgrisi              `json:"fanEgrisi,omitempty"` // Yüksek Performans fan eğrisi; nil = fabrika
+	PilSinir            int                     `json:"pilSinir,omitempty"`  // seçilen şarj sınırı (60/80/100); 0 = hiç seçilmedi
+	Ozet                bool                    `json:"ozet"`                // özet ekranı açık
+	OzetX               int                     `json:"ozetX"`               // özet ekranının yeri
+	OzetY               int                     `json:"ozetY"`               //
+	OzetKonum           bool                    `json:"ozetKonum"`           // yer kaydedildi mi
+	OzetFPS             bool                    `json:"ozetFps"`             // özet ekranında FPS göster (FPS ölçümü açık)
 	OzetGizli           map[string]bool         `json:"ozetGizli,omitempty"`
 	Pencere             [4]int                  `json:"pencere"` // x, y, genişlik, yükseklik
 	IsiHedef            int                     `json:"isiHedef"`
@@ -748,6 +750,15 @@ func sunucu(dinleyici net.Listener) {
 			switch islem, _ := g["islem"].(string); islem {
 			case "sifirla":
 				sogutmaSifirla()
+			case "boost":
+				ac, _ := g["ac"].(bool)
+				ayarMu.Lock()
+				ayar.OyunSonuBoostKapali = !ac
+				ayarKaydet()
+				ayarMu.Unlock()
+				if !ac {
+					boostBitir(true)
+				}
 			case "sira":
 				var sira []string
 				if l, ok := g["sira"].([]any); ok {
@@ -1318,6 +1329,7 @@ func cikis() {
 }
 
 func cikisHazirla() {
+	boostBitir(false)
 	frekansSiniri(0)
 	fpsDurdur()
 	trayKaldir()

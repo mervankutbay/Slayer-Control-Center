@@ -134,7 +134,7 @@ body.surukle::after{content:"Bırak: bu oyun için profil oluştur";position:fix
 .sg-liste{display:flex;flex-direction:column}.sg-satir{display:flex;align-items:center;gap:10px;padding:9px 4px;flex-wrap:wrap}.sg-satir+.sg-satir{border-top:1px solid var(--cizgi)}
 .sg-ad{flex:1 1 170px;min-width:150px;display:flex;flex-direction:column;gap:1px}.sg-ad b{font-weight:600}.sg-ad small{font-size:11.5px}
 .sg-degerler{display:flex;gap:4px;margin-left:auto}.sg-deger{width:62px;text-align:right;display:flex;flex-direction:column}.sg-deger small{color:var(--soluk);font-size:10.5px;white-space:nowrap}.sg-deger b{font-weight:600;font-variant-numeric:tabular-nums}
-.sg-eski{margin-top:8px}.sg-eski summary{cursor:pointer;color:var(--soluk);font-size:12px;padding:4px}.sg-ust{display:flex;flex-direction:column;gap:2px;padding:2px 4px 8px}.sg-deger{width:78px}
+.sg-eski{margin-top:8px}.sg-boost{padding:8px 4px 0;white-space:normal}.sg-eski summary{cursor:pointer;color:var(--soluk);font-size:12px;padding:4px}.sg-ust{display:flex;flex-direction:column;gap:2px;padding:2px 4px 8px}.sg-deger{width:78px}
 .sg-tut{cursor:grab;touch-action:none;color:var(--soluk);user-select:none;font-size:15px}.sg-iyi{color:var(--yesil)}.sg-dikkat{color:var(--turuncu2)}.sg-uyari{color:var(--kirmizi);font-weight:600}
 
 .sekmeler{display:flex;gap:4px;padding:8px 14px 0;border-bottom:1px solid var(--cizgi);flex:none;overflow:hidden}
@@ -712,6 +712,11 @@ function sgCiz(s) {
     const d = (ad, f, olc, bek) => `<div class="sg-deger" title="Ölçülen ${olc.toFixed(1)}°, beklenen ${bek.toFixed(1)}°"><small>${ad}</small><b class="${sgSinif(f)}">${sgIsaret(f)}</b></div>`;
     html += '<div class="sg-liste">' + s.satirlar.map(r => `<div class="sg-satir"><div class="sg-ad"><b>${esc(r.durum)} · ${modAd[r.mod] || r.mod}</b><small class="ipucu">İşlemci ${r.cw} W · Ekran kartı ${r.gw} W · ${r.n} dk</small></div><div class="sg-degerler">${d('İşlemci', r.cpuFark, r.cc, r.ccBek)}${d('Ekran kartı', r.gpuFark, r.gc, r.gcBek)}</div></div>`).join('') + '</div>';
   }
+  const b = s.boost || {};
+  let bs = '';
+  if (b.suruyor) bs = ' · <b class="sg-dikkat">şu an açık</b>';
+  else if (b.son && b.son.cpu.length > 1) bs = ` · son: işlemci ${b.son.cpu[0].toFixed(0)}→${b.son.cpu[b.son.cpu.length - 1].toFixed(0)}°, ekran kartı ${b.son.gpu[0].toFixed(0)}→${b.son.gpu[b.son.gpu.length - 1].toFixed(0)}° (${b.son.cpu.length - 1} dk)`;
+  html += `<label class="secim sg-boost"><input type="checkbox" id="sgBoost"${b.acik ? ' checked' : ''}>Oyun sonu 5 dk boost${bs}</label>`;
   const eski = s.eski || [];
   if (eski.length) {
     const v = x => x && x.n ? x.t.toFixed(1) + '°' : '—';
@@ -763,6 +768,7 @@ $('#temizTara').addEventListener('click', async () => {
   $('#temizTara').disabled = false;
 });
 async function sgYukle() { try { sgCiz(await api('/api/sogutma')); } catch { } }
+$('#sgKart').addEventListener('change', e => { if (e.target.id === 'sgBoost') yap(async () => { sgCiz(await api('/api/sogutma', { islem: 'boost', ac: e.target.checked })); }, e.target.checked ? 'Oyun sonu boost açık' : 'Oyun sonu boost kapalı'); });
 $('#sgSifirla').onclick = () => { if (!confirm('Macunu/putty\'yi yeniledin mi? Yeni temel ölçüm bugünden başlar.')) return; yap(async () => { sgCiz(await api('/api/sogutma', { islem: 'sifirla' })); }, 'Yeni temel ölçüm bugünden başlıyor'); };
 sgYukle(); setInterval(sgYukle, 5 * 60 * 1000);
 kayitlariYukle();

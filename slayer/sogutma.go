@@ -233,6 +233,7 @@ func sogutmaIzle() {
 	var p sgPencere
 	var cpuSeri, gpuSeri sgSeri // eski watt bantları
 	var agirSon time.Time       // son ağır yük anı: sonrasındaki 15 dk boşta sayılmaz (kasa/ısı boruları ısınmış kalır)
+	var oyunSonu oyunSonuIzleyici
 	sonKayit := time.Now()
 	for {
 		time.Sleep(10 * time.Second)
@@ -258,6 +259,7 @@ func sogutmaIzle() {
 		if g, ok := d["gpu"].(map[string]any); ok {
 			gw, gc = sayiAl(g["guc"]), sayiAl(g["isi"])
 		}
+		oyunSonu.tik(cw, gw, cc, gc, prizde, mod)
 		if !prizde || mod == "" {
 			p.sifirla("", "")
 			cpuSeri.mod, gpuSeri.mod = "", ""
@@ -566,6 +568,7 @@ func sogutmaDurumu() map[string]any {
 		sonuc["yorum"] = sgYorum(cf, gf)
 	}
 	sonuc["eski"], sonuc["eskiTemel"] = eskiSogutmaDurumu(), sgVeri.EskiTemel
+	sonuc["boost"] = boostDurumu()
 	sgOzet, sgOzetZ = sonuc, simdi
 	return sgKopya(sonuc)
 }
