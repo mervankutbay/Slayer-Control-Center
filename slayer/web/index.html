@@ -134,7 +134,7 @@ body.surukle::after{content:"Bırak: bu oyun için profil oluştur";position:fix
 .sg-liste{display:flex;flex-direction:column}.sg-satir{display:flex;align-items:center;gap:10px;padding:9px 4px;flex-wrap:wrap}.sg-satir+.sg-satir{border-top:1px solid var(--cizgi)}
 .sg-ad{flex:1 1 170px;min-width:150px;display:flex;flex-direction:column;gap:1px}.sg-ad b{font-weight:600}.sg-ad small{font-size:11.5px}
 .sg-degerler{display:flex;gap:4px;margin-left:auto}.sg-deger{width:62px;text-align:right;display:flex;flex-direction:column}.sg-deger small{color:var(--soluk);font-size:10.5px;white-space:nowrap}.sg-deger b{font-weight:600;font-variant-numeric:tabular-nums}
-.sg-ust{display:flex;flex-direction:column;gap:2px;padding:2px 4px 8px}.sg-deger{width:78px}
+.sg-eski{margin-top:8px}.sg-eski summary{cursor:pointer;color:var(--soluk);font-size:12px;padding:4px}.sg-ust{display:flex;flex-direction:column;gap:2px;padding:2px 4px 8px}.sg-deger{width:78px}
 .sg-tut{cursor:grab;touch-action:none;color:var(--soluk);user-select:none;font-size:15px}.sg-iyi{color:var(--yesil)}.sg-dikkat{color:var(--turuncu2)}.sg-uyari{color:var(--kirmizi);font-weight:600}
 
 .sekmeler{display:flex;gap:4px;padding:8px 14px 0;border-bottom:1px solid var(--cizgi);flex:none;overflow:hidden}
@@ -711,6 +711,12 @@ function sgCiz(s) {
   if ((s.satirlar || []).length) {
     const d = (ad, f, olc, bek) => `<div class="sg-deger" title="Ölçülen ${olc.toFixed(1)}°, beklenen ${bek.toFixed(1)}°"><small>${ad}</small><b class="${sgSinif(f)}">${sgIsaret(f)}</b></div>`;
     html += '<div class="sg-liste">' + s.satirlar.map(r => `<div class="sg-satir"><div class="sg-ad"><b>${esc(r.durum)} · ${modAd[r.mod] || r.mod}</b><small class="ipucu">İşlemci ${r.cw} W · Ekran kartı ${r.gw} W · ${r.n} dk</small></div><div class="sg-degerler">${d('İşlemci', r.cpuFark, r.cc, r.ccBek)}${d('Ekran kartı', r.gpuFark, r.gc, r.gcBek)}</div></div>`).join('') + '</div>';
+  }
+  const eski = s.eski || [];
+  if (eski.length) {
+    const v = x => x && x.n ? x.t.toFixed(1) + '°' : '—';
+    const bant = b => (b[0] === 'G' ? 'Ekran kartı' : 'İşlemci') + ' · ' + ({ '15': 'boşta', 'G15': 'boşta' }[b] || b.replace('G', '') + ' W');
+    html += `<details class="sg-eski"><summary>Watt bantları (${tarihKisa(s.eskiTemel)}'den beri)</summary><div class="sg-liste">` + eski.map(r => `<div class="sg-satir"><div class="sg-ad"><b>${bant(r.bant)} · ${modAd[r.mod] || r.mod}</b></div><div class="sg-degerler"><div class="sg-deger"><small>Temel</small><b>${v(r.temel)}</b></div><div class="sg-deger"><small>7 gün</small><b>${v(r.son7)}</b></div><div class="sg-deger"><small>Fark</small><b class="${r.fark != null ? sgSinif(r.fark) : ''}">${r.fark != null ? sgIsaret(r.fark) : '—'}</b></div></div></div>`).join('') + '</div></details>';
   }
   k.innerHTML = html;
 }

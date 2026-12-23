@@ -27,10 +27,11 @@ import (
 )
 
 type sogutmaVeri struct {
-	Surum int    `json:"surum,omitempty"` // 2 = koşullu ölçümler (csv)
-	Temel string `json:"temel"`           // temel bu günden başlar (macun yenilenince sıfırlanır)
-	// eski sürümün günlük kovaları: okunur, kullanılmaz (yedek uyumu)
-	Gun map[string]json.RawMessage `json:"gun,omitempty"`
+	Surum     int    `json:"surum,omitempty"` // 2 = koşullu ölçümler (csv) + eski bantlar
+	Temel     string `json:"temel"`           // yeni modelin temeli bu günden başlar (macun yenilenince sıfırlanır)
+	EskiTemel string `json:"eskiTemel,omitempty"`
+	// eski watt bantları (eskisogutma.go): "2026-12-08" → "dengeli|30" → kova
+	Gun map[string]map[string]*sogutmaKova `json:"gun"`
 }
 
 type sgOrnek struct {
@@ -68,11 +69,34 @@ func sogutmaYukle() {
 	if b, err := os.ReadFile(sogutmaYolu()); err == nil {
 		json.Unmarshal(b, &sgVeri)
 	}
-	if sgVeri.Surum < 2 { // eski kovalar yeni modele girmez: temel bugünden yeniden toplanır
-		sgVeri.Surum, sgVeri.Temel, sgVeri.Gun, sgKirli = 2, time.Now().Format("2006-01-02"), nil, true
+	if sgVeri.Gun == nil {
+		sgVeri.Gun = map[string]map[string]*sogutmaKova{}
+	}
+	if sgVeri.Surum < 2 { // eski bantlar korunur ve sürer; yeni model kendi temelini bugünden toplar
+		sgVeri.Surum, sgVeri.EskiTemel, sgVeri.Temel, sgKirli = 2, sgVeri.Temel, time.Now().Format("2006-01-02"), true
 	}
 	if sgVeri.Temel == "" {
 		sgVeri.Temel, sgKirli = time.Now().Format("2006-01-02"), true
+	}
+	// 23 Aralık · 2 sürümü eski bantları dosyadan atıyordu: kurtarılan kopya varsa geri al
+	kurtar := filepath.Join(klasor(), "sogutma-eski.json")
+	if b, err := os.ReadFile(kurtar); err == nil {
+		var e struct {
+			Temel string                             `json:"temel"`
+			Gun   map[string]map[string]*sogutmaKova `json:"gun"`
+		}
+		if json.Unmarshal(b, &e) == nil && len(e.Gun) > 0 {
+			for g, m := range e.Gun {
+				if sgVeri.Gun[g] == nil {
+					sgVeri.Gun[g] = m
+				}
+			}
+			sgVeri.EskiTemel, sgKirli = e.Temel, true
+			os.Rename(kurtar, kurtar+".alindi")
+		}
+	}
+	if sgVeri.EskiTemel == "" {
+		sgVeri.EskiTemel = sgVeri.Temel
 	}
 	sgOrnekler = sgCsvOku(sgCsvYolu())
 	sinir := time.Now().AddDate(0, 0, -sgGun).Unix()
@@ -135,6 +159,12 @@ func sogutmaKaydet() {
 	defer sgMu.Unlock()
 	if !sgKirli {
 		return
+	}
+	sinir := time.Now().AddDate(0, 0, -120).Format("2006-01-02") // eski bantlar: 120 gün
+	for g := range sgVeri.Gun {
+		if g < sinir {
+			delete(sgVeri.Gun, g)
+		}
 	}
 	if b, err := json.Marshal(sgVeri); err == nil {
 		gecici := sogutmaYolu() + ".tmp"
@@ -201,6 +231,7 @@ func (p *sgPencere) kararli() bool {
 func sogutmaIzle() {
 	sogutmaYukle()
 	var p sgPencere
+	var cpuSeri, gpuSeri sgSeri // eski watt bantları
 	sonKayit := time.Now()
 	for {
 		time.Sleep(10 * time.Second)
@@ -226,7 +257,18 @@ func sogutmaIzle() {
 		if g, ok := d["gpu"].(map[string]any); ok {
 			gw, gc = sayiAl(g["guc"]), sayiAl(g["isi"])
 		}
-		if !prizde || mod == "" || cw <= 0 || cc < 20 || cc > 105 || gc < 15 || gc > 100 {
+		if !prizde || mod == "" {
+			p.sifirla("", "")
+			cpuSeri.mod, gpuSeri.mod = "", ""
+			continue
+		}
+		fan1, fan2 := 0.0, 0.0
+		if f, ok := ec["fan"].([]any); ok && len(f) >= 2 {
+			fan1, fan2 = sayiAl(f[0]), sayiAl(f[1])
+		}
+		cpuSeri.ekle(mod, cw, cc, fan1, gercekMHz(), sogutmaBantlari, "")
+		gpuSeri.ekle(mod, gw, gc, fan2, 0, sogutmaGPUBantlari, "G")
+		if cw <= 0 || cc < 20 || cc > 105 || gc < 15 || gc > 100 {
 			p.sifirla("", "")
 			continue
 		}
@@ -241,10 +283,6 @@ func sogutmaIzle() {
 		}
 		if mod != p.mod || durum != p.durum {
 			p.sifirla(mod, durum)
-		}
-		fan1, fan2 := 0.0, 0.0
-		if f, ok := ec["fan"].([]any); ok && len(f) >= 2 {
-			fan1, fan2 = sayiAl(f[0]), sayiAl(f[1])
 		}
 		p.cw, p.gw, p.cc, p.gc, p.f1, p.f2 = append(p.cw, cw), append(p.gw, gw), append(p.cc, cc), append(p.gc, gc), append(p.f1, fan1), append(p.f2, fan2)
 		if len(p.cw) < 6 {
@@ -519,6 +557,7 @@ func sogutmaDurumu() map[string]any {
 		sonuc["cpuFark"], sonuc["gpuFark"] = math.Round(cf*10)/10, math.Round(gf*10)/10
 		sonuc["yorum"] = sgYorum(cf, gf)
 	}
+	sonuc["eski"], sonuc["eskiTemel"] = eskiSogutmaDurumu(), sgVeri.EskiTemel
 	sgOzet, sgOzetZ = sonuc, simdi
 	return sgKopya(sonuc)
 }
@@ -558,6 +597,7 @@ func sgKopya(m map[string]any) map[string]any {
 func sogutmaSifirla() {
 	sgMu.Lock()
 	sgVeri.Temel = time.Now().Format("2006-01-02")
+	sgVeri.EskiTemel = sgVeri.Temel
 	sgKirli, sgOzet = true, nil
 	sgMu.Unlock()
 	sogutmaKaydet()
