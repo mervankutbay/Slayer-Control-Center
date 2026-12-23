@@ -16,8 +16,9 @@ import (
 var pGetProcessTimes = kernel32.NewProc("GetProcessTimes")
 
 type surecAnlik struct {
-	ad  string
-	cpu uint64 // 100 ns
+	ad   string
+	cpu  uint64 // 100 ns
+	ebev uint32
 }
 
 func surecCPUlari() map[uint32]surecAnlik {
@@ -39,7 +40,7 @@ func surecCPUlari() map[uint32]surecAnlik {
 		}
 		var c, x, k, u filetime
 		if r, _, _ := pGetProcessTimes.Call(ph, uintptr(unsafe.Pointer(&c)), uintptr(unsafe.Pointer(&x)), uintptr(unsafe.Pointer(&k)), uintptr(unsafe.Pointer(&u))); r != 0 {
-			m[e.ProcessID] = surecAnlik{syscall.UTF16ToString(e.ExeFile[:]), k.u() + u.u()}
+			m[e.ProcessID] = surecAnlik{syscall.UTF16ToString(e.ExeFile[:]), k.u() + u.u(), e.ParentProcessID}
 		}
 		pCloseHandle.Call(ph)
 	}
@@ -68,6 +69,21 @@ func bostaTani(sn int) map[string]any {
 		}
 		ms := float64(s.cpu-o.cpu) / 1e4 / gecen // saniyede ms işlemci süresi
 		ad := strings.ToLower(s.ad)
+		if ad == "msedgewebview2.exe" { // webview işlemlerini sahibi olan uygulamaya göre ayır
+			sahip, p := "?", s.ebev
+			for i := 0; i < 8; i++ {
+				e, ok := sonra[p]
+				if !ok {
+					break
+				}
+				if a := strings.ToLower(e.ad); a != "msedgewebview2.exe" {
+					sahip = a
+					break
+				}
+				p = e.ebev
+			}
+			ad += " ← " + sahip
+		}
 		adTop[ad] += ms
 		adSay[ad]++
 	}
