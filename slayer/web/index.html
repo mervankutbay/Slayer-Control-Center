@@ -154,9 +154,6 @@ body>.guncel-bant{margin:10px 14px 0;flex:none}
 .vr-iyi{color:var(--yesil)}.vr-kotu{color:var(--kirmizi)}.vr-dikkat{color:var(--turuncu2)}
 .fanlar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fan-kutu{display:flex;align-items:center;gap:12px;background:var(--kart2);border:1.5px solid var(--cizgi);border-radius:12px;padding:12px 14px}
-.fan-cark{width:44px;height:44px;flex:none;fill:none;stroke:var(--turuncu);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;animation:fanDon 1s linear infinite;transform-box:fill-box;transform-origin:center}
-.fan-cark{padding:5px;border:1.5px solid rgba(255,122,26,.35);border-radius:50%;box-sizing:border-box;width:48px;height:48px}
-.fan-kutu.duruyor .fan-cark{animation-play-state:paused;stroke:var(--soluk);border-color:var(--cizgi)}
 @keyframes fanDon{to{transform:rotate(360deg)}}
 .fan-bilgi{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.fan-bilgi small{color:var(--soluk);font-size:11.5px}
 .fan-bilgi b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.fan-bilgi b small{font-size:11px;font-weight:500;color:var(--soluk);margin-left:3px}
@@ -166,6 +163,15 @@ body>.guncel-bant{margin:10px 14px 0;flex:none}
 .boost-dugme:hover{border-color:var(--turuncu)}
 .boost-dugme.acik{background:var(--turuncu);border-color:var(--turuncu);color:#1b1205;box-shadow:0 0 14px rgba(255,122,26,.45)}
 .boost-dugme.acik .ik{animation:fanDon .5s linear infinite;transform-box:fill-box;transform-origin:center}
+.fan-kutu{--fa:#ff7a1a;--fb:#ffb070;--fk:#ff3b30;--fz:#2b2c32;transition:border-color .5s}
+.fan-kutu.buz{--fa:#59c8ff;--fb:#dff6ff;--fk:#dff6ff;border-color:#59c8ff}
+.fan-kutu.buz .fan-bilgi b{color:#bfeaff}
+.fan-cark{width:64px;height:64px;flex:none}.fan-cark *{transition:fill .6s,stroke .6s}
+.fan-cark .don{animation:fanDon var(--d,1s) linear infinite;transform-box:view-box;transform-origin:50% 50%}
+.fan-kutu.duruyor .fan-cark .don{animation-play-state:paused}
+.fan-cark .ayaz{opacity:0;transition:opacity .6s}.fan-kutu.buz .fan-cark .ayaz{opacity:1}
+.fan-kutu.buz .fan-cubuk i{background:#59c8ff}
+.boost-dugme.acik{background:#59c8ff!important;border-color:#59c8ff!important;color:#06263a!important;box-shadow:0 0 14px rgba(89,200,255,.45)!important}
 </style>
 </head>
 <body>
@@ -216,8 +222,8 @@ body>.guncel-bant{margin:10px 14px 0;flex:none}
    <div class="sabit">
     <div class="baslik-satir"><h2>Fanlar</h2><button class="boost-dugme" id="boost" title="Fanları tam hıza al"><svg class="ik"><use href="#i-fan"/></svg>Boost</button></div>
     <div class="fanlar">
-      <div class="fan-kutu duruyor" id="fanC"><svg class="fan-cark" viewBox="0 0 24 24"><use href="#i-fan"/></svg><div class="fan-bilgi"><small>İşlemci fanı</small><b id="fanCR">–</b><div class="fan-cubuk"><i id="fanCI"></i></div></div></div>
-      <div class="fan-kutu duruyor" id="fanG"><svg class="fan-cark" viewBox="0 0 24 24"><use href="#i-fan"/></svg><div class="fan-bilgi"><small>Ekran kartı fanı</small><b id="fanGR">–</b><div class="fan-cubuk"><i id="fanGI"></i></div></div></div>
+      <div class="fan-kutu duruyor" id="fanC"><svg class="fan-cark" viewBox="0 0 130 130"></svg><div class="fan-bilgi"><small>İşlemci fanı</small><b id="fanCR">–</b><div class="fan-cubuk"><i id="fanCI"></i></div></div></div>
+      <div class="fan-kutu duruyor" id="fanG"><svg class="fan-cark" viewBox="0 0 130 130"></svg><div class="fan-bilgi"><small>Ekran kartı fanı</small><b id="fanGR">–</b><div class="fan-cubuk"><i id="fanGI"></i></div></div></div>
     </div>
     <div class="baslik-satir"><h2>Modlar</h2><span class="ipucu" id="modNot"></span></div>
     <div class="modlar" id="modlar">
@@ -828,24 +834,34 @@ $('#vrTam').onclick = () => { if (confirm('Tam tarama 30 dk–2 saat sürer. Ba�
 $('#vrGuncelle').onclick = () => vrIslem('guncelle', 'Virüs tanımları indiriliyor');
 $('#vrEylem').addEventListener('click', e => { if (e.target.id === 'vrIptal') vrIslem('iptal', 'Tarama durduruluyor'); });
 
-// Fanlar ve boost
-let fanTavan = 7000;
+// Fanlar ve boost: shuriken çark, parçalı halka (devir), boost'ta buz rengi
+const shuriken = (() => {
+  const C = 65, rad = d => d * Math.PI / 180, P = (r, a) => (C + r * Math.cos(a)).toFixed(2) + ' ' + (C + r * Math.sin(a)).toFixed(2);
+  let s = '<circle cx="65" cy="65" r="62" fill="#1c1d22" stroke="var(--fz)" stroke-width="2"/>';
+  for (let i = 0; i < 36; i++) { const a1 = rad(-90 + i * 10 + 1.2), a2 = rad(-90 + (i + 1) * 10 - 1.2); s += `<path class="sg" d="M${P(52, a1)} L${P(59, a1)} A59 59 0 0 1 ${P(59, a2)} L${P(52, a2)} A52 52 0 0 0 ${P(52, a1)}Z" fill="var(--fz)"/>`; }
+  s += '<g class="ayaz">'; for (let i = 0; i < 8; i++) { const a = rad(i * 45 + 20); s += `<path d="M${P(50, a)} L${P(44, a + rad(3))} M${P(47, a + rad(1.5))} L${P(45, a - rad(4))}" stroke="#dff6ff" stroke-width="1" stroke-linecap="round"/>`; } s += '</g>';
+  s += '<g class="don">'; for (let i = 0; i < 6; i++) { const a = rad(i * 60); s += `<path d="M${P(10, a - rad(22))} L${P(47, a + rad(6))} L${P(18, a + rad(30))}Z" fill="${i % 2 ? 'var(--fa)' : 'var(--fb)'}"/><path d="M${P(14, a + rad(2))} L${P(36, a + rad(10))}" stroke="#1c1d22" stroke-width="1.4"/>`; }
+  return s + '<circle cx="65" cy="65" r="11" fill="#1c1d22" stroke="var(--fa)" stroke-width="2"/><circle cx="65" cy="65" r="4" fill="var(--fk)"/></g>';
+})();
+document.querySelectorAll('.fan-cark').forEach(x => x.innerHTML = shuriken);
+let fanTavan = 7000, boostAcik = false;
 function fanCiz(ec) {
+  if (ec.b98 != null && !boostIslem) boostAcik = (ec.b98 & 0x80) !== 0;
+  $('#boost').classList.toggle('acik', boostAcik);
   [['C', ec.fan[0]], ['G', ec.fan[1]]].forEach(([k, r]) => {
     fanTavan = Math.max(fanTavan, r || 0);
-    const kutu = $('#fan' + k), cark = kutu.querySelector('.fan-cark'), oran = Math.min(1, (r || 0) / fanTavan);
+    const kutu = $('#fan' + k), oran = Math.min(1, (r || 0) / fanTavan), dolu = Math.round(oran * 36);
     $('#fan' + k + 'R').innerHTML = r > 0 ? `${r.toLocaleString('tr-TR')}<small>RPM</small>` : 'Durdu';
     $('#fan' + k + 'I').style.width = (oran * 100).toFixed(0) + '%';
-    kutu.classList.toggle('duruyor', !(r > 0));
-    const sure = (0.3 + (1 - oran) * 2.2).toFixed(1) + 's'; // hızlı fan, hızlı dönen çark
-    if (cark.style.animationDuration !== sure) cark.style.animationDuration = sure;
+    kutu.classList.toggle('duruyor', !(r > 0)); kutu.classList.toggle('buz', boostAcik);
+    kutu.style.setProperty('--d', (0.16 + (1 - oran) * 2.2).toFixed(2) + 's'); // hızlı fan, hızlı dönen çark
+    kutu.querySelectorAll('.sg').forEach((e, i) => e.setAttribute('fill', i < dolu ? (i >= 30 ? 'var(--fk)' : i >= 22 ? 'var(--fb)' : 'var(--fa)') : 'var(--fz)'));
   });
-  if (ec.b98 != null && !boostIslem) $('#boost').classList.toggle('acik', (ec.b98 & 0x80) !== 0);
 }
 let boostIslem = false;
 $('#boost').onclick = async () => {
-  const ac = !$('#boost').classList.contains('acik'); boostIslem = true; $('#boost').classList.toggle('acik', ac);
-  try { await api('/api/boost', { ac }); } catch (e) { bildir('Boost değiştirilemedi'); $('#boost').classList.toggle('acik', !ac); }
+  const ac = !boostAcik; boostIslem = true; boostAcik = ac; if (son && son.ec && son.ec.ok) fanCiz(son.ec);
+  try { await api('/api/boost', { ac }); } catch (e) { bildir('Boost değiştirilemedi'); boostAcik = !ac; }
   setTimeout(() => boostIslem = false, 2500);
 };
 // Sayfalar: ana sayfada el altındakiler, gerisi sekmelerde
