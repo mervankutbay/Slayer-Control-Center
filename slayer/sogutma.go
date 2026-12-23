@@ -278,7 +278,7 @@ func sogutmaIzle() {
 			durum = "oyun:" + profAktif.Ad
 		}
 		ayarMu.Unlock()
-		if durum == "yuk" && cw < 22 && gw < 25 {
+		if durum == "yuk" && cw < 22 && gw < 10 { // ekran kartı gerçekten boşta ~3 W; video vb. 7–17 W "diğer yük"
 			durum = "bosta"
 		}
 		if mod != p.mod || durum != p.durum {
