@@ -749,11 +749,14 @@ func sunucu(dinleyici net.Listener) {
 			if v, ok := g["animDur"].(bool); ok && g["rapor"] == nil {
 				sayfaAnimDur = v
 			}
+			if v, ok := g["odakZorla"].(bool); ok && g["rapor"] == nil {
+				sayfaOdakZorla = v
+			}
 			if rp, ok := g["rapor"]; ok {
 				sayfaRapor = map[string]any{"z": time.Now().Format("15:04:05"), "r": rp}
 			}
 		}
-		jsonYaz(w, map[string]any{"ok": true, "animDur": sayfaAnimDur, "son": sayfaRapor}, 200)
+		jsonYaz(w, map[string]any{"ok": true, "animDur": sayfaAnimDur, "odakZorla": sayfaOdakZorla, "son": sayfaRapor}, 200)
 	}))
 	mux.HandleFunc("/api/bosta", korumali(func(w http.ResponseWriter, r *http.Request) {
 		sn, _ := strconv.Atoi(r.URL.Query().Get("sn"))
@@ -1262,9 +1265,10 @@ func pencereAc() {
 }
 
 var (
-	sayfaMu      sync.Mutex
-	sayfaAnimDur bool
-	sayfaRapor   map[string]any
+	sayfaMu        sync.Mutex
+	sayfaAnimDur   bool
+	sayfaOdakZorla bool
+	sayfaRapor     map[string]any
 )
 
 func main() {
