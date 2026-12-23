@@ -232,6 +232,7 @@ func sogutmaIzle() {
 	sogutmaYukle()
 	var p sgPencere
 	var cpuSeri, gpuSeri sgSeri // eski watt bantları
+	var agirSon time.Time       // son ağır yük anı: sonrasındaki 15 dk boşta sayılmaz (kasa/ısı boruları ısınmış kalır)
 	sonKayit := time.Now()
 	for {
 		time.Sleep(10 * time.Second)
@@ -272,6 +273,9 @@ func sogutmaIzle() {
 			p.sifirla("", "")
 			continue
 		}
+		if cw > 35 || gw > 40 {
+			agirSon = time.Now()
+		}
 		durum := "yuk"
 		ayarMu.Lock()
 		if profAktif != nil {
@@ -279,6 +283,10 @@ func sogutmaIzle() {
 		}
 		ayarMu.Unlock()
 		if durum == "yuk" && cw < 22 && gw < 10 { // ekran kartı gerçekten boşta ~3 W; video vb. 7–17 W "diğer yük"
+			if time.Since(agirSon) < 15*time.Minute { // ısı birikmesi: boşta değeri şişirmesin
+				p.sifirla("", "")
+				continue
+			}
 			durum = "bosta"
 		}
 		if mod != p.mod || durum != p.durum {
