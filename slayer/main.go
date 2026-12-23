@@ -369,7 +369,7 @@ func durum() map[string]any {
 	} else {
 		if tam {
 			modOnbellek = map[string]any{}
-			for _, k := range []string{"d4", "d6", "eb", "e8"} {
+			for _, k := range []string{"d4", "d6", "eb", "e8", "b98"} {
 				modOnbellek[k] = ec[k]
 			}
 			modTazeZ = time.Now()
@@ -1072,6 +1072,20 @@ func sunucu(dinleyici net.Listener) {
 	mux.HandleFunc("/api/cik", korumali(func(w http.ResponseWriter, r *http.Request) {
 		jsonYaz(w, map[string]any{"ok": true}, 200)
 		go func() { time.Sleep(300 * time.Millisecond); cikis() }()
+	}))
+	mux.HandleFunc("/api/boost", korumali(func(w http.ResponseWriter, r *http.Request) { // elle fan boost
+		ac, _ := govde(r)["ac"].(bool)
+		boostMu.Lock()
+		boostBiz = false // elle açılan/kapanan boost'a oyun sonu zamanlayıcısı dokunmasın
+		boostSimdi = nil
+		boostMu.Unlock()
+		if err := boostAyarla(ac); err != nil {
+			jsonYaz(w, map[string]any{"ok": false, "hata": err.Error()}, 500)
+			return
+		}
+		olay(map[bool]string{true: "boost elle açıldı", false: "boost elle kapatıldı"}[ac])
+		taze()
+		jsonYaz(w, map[string]any{"ok": true}, 200)
 	}))
 	mux.HandleFunc("/api/ram", korumali(func(w http.ResponseWriter, r *http.Request) { jsonYaz(w, ramTemizle(), 200) }))
 	mux.HandleFunc("/api/tsotomatik", korumali(func(w http.ResponseWriter, r *http.Request) {

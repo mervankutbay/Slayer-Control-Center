@@ -68,7 +68,7 @@ while ($null -ne ($satir = [Console]::In.ReadLine())) {
         $fanW = @(); foreach ($j in 0, 1) { $v = ([int]$f[1 + 2 * $j] -shl 8) + [int]$f[2 + 2 * $j]; $fanW += $(if ($v) { [int](480000 / $v) } else { 0 }) }
         $o = @{ ok = $true; fan = $fan; fanW = $fanW; cpuIsi = [int]$t[1]; gpuIsi = [int]$t[2]; d2 = [int]$ap[3]; d3 = [int]$ap[4]; d7 = [int]$ap[5]; }
         # mod adresleri sadece istenince (Go 5 sn'de bir ve her yazmadan sonra ister): saniyede 4 WMI cagrisi az
-        if ($p.Count -gt 1 -and $p[1] -eq 'tam') { $o.d4 = (Oku 0xD4); $o.d6 = (Oku 0xD6); $o.eb = (Oku 0xEB); $o.e8 = (Oku 0xE8) }
+        if ($p.Count -gt 1 -and $p[1] -eq 'tam') { $o.d4 = (Oku 0xD4); $o.d6 = (Oku 0xD6); $o.eb = (Oku 0xEB); $o.e8 = (Oku 0xE8); $o.b98 = (Oku 0x98) }
         Cik $o
       }
       'yaz' {
