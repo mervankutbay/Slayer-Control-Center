@@ -155,7 +155,8 @@ body>.guncel-bant{margin:10px 14px 0;flex:none}
 .fanlar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fan-kutu{display:flex;align-items:center;gap:12px;background:var(--kart2);border:1.5px solid var(--cizgi);border-radius:12px;padding:12px 14px}
 .fan-cark{width:44px;height:44px;flex:none;fill:none;stroke:var(--turuncu);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;animation:fanDon 1s linear infinite;transform-box:fill-box;transform-origin:center}
-.fan-kutu.duruyor .fan-cark{animation-play-state:paused;stroke:var(--soluk)}
+.fan-cark{padding:5px;border:1.5px solid rgba(255,122,26,.35);border-radius:50%;box-sizing:border-box;width:48px;height:48px}
+.fan-kutu.duruyor .fan-cark{animation-play-state:paused;stroke:var(--soluk);border-color:var(--cizgi)}
 @keyframes fanDon{to{transform:rotate(360deg)}}
 .fan-bilgi{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.fan-bilgi small{color:var(--soluk);font-size:11.5px}
 .fan-bilgi b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.fan-bilgi b small{font-size:11px;font-weight:500;color:var(--soluk);margin-left:3px}
