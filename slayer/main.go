@@ -1291,6 +1291,7 @@ func main() {
 	go vanguardIzle()
 	go sogutmaIzle()
 	go havaIzle()
+	go boostOyunIzle()
 	go pilIzle()
 	go fanEgrisiAcilis()
 	go guncellemeIzle()

@@ -2,10 +2,12 @@
 
 package main
 
-// Fan boost (Cooler Boost): kontrol çipinde 0x98'in en üst biti. Oyun sonu boost: en az 10 dk ağır yük
-// (işlemci >35 W ya da ekran kartı >40 W) sonra yük 1 dk düşük kalınca, prizdeyken ve Silent modda değilken
-// fanlar 5 dk tam hızda döner; kasa ve ısı borularında biriken ısı atılır. Boost'u kullanıcı açtıysa
-// dokunulmaz; yük geri gelirse (yeni maç) erken kapanır. Her seferin sıcaklık eğrisi kaydedilir.
+// Fan boost (Cooler Boost): kontrol çipinde 0x98'in en üst biti. Oyun sonu boost: prizdeyken ve Silent modda
+// değilken fanlar 5 dk tam hızda döner; kasa ve ısı borularında biriken ısı atılır.
+// Tetik: profili olan oyunda oyun süreci (LoL'de maçın kendisi, istemci değil) en az 5 dk çalışıp kapanınca.
+// Profili olmayan oyunlar için yedek: en az 10 dk ağır yük (işlemci >35 W ya da ekran kartı >40 W), sonra
+// yük 1 dk düşük. Boost'u kullanıcı açtıysa dokunulmaz; yük geri gelirse (yeni maç) erken kapanır.
+// Her seferin sıcaklık eğrisi kaydedilir.
 
 import (
 	"fmt"
@@ -28,10 +30,14 @@ type boostKayit struct {
 }
 
 var (
-	boostMu    sync.Mutex
-	boostBiz   bool      // şu an boost'u biz açtık
-	boostBas   time.Time // başlama anı
-	boostSimdi *boostKayit
+	sonCC, sonGC float64 // son ölçüm (oyun sonu tetiği için)
+	sonPrizde    bool
+	sonMod       string
+	profOyunSonZ time.Time // profilli oyunun en son çalıştığı an (yük tetiği bu sırada devre dışı)
+	boostMu      sync.Mutex
+	boostBiz     bool      // şu an boost'u biz açtık
+	boostBas     time.Time // başlama anı
+	boostSimdi   *boostKayit
 )
 
 func boostOku() (bool, error) {
@@ -82,6 +88,10 @@ func (o *oyunSonuIzleyici) tik(cw, gw, cc, gc float64, prizde bool, mod string) 
 	}
 	o.sonTik = simdi
 	agir := cw > 35 || gw > 40
+	boostMu.Lock()
+	sonCC, sonGC, sonPrizde, sonMod = cc, gc, prizde, mod
+	profOyun := time.Since(profOyunSonZ) < 2*time.Minute
+	boostMu.Unlock()
 
 	boostMu.Lock()
 	biz := boostBiz
@@ -115,10 +125,55 @@ func (o *oyunSonuIzleyici) tik(cw, gw, cc, gc float64, prizde bool, mod string) 
 		return
 	}
 	o.agirSure, o.dusukBas = 0, time.Time{}
+	if profOyun { // profilli oyunlarda tetik oyun sürecinin kapanması
+		return
+	}
+	boostBaslat("ağır yük bitti")
+}
+
+// profilli oyunun süreci kapanınca (5 sn'de bir bakılır)
+func boostOyunIzle() {
+	var mac, ad string
+	var bas, gorulme time.Time
+	for {
+		time.Sleep(5 * time.Second)
+		ayarMu.Lock()
+		if profAktif != nil {
+			if m := otoMacAdi(profAktif.Exe); m != mac {
+				mac, ad, bas, gorulme = m, profAktif.Ad, time.Time{}, time.Time{}
+			}
+		}
+		ayarMu.Unlock()
+		if mac == "" {
+			continue
+		}
+		if surecAdlari()[mac] {
+			if bas.IsZero() {
+				bas = time.Now()
+			}
+			gorulme = time.Now()
+			boostMu.Lock()
+			profOyunSonZ = gorulme
+			boostMu.Unlock()
+			continue
+		}
+		if !bas.IsZero() && time.Since(gorulme) >= 10*time.Second { // kısa kesinti değil: kapandı
+			if gorulme.Sub(bas) >= 5*time.Minute {
+				boostBaslat(ad + " kapandı")
+			}
+			bas = time.Time{}
+		}
+	}
+}
+
+func boostBaslat(neden string) {
+	boostMu.Lock()
+	cc, gc, prizde, mod, zatenBiz := sonCC, sonGC, sonPrizde, sonMod, boostBiz
+	boostMu.Unlock()
 	ayarMu.Lock()
 	acik := !ayar.OyunSonuBoostKapali
 	ayarMu.Unlock()
-	if !acik || !prizde || mod == "silent" {
+	if zatenBiz || !acik || !prizde || mod == "silent" {
 		return
 	}
 	if zaten, err := boostOku(); err != nil || zaten { // kullanıcı açmışsa dokunma
@@ -127,6 +182,7 @@ func (o *oyunSonuIzleyici) tik(cw, gw, cc, gc float64, prizde bool, mod string) 
 	if boostAyarla(true) != nil {
 		return
 	}
+	simdi := time.Now()
 	boostMu.Lock()
 	boostBiz, boostBas = true, simdi
 	boostSimdi = &boostKayit{Tarih: simdi.Format("2006-01-02 15:04"), CPU: []float64{cc}, GPU: []float64{gc}}
@@ -139,7 +195,7 @@ func (o *oyunSonuIzleyici) tik(cw, gw, cc, gc float64, prizde bool, mod string) 
 			boostBitir(false)
 		}
 	})
-	olay("oyun sonu boost açıldı · işlemci " + strconv.Itoa(int(cc)) + " °C")
+	olay("oyun sonu boost açıldı (" + neden + ") · işlemci " + strconv.Itoa(int(cc)) + " °C")
 }
 
 func boostTik(cc, gc float64, agir bool) {
