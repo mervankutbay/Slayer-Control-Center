@@ -1,10 +1,10 @@
 {
-  "surum": 20261264,
-  "ad": "23 Aralık 2026",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261264.exe",
-  "sha256": "8ca2f4ea92bc051f58d29b465026accbd83f6bd05cfdd699c867bf727a5b8a85",
-  "boyut": 7767552,
-  "notlar": "Olay günlüğü.",
+  "surum": 20261265,
+  "ad": "23 Aralık 2026 · 2",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261265.exe",
+  "sha256": "f7b34ea5a375c16c63e981e0944a11f325b85186ea7903c05beb44d5f07a1bb9",
+  "boyut": 7808512,
+  "notlar": "Soğutma sağlığı yenilendi.",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
