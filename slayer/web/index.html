@@ -166,7 +166,6 @@ body>.guncel-bant{margin:10px 14px 0;flex:none}
 .fan-kutu.buz .fan-bilgi b{color:#bfeaff}
 .fan-cark{width:64px;height:64px;flex:none;position:relative}.fan-cark svg{position:absolute;inset:0;width:100%;height:100%}.fan-cark svg *{transition:fill .6s,stroke .6s}
 .fan-cark .fc-don{will-change:transform}
-.animdur *{animation:none!important;transition:none!important}
 .fan-cark .ayaz{opacity:0;transition:opacity .6s}.fan-kutu.buz .fan-cark .ayaz{opacity:1}
 .fan-kutu.buz .fan-cubuk i{background:#59c8ff}
 .boost-dugme.acik{background:#59c8ff!important;border-color:#59c8ff!important;color:#06263a!important;box-shadow:0 0 14px rgba(89,200,255,.45)!important}
@@ -793,19 +792,6 @@ async function sgYukle() { try { sgCiz(await api('/api/sogutma')); } catch { } }
 $('#sgKart').addEventListener('change', e => { if (e.target.id === 'sgBoost') yap(async () => { sgCiz(await api('/api/sogutma', { islem: 'boost', ac: e.target.checked })); }, e.target.checked ? 'Oyun sonu boost açık' : 'Oyun sonu boost kapalı'); });
 $('#sgSifirla').onclick = () => { if (!confirm('Macunu/putty\'yi yeniledin mi? Yeni temel ölçüm bugünden başlar.')) return; yap(async () => { sgCiz(await api('/api/sogutma', { islem: 'sifirla' })); }, 'Yeni temel ölçüm bugünden başlıyor'); };
 sgYukle(); setInterval(sgYukle, 5 * 60 * 1000);
-// Tanı: arayüz 20 sn'de bir kendi yükünü bildirir (kare hızı, uzun işler, sekme)
-(() => {
-  let uzun = 0; try { new PerformanceObserver(l => l.getEntries().forEach(e => uzun += e.duration)).observe({ type: 'longtask', buffered: false }); } catch (e) {}
-  const kare = () => new Promise(r => { let n = 0; const b = performance.now(); const f = () => { n++; if (performance.now() - b < 1000) requestAnimationFrame(f); else r(n); }; requestAnimationFrame(f); });
-  setInterval(async () => {
-    const fps = document.hidden ? 0 : await kare();
-    const sekme = (document.querySelector('.sayfa.acik') || { dataset: {} }).dataset.sayfa || '';
-    try {
-      const j = await api('/api/sayfa', { rapor: { fps, uzun: Math.round(uzun), sekme, gizli: document.hidden, anim: document.getAnimations().length, w: innerWidth, h: innerHeight } });
-      uzun = 0; document.documentElement.classList.toggle('animdur', !!j.animDur); window.FAN_ODAK = j.odakZorla ? false : undefined;
-    } catch (e) {}
-  }, 20000);
-})();
 
 kayitlariYukle();
 
@@ -862,7 +848,7 @@ document.querySelectorAll('.fc-don').forEach(x => x.innerHTML = fcDon);
 // Çark dönüşü: CSS animasyonu ekran tazeleme hızında (180 Hz) çizdiriyordu (~1 çekirdek). 15 kare/sn elle döndür; pencere arka plandayken dur
 const fanAci = {};
 setInterval(() => {
-  if (document.hidden || window.FAN_ODAK !== false && !document.hasFocus() || document.documentElement.classList.contains('animdur')) return;
+  if (document.hidden || !document.hasFocus()) return;
   document.querySelectorAll('.fan-kutu').forEach(k => {
     const d = parseFloat(k.style.getPropertyValue('--d')) || 0;
     if (!d || k.classList.contains('duruyor')) return;

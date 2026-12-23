@@ -740,24 +740,6 @@ func sunucu(dinleyici net.Listener) {
 		d["ok"] = true
 		jsonYaz(w, d, 200)
 	}))
-	// Arayüz kendi durumunu bildirir (hangi sekme, kare hızı, uzun işler); tanı için. Tanı bayrağı: animasyonları durdur
-	mux.HandleFunc("/api/sayfa", korumali(func(w http.ResponseWriter, r *http.Request) {
-		sayfaMu.Lock()
-		defer sayfaMu.Unlock()
-		if r.Method == "POST" {
-			g := govde(r)
-			if v, ok := g["animDur"].(bool); ok && g["rapor"] == nil {
-				sayfaAnimDur = v
-			}
-			if v, ok := g["odakZorla"].(bool); ok && g["rapor"] == nil {
-				sayfaOdakZorla = v
-			}
-			if rp, ok := g["rapor"]; ok {
-				sayfaRapor = map[string]any{"z": time.Now().Format("15:04:05"), "r": rp}
-			}
-		}
-		jsonYaz(w, map[string]any{"ok": true, "animDur": sayfaAnimDur, "odakZorla": sayfaOdakZorla, "son": sayfaRapor}, 200)
-	}))
 	mux.HandleFunc("/api/bosta", korumali(func(w http.ResponseWriter, r *http.Request) {
 		sn, _ := strconv.Atoi(r.URL.Query().Get("sn"))
 		jsonYaz(w, bostaTani(sn), 200)
@@ -1263,13 +1245,6 @@ func pencereAc() {
 	go c.Wait()
 	go boyutla()
 }
-
-var (
-	sayfaMu        sync.Mutex
-	sayfaAnimDur   bool
-	sayfaOdakZorla bool
-	sayfaRapor     map[string]any
-)
 
 func main() {
 	arkaplan := len(os.Args) > 1 && os.Args[1] == "--arkaplan"       // Windows açılışında: pencere açmadan tepside başla
