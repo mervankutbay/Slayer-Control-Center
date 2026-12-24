@@ -1305,6 +1305,7 @@ func main() {
 	go vanguardIzle()
 	go sogutmaIzle()
 	go havaIzle()
+	go acilisModu()
 	go pilIzle()
 	go fanEgrisiAcilis()
 	go guncellemeIzle()
