@@ -1,10 +1,10 @@
 {
-  "surum": 20261279,
-  "ad": "23 Aralık 2026 · 16",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261279.exe",
-  "sha256": "31088129a2164f2a9e90c6528a6853e0221bf467ecaf0676146319211a90be3b",
-  "boyut": 7852544,
-  "notlar": "Fan animasyonu işlemciyi yormaz",
+  "surum": 20261280,
+  "ad": "24 Aralık 2026 · 1",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261280.exe",
+  "sha256": "5d83f6dc5893263a54572b21c65b41caf8bb1288eeee79752fb39f92cc51cb9f",
+  "boyut": 7855616,
+  "notlar": "Açılışta mod uygulanır",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
