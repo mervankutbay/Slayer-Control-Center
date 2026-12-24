@@ -6,26 +6,35 @@ package main
 // modla uyuşmayabilir. Açılıştan 30 sn sonra görünen modu bir kez baştan uygular, öncesini kaydeder.
 
 import (
-	"regexp"
 	"strconv"
+	"syscall"
 	"time"
+	"unsafe"
 )
 
-var turboDeger = regexp.MustCompile(`0x([0-9a-fA-F]{8})`)
+var (
+	pPowerGetActiveScheme = powrprof.NewProc("PowerGetActiveScheme")
+	pPowerReadACIndex     = powrprof.NewProc("PowerReadACValueIndex")
+	pPowerReadDCIndex     = powrprof.NewProc("PowerReadDCValueIndex")
+	pLocalFree            = kernel32.NewProc("LocalFree")
+)
 
 // Windows işlemci turbo modu (prizde, pilde); okunamazsa -1
 func turboOku() (int, int) {
-	out, err := gizliCalistir("powercfg", "/query", "SCHEME_CURRENT", islemciAlt, "be337238-0d82-4146-a960-4f3749d470c7")
-	if err != nil {
+	var sema uintptr
+	if r, _, _ := pPowerGetActiveScheme.Call(0, uintptr(unsafe.Pointer(&sema))); r != 0 || sema == 0 {
 		return -1, -1
 	}
-	m := turboDeger.FindAllStringSubmatch(out, -1)
-	if len(m) < 2 {
-		return -1, -1
+	defer pLocalFree.Call(sema)
+	alt, ayr := guidCoz(islemciAlt), guidCoz("be337238-0d82-4146-a960-4f3749d470c7")
+	oku := func(p *syscall.LazyProc) int {
+		var v uint32
+		if r, _, _ := p.Call(0, sema, uintptr(unsafe.Pointer(&alt)), uintptr(unsafe.Pointer(&ayr)), uintptr(unsafe.Pointer(&v))); r != 0 {
+			return -1
+		}
+		return int(v)
 	}
-	ac, _ := strconv.ParseInt(m[len(m)-2][1], 16, 32)
-	dc, _ := strconv.ParseInt(m[len(m)-1][1], 16, 32)
-	return int(ac), int(dc)
+	return oku(pPowerReadACIndex), oku(pPowerReadDCIndex)
 }
 
 func acilisModu() {
@@ -47,9 +56,9 @@ func acilisModu() {
 		olay("açılış: " + m.Ad + " uygulanamadı: " + err.Error())
 		return
 	}
-	not := ""
+	not := " · turbo " + strconv.Itoa(ac) + "/" + strconv.Itoa(dc)
 	if ac != m.Turbo || dc != m.Turbo {
-		not = " · turbo " + strconv.Itoa(ac) + "/" + strconv.Itoa(dc) + " → " + strconv.Itoa(m.Turbo)
+		not += " → " + strconv.Itoa(m.Turbo)
 	}
 	olay("açılış: " + m.Ad + " yeniden uygulandı" + not)
 }
