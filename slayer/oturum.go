@@ -31,6 +31,10 @@ type oturumTopla struct {
 }
 
 func (o *oturumTopla) tik(oyun, exe, mod, winMod string, ts bool, cw, gw, cc, gc, f1, f2 float64) {
+	if oyun == "" { // oyun yok: açık oturum varsa kapat (oyun sonu boost ölçümleri oturuma girmez)
+		o.bitir()
+		return
+	}
 	if oyun != o.oyun {
 		o.bitir()
 		if oyun == "" {

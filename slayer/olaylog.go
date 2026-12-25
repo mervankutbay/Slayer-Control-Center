@@ -6,6 +6,7 @@ package main
 // %LOCALAPPDATA%\SlayerControlCenter\olaylar.log; 256 KB'ı geçince eskisi .1 olur.
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -38,4 +39,14 @@ func cokusKaydiKur() {
 	}
 	debug.SetCrashOutput(f, debug.CrashOptions{})
 	f.Close()
+}
+
+// Yan işlerdeki bir hata bütün uygulamayı düşürmesin: yakala, kaydet, devam et
+func guvenli(ad string, f func()) {
+	defer func() {
+		if r := recover(); r != nil {
+			olay(fmt.Sprintf("hata (%s): %v", ad, r))
+		}
+	}()
+	f()
 }
