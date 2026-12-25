@@ -21,6 +21,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -157,12 +158,16 @@ func tsProfilUygula(w int, kaldir bool) {
 		tsIniYaz(tsWattYaz(eax, w), tsWattYaz(edx, w))
 	}
 	tsAc()
+	tsSonW.Store(int32(w))
 }
+
+var tsSonW atomic.Int32 // profilin/akıllı gücün uyguladığı ThrottleStop sınırı (0: uygulanmadı)
 
 // Oyun kapanınca (ya da önceki çalışma yarıda kaldıysa açılışta)
 func tsProfilGeriAl() {
 	tsMu.Lock()
 	defer tsMu.Unlock()
+	tsSonW.Store(0)
 	ayarMu.Lock()
 	o := ayar.ProfilTsOnceki
 	ayarMu.Unlock()

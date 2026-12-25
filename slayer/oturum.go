@@ -26,17 +26,27 @@ type oturumTopla struct {
 	dis                    []float64
 	exe                    string
 	acik                   map[string]int // görev çubuğunda açık uygulama → dakika
+	modSay, winSay, tsSay  map[string]int // güç ayarları → 10 sn'lik ölçüm sayısı
 	tikNo                  int
 }
 
-func (o *oturumTopla) tik(oyun, exe, mod string, cw, gw, cc, gc, f1, f2 float64) {
+func (o *oturumTopla) tik(oyun, exe, mod, winMod string, ts bool, cw, gw, cc, gc, f1, f2 float64) {
 	if oyun != o.oyun {
 		o.bitir()
 		if oyun == "" {
 			return
 		}
-		*o = oturumTopla{oyun: oyun, exe: strings.ToLower(exe), mod: mod, bas: time.Now(), acik: map[string]int{}}
+		*o = oturumTopla{oyun: oyun, exe: strings.ToLower(exe), mod: mod, bas: time.Now(), acik: map[string]int{}, modSay: map[string]int{}, winSay: map[string]int{}, tsSay: map[string]int{}}
 	}
+	o.modSay[mod]++
+	o.winSay[winMod]++
+	tsAd := "yok"
+	if w := tsSonW.Load(); ts && w > 0 {
+		tsAd = strconv.Itoa(int(w)) + " W"
+	} else if ts {
+		tsAd = "açık"
+	}
+	o.tsSay[tsAd]++
 	// görev çubuğundaki uygulamalar (arka plan servisleri değil): dakikada bir
 	if o.tikNo%6 == 0 {
 		_, adlar := acikUygulamalar(otoMacAdi(o.exe))
@@ -100,7 +110,7 @@ func (o *oturumTopla) bitir() {
 	alan := []string{strconv.FormatInt(o.bas.Unix(), 10), strconv.FormatInt(son.Unix(), 10), strings.ReplaceAll(o.oyun, ";", ","), o.mod,
 		f(ortF(o.cw)), f(yuzdelikF(o.cw, 0.95)), f(ortF(o.gw)), f(yuzdelikF(o.gw, 0.95)),
 		f(ortF(o.cc)), f(yuzdelikF(o.cc, 0.95)), f(enCokF(o.cc)), f(ortF(o.gc)), f(yuzdelikF(o.gc, 0.95)), f(enCokF(o.gc)),
-		f(ortF(o.f1)), f(ortF(o.f2)), f(ortF(o.dis)), acikYaz(o.acik)}
+		f(ortF(o.f1)), f(ortF(o.f2)), f(ortF(o.dis)), acikYaz(o.acik), dakikaYaz(o.modSay), dakikaYaz(o.winSay), dakikaYaz(o.tsSay)}
 	d, err := os.OpenFile(oturumYolu(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {
 		return
@@ -129,6 +139,17 @@ func acikYaz(m map[string]int) string {
 	return strings.Join(p, "|")
 }
 
+// 10 sn'lik sayımları dakikaya çevirip yazar
+func dakikaYaz(m map[string]int) string {
+	d := map[string]int{}
+	for a, n := range m {
+		if a != "" {
+			d[a] = int(math.Round(float64(n) / 6))
+		}
+	}
+	return acikYaz(d)
+}
+
 // son oturumlar (en yeni önce)
 func oturumlar(n int) []map[string]any {
 	d, err := os.Open(oturumYolu())
@@ -152,15 +173,18 @@ func oturumlar(n int) []map[string]any {
 		}
 		bas, _ := strconv.ParseInt(p[0], 10, 64)
 		son, _ := strconv.ParseInt(p[1], 10, 64)
-		var acik []map[string]any
-		if len(p) > 17 && p[17] != "" {
-			for _, x := range strings.Split(p[17], "|") {
-				a, n, _ := strings.Cut(x, ":")
-				dk, _ := strconv.Atoi(n)
-				acik = append(acik, map[string]any{"ad": a, "dk": dk})
+		liste := func(i int) []map[string]any {
+			var r []map[string]any
+			if len(p) > i && p[i] != "" {
+				for _, x := range strings.Split(p[i], "|") {
+					a, n, _ := strings.Cut(x, ":")
+					dk, _ := strconv.Atoi(n)
+					r = append(r, map[string]any{"ad": a, "dk": dk})
+				}
 			}
+			return r
 		}
-		l = append(l, map[string]any{"acik": acik, "bas": bas, "dk": (son - bas) / 60, "oyun": p[2], "mod": p[3],
+		l = append(l, map[string]any{"acik": liste(17), "modlar": liste(18), "winModlar": liste(19), "ts": liste(20), "bas": bas, "dk": (son - bas) / 60, "oyun": p[2], "mod": p[3],
 			"cw": s(4), "cw95": s(5), "gw": s(6), "gw95": s(7), "cc": s(8), "cc95": s(9), "ccMax": s(10),
 			"gc": s(11), "gc95": s(12), "gcMax": s(13), "f1": s(14), "f2": s(15), "dis": s(16)})
 	}
