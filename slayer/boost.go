@@ -77,6 +77,7 @@ type oyunSonuIzleyici struct {
 	agirSure         time.Duration
 	dusukBas         time.Time
 	sonTik           time.Time
+	agirSay          int // art arda ağır yük ölçümü (10 sn)
 }
 
 func (o *oyunSonuIzleyici) tik(cw, gw, cc, gc float64, prizde bool, mod string) {
@@ -84,8 +85,17 @@ func (o *oyunSonuIzleyici) tik(cw, gw, cc, gc float64, prizde bool, mod string) 
 	sonCC, sonGC, sonPrizde, sonMod = cc, gc, prizde, mod
 	biz := boostBiz
 	boostMu.Unlock()
+	// ağır yük ancak ~1 dk sürerse (yeni oyun) boost'u keser; oyun kapanırken istemcinin/pencerelerin
+	// anlık sıçraması saymaz
+	if cw > 35 || gw > 40 {
+		o.agirSay++
+	} else {
+		o.agirSay = 0
+	}
 	if biz {
-		boostTik(cc, gc, cw > 35 || gw > 40)
+		boostTik(cc, gc, o.agirSay >= 6)
+	} else {
+		o.agirSay = 0
 	}
 }
 
@@ -157,7 +167,11 @@ func boostBitir(erken bool) {
 		ayarKaydet()
 		ayarMu.Unlock()
 		if len(k.CPU) > 0 {
-			olay(fmt.Sprintf("oyun sonu boost kapandı · işlemci %.0f→%.0f °C", k.CPU[0], k.CPU[len(k.CPU)-1]))
+			not := ""
+			if erken {
+				not = " · erken: yük geldi"
+			}
+			olay(fmt.Sprintf("oyun sonu boost kapandı · işlemci %.0f→%.0f °C%s", k.CPU[0], k.CPU[len(k.CPU)-1], not))
 		}
 	}
 }
