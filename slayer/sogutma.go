@@ -503,7 +503,9 @@ func sogutmaDurumu() map[string]any {
 	// temel toplanırken: hangi durumlardan ne kadar var
 	say := map[string]int{}
 	for _, o := range temel {
-		say[durumAdi(o.Durum)]++
+		if o.Durum != "yuk" {
+			say[durumAdi(o.Durum)]++
+		}
 	}
 	// temel: her durum/mod için alışkanlık profili (ortanca güç, sıcaklık, dış hava)
 	type profil struct{ cw, gw, cc, gc, dis []float64 }
@@ -528,7 +530,7 @@ func sogutmaDurumu() map[string]any {
 	}
 	var temelSat []map[string]any
 	for a, t := range tp {
-		if len(t.cw) < 10 {
+		if len(t.cw) < 10 || strings.HasSuffix(a, "|yuk") { // "diğer yük" karışık iş: dosyada kalır, karşılaştırılmaz
 			continue
 		}
 		md, du, _ := strings.Cut(a, "|")
@@ -596,7 +598,7 @@ func sogutmaDurumu() map[string]any {
 	var cpuFark, gpuFark, agirlik float64
 	isaret := false // aynı alışkanlıkta güç düşmüş ama sıcaklık artmış (hava ısınmadan)
 	for _, g := range gruplar {
-		if g.n < sgEnAzKarsi {
+		if g.n < sgEnAzKarsi || g.durum == "yuk" {
 			continue
 		}
 		cf := ortancaF(g.cc) - ortancaF(g.ccB)
