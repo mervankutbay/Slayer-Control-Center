@@ -103,6 +103,7 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
 .lejant{display:flex;gap:14px;font-size:11.5px;color:var(--soluk);margin-top:4px}.lejant i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .baslik-satir{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .dugme.kucuk{padding:4px 10px;font-size:12px}
+.sg-macun{display:flex;align-items:center;gap:14px;padding:10px 12px;margin-bottom:12px;border:1px solid var(--cizgi,#2b2c32);border-radius:10px}.sg-macun div{display:flex;flex-direction:column}.sg-macun small{opacity:.6;font-size:11px}.sg-macun b{font-size:18px}.sg-macun span{flex:1;opacity:.8}
 .satir.alt-satir{margin-top:-6px;padding-left:28px;border-top-left-radius:0;border-top-right-radius:0}
 .satir.alt-satir select{min-width:190px}
 .sutun.sag{overflow:hidden;padding-right:0}
@@ -729,8 +730,8 @@ function sgCiz(s) {
   } else if (s.yorum) ust = `<b class="sg-${s.yorum.seviye}">${esc(s.yorum.metin)}</b>`;
   else ust = '<b>Temel hazır</b> · karşılaştırma için yeni ölçümler bekleniyor';
   const m = s.macun || {}, gun = m.tarih ? Math.floor((Date.now() - new Date(m.tarih + 'T00:00')) / 864e5) : null;
-  const macun = m.tarih ? `${m.ad ? esc(m.ad) + ' · ' : ''}${tarihKisa(m.tarih)} · ${gun}. gün` : 'Macun tarihi yok';
-  let html = `<div class="sg-ust">${ust}<small class="ipucu">${hava} · temel ${tarihKisa(s.temelTarih)}</small><small class="ipucu">${macun} · <a href="#" id="macunDegis">değiştir</a></small></div>`;
+  let html = `<div class="sg-macun"><div><small>Macun / ped</small><b>${m.tarih ? gun + '. gün' : '—'}</b></div><span>${m.tarih ? (m.ad ? esc(m.ad) + ' · ' : '') + tarihKisa(m.tarih) : 'Tarih girilmedi'}</span><button class="dugme kucuk" id="macunDegis">Düzenle</button></div>`;
+  html += `<div class="sg-ust">${ust}<small class="ipucu">${hava} · temel ${tarihKisa(s.temelTarih)}</small></div>`;
   const hv = x => x != null ? ` · hava ${x}°` : '';
   if ((s.satirlar || []).length) {
     const d = (ad, f, olc, bek, is) => `<div class="sg-deger" title="Ölçülen ${olc.toFixed(1)}°, beklenen ${bek.toFixed(1)}°"><small>${ad}</small><b class="${is ? 'sg-dikkat' : sgSinif(f)}">${sgIsaret(f)}${is ? ' ▲' : ''}</b></div>`;
@@ -759,8 +760,7 @@ function sgCiz(s) {
     html += `<details class="sg-eski"><summary>Watt bantları (${tarihKisa(s.eskiTemel)}'den beri)</summary><div class="sg-liste">` + eski.map(r => `<div class="sg-satir"><div class="sg-ad"><b>${bant(r.bant)} · ${modAd[r.mod] || r.mod}</b></div><div class="sg-degerler"><div class="sg-deger"><small>Temel</small><b>${v(r.temel)}</b></div><div class="sg-deger"><small>7 gün</small><b>${v(r.son7)}</b></div><div class="sg-deger"><small>Fark</small><b class="${r.fark != null ? sgSinif(r.fark) : ''}">${r.fark != null ? sgIsaret(r.fark) : '—'}</b></div></div></div>`).join('') + '</div></details>';
   }
   k.innerHTML = html;
-  $('#macunDegis').onclick = async e => {
-    e.preventDefault();
+  $('#macunDegis').onclick = async () => {
     const t = prompt('Macun/ped tarihi (YYYY-AA-GG)', m.tarih || new Date().toISOString().slice(0, 10)); if (!t) return;
     const a = prompt('Ne uygulandı?', m.ad || ''); if (a == null) return;
     try { sgCiz(await api('/api/sogutma', { islem: 'macun', tarih: t.trim(), ad: a })); } catch (er) { bildir('Kaydedilemedi'); }
@@ -810,7 +810,7 @@ $('#temizTara').addEventListener('click', async () => {
 });
 async function sgYukle() { try { sgCiz(await api('/api/sogutma')); } catch { } }
 $('#sgKart').addEventListener('change', e => { if (e.target.id === 'sgBoost') yap(async () => { sgCiz(await api('/api/sogutma', { islem: 'boost', ac: e.target.checked })); }, e.target.checked ? 'Oyun sonu boost açık' : 'Oyun sonu boost kapalı'); });
-$('#sgSifirla').onclick = () => { if (!confirm('Macunu/putty\'yi yeniledin mi? Yeni temel ölçüm bugünden başlar.')) return; yap(async () => { sgCiz(await api('/api/sogutma', { islem: 'sifirla' })); }, 'Yeni temel ölçüm bugünden başlıyor'); };
+$('#sgSifirla').onclick = () => { if (!confirm('Macunu/putty\'yi yeniledin mi? Yeni temel ölçüm bugünden başlar.')) return; const a = prompt('Ne uygulandı?', '') ?? ''; yap(async () => { await api('/api/sogutma', { islem: 'macun', tarih: new Date().toLocaleDateString('sv-SE'), ad: a }); sgCiz(await api('/api/sogutma', { islem: 'sifirla' })); }, 'Yeni temel ölçüm bugünden başlıyor'); };
 sgYukle(); setInterval(sgYukle, 5 * 60 * 1000);
 
 kayitlariYukle();
@@ -903,7 +903,7 @@ function sayfaAc(ad) {
   document.querySelectorAll('.sayfa').forEach(x => x.classList.toggle('acik', x.dataset.sayfa === ad));
   document.querySelectorAll('#sekmeler button').forEach(x => x.classList.toggle('secili', x.dataset.sayfa === ad));
   try { localStorage.setItem('sayfa', ad); } catch (e) {}
-  if (ad === 'saglik') vrYukle(); else clearTimeout(vrZaman);
+  if (ad === 'saglik') { vrYukle(); sgYukle(); } else clearTimeout(vrZaman);
   if (ad === 'oyun') kayitlariYukle();
 }
 $('#sekmeler').addEventListener('click', e => { const b = e.target.closest('button[data-sayfa]'); if (b) sayfaAc(b.dataset.sayfa); });
