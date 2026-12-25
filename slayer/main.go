@@ -775,6 +775,7 @@ func sunucu(dinleyici net.Listener) {
 			}
 		}
 		d := sogutmaDurumu()
+		d["oturumlar"] = oturumlar(15)
 		d["ok"] = true
 		jsonYaz(w, d, 200)
 	}))

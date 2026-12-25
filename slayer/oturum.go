@@ -1,0 +1,137 @@
+//go:build windows
+
+package main
+
+// Oyun oturumu kaydı: profil açıkken 10 sn'lik ölçümler toplanır, profil kapanınca tek satır yazılır
+// (oyun, süre, işlemci/ekran kartı gücü ve sıcaklığı, fan, dış hava). Ek ölçüm yapmaz; soğutma döngüsünün verisini kullanır.
+
+import (
+	"bufio"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+)
+
+func oturumYolu() string { return filepath.Join(klasor(), "oyun-oturumlari.csv") }
+
+type oturumTopla struct {
+	oyun, mod              string
+	bas                    time.Time
+	cw, gw, cc, gc, f1, f2 []float64
+	dis                    []float64
+}
+
+func (o *oturumTopla) tik(oyun, mod string, cw, gw, cc, gc, f1, f2 float64) {
+	if oyun != o.oyun {
+		o.bitir()
+		if oyun == "" {
+			return
+		}
+		*o = oturumTopla{oyun: oyun, mod: mod, bas: time.Now()}
+	}
+	if cw <= 0 || cc < 20 || cc > 105 {
+		return
+	}
+	o.cw, o.gw, o.cc, o.gc, o.f1, o.f2 = append(o.cw, cw), append(o.gw, gw), append(o.cc, cc), append(o.gc, gc), append(o.f1, f1), append(o.f2, f2)
+	if d := havaSicaklik(); !math.IsNaN(d) {
+		o.dis = append(o.dis, d)
+	}
+}
+
+func ortF(l []float64) float64 {
+	if len(l) == 0 {
+		return math.NaN()
+	}
+	t := 0.0
+	for _, x := range l {
+		t += x
+	}
+	return t / float64(len(l))
+}
+
+func enCokF(l []float64) float64 {
+	m := math.NaN()
+	for _, x := range l {
+		if math.IsNaN(m) || x > m {
+			m = x
+		}
+	}
+	return m
+}
+
+// %95'lik değer: anlık tek sıçrama yerine "oyunun en sıcak hâli"
+func yuzdelikF(l []float64, p float64) float64 {
+	if len(l) == 0 {
+		return math.NaN()
+	}
+	s := append([]float64(nil), l...)
+	sort.Float64s(s)
+	return s[int(math.Min(float64(len(s)-1), math.Round(p*float64(len(s)-1))))]
+}
+
+func (o *oturumTopla) bitir() {
+	defer func() { *o = oturumTopla{} }()
+	if o.oyun == "" || len(o.cw) < 30 { // 5 dk'dan kısa oturum yazılmaz
+		return
+	}
+	son := time.Now()
+	f := func(x float64) string {
+		if math.IsNaN(x) {
+			return ""
+		}
+		return strconv.FormatFloat(math.Round(x*10)/10, 'f', -1, 64)
+	}
+	alan := []string{strconv.FormatInt(o.bas.Unix(), 10), strconv.FormatInt(son.Unix(), 10), strings.ReplaceAll(o.oyun, ";", ","), o.mod,
+		f(ortF(o.cw)), f(yuzdelikF(o.cw, 0.95)), f(ortF(o.gw)), f(yuzdelikF(o.gw, 0.95)),
+		f(ortF(o.cc)), f(yuzdelikF(o.cc, 0.95)), f(enCokF(o.cc)), f(ortF(o.gc)), f(yuzdelikF(o.gc, 0.95)), f(enCokF(o.gc)),
+		f(ortF(o.f1)), f(ortF(o.f2)), f(ortF(o.dis))}
+	d, err := os.OpenFile(oturumYolu(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return
+	}
+	fmt.Fprintln(d, strings.Join(alan, ";"))
+	d.Close()
+	dk := int(son.Sub(o.bas).Minutes())
+	olay(fmt.Sprintf("oturum kaydedildi: %s · %d dk · işlemci %s W %s° · ekran kartı %s W %s°", o.oyun, dk, f(ortF(o.cw)), f(ortF(o.cc)), f(ortF(o.gw)), f(ortF(o.gc))))
+}
+
+// son oturumlar (en yeni önce)
+func oturumlar(n int) []map[string]any {
+	d, err := os.Open(oturumYolu())
+	if err != nil {
+		return nil
+	}
+	defer d.Close()
+	var l []map[string]any
+	sc := bufio.NewScanner(d)
+	for sc.Scan() {
+		p := strings.Split(sc.Text(), ";")
+		if len(p) < 17 {
+			continue
+		}
+		s := func(i int) any {
+			v, err := strconv.ParseFloat(p[i], 64)
+			if err != nil {
+				return nil
+			}
+			return v
+		}
+		bas, _ := strconv.ParseInt(p[0], 10, 64)
+		son, _ := strconv.ParseInt(p[1], 10, 64)
+		l = append(l, map[string]any{"bas": bas, "dk": (son - bas) / 60, "oyun": p[2], "mod": p[3],
+			"cw": s(4), "cw95": s(5), "gw": s(6), "gw95": s(7), "cc": s(8), "cc95": s(9), "ccMax": s(10),
+			"gc": s(11), "gc95": s(12), "gcMax": s(13), "f1": s(14), "f2": s(15), "dis": s(16)})
+	}
+	for i, j := 0, len(l)-1; i < j; i, j = i+1, j-1 {
+		l[i], l[j] = l[j], l[i]
+	}
+	if len(l) > n {
+		l = l[:n]
+	}
+	return l
+}

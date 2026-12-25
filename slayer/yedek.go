@@ -22,6 +22,7 @@ type slayerYedek struct {
 	Ayar       json.RawMessage `json:"ayar"`
 	Sogutma    json.RawMessage `json:"sogutma,omitempty"`
 	SgOlcum    []byte          `json:"sogutmaOlcumB64,omitempty"` // sogutma-olcum.csv
+	Oturumlar  []byte          `json:"oturumlarB64,omitempty"`    // oyun-oturumlari.csv
 	TsIni      []byte          `json:"tsIniB64,omitempty"`        // ham bayt (ini ANSI kodlamalı, Türkçe yol bozulmasın): base64
 	Otomatik   bool            `json:"otomatik"`
 	TsOtomatik bool            `json:"tsOtomatik"`
@@ -47,6 +48,7 @@ func yedekAl() ([]string, error) {
 	sgMu.Lock()
 	y.Sogutma, _ = json.Marshal(sgVeri)
 	y.SgOlcum, _ = os.ReadFile(sgCsvYolu())
+	y.Oturumlar, _ = os.ReadFile(oturumYolu())
 	sgMu.Unlock()
 	if p := tsIniYolu(); p != "" {
 		if b, err := os.ReadFile(p); err == nil {
@@ -106,6 +108,9 @@ func yedekYukle(icerik string) error {
 	if sgVar {
 		sgMu.Lock()
 		sgVeri, sgKirli = sg, true
+		if len(y.Oturumlar) > 0 {
+			os.WriteFile(oturumYolu(), y.Oturumlar, 0o644)
+		}
 		if len(y.SgOlcum) > 0 {
 			os.WriteFile(sgCsvYolu(), y.SgOlcum, 0o644)
 		}

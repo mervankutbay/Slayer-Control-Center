@@ -235,6 +235,7 @@ func sogutmaIzle() {
 	var agirSon time.Time       // son ağır yük anı: sonrasındaki 15 dk boşta sayılmaz (kasa/ısı boruları ısınmış kalır)
 	var agirC, agirG float64
 	var oyunSonu oyunSonuIzleyici
+	var otr oturumTopla
 	sonKayit := time.Now()
 	for {
 		time.Sleep(10 * time.Second)
@@ -270,6 +271,13 @@ func sogutmaIzle() {
 		if f, ok := ec["fan"].([]any); ok && len(f) >= 2 {
 			fan1, fan2 = sayiAl(f[0]), sayiAl(f[1])
 		}
+		ayarMu.Lock()
+		oyunAd := ""
+		if profAktif != nil {
+			oyunAd = profAktif.Ad
+		}
+		ayarMu.Unlock()
+		otr.tik(oyunAd, mod, cw, gw, cc, gc, fan1, fan2)
 		cpuSeri.ekle(mod, cw, cc, fan1, gercekMHz(), sogutmaBantlari, "")
 		gpuSeri.ekle(mod, gw, gc, fan2, 0, sogutmaGPUBantlari, "G")
 		if cw <= 0 || cc < 20 || cc > 105 || gc < 15 || gc > 100 {

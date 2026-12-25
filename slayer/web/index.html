@@ -739,6 +739,12 @@ function sgCiz(s) {
   if ((s.temelSatirlar || []).length) {
     html += `<details class="sg-eski"${(s.satirlar || []).length ? '' : ' open'}><summary>Temel (${tarihKisa(s.temelTarih)})</summary><div class="sg-liste">` + s.temelSatirlar.map(r => `<div class="sg-satir"><div class="sg-ad"><b>${esc(r.durum)} · ${modAd[r.mod] || r.mod}</b><small class="ipucu">${r.n} dk${hv(r.dis)}</small></div><div class="sg-degerler"><div class="sg-deger"><small>İşlemci</small><b>${r.cw} W · ${r.cc.toFixed(0)}°</b></div><div class="sg-deger"><small>Ekran kartı</small><b>${r.gw} W · ${r.gc.toFixed(0)}°</b></div></div></div>`).join('') + '</div></details>';
   }
+  const ot = s.oturumlar || [];
+  if (ot.length) {
+    const n = (x, e) => x == null ? '—' : Math.round(x) + e;
+    const tr = z => new Date(z * 1000).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    html += `<details class="sg-eski"><summary>Oyun oturumları</summary><div class="sg-liste">` + ot.map(o => `<div class="sg-satir"><div class="sg-ad"><b>${esc(o.oyun)} · ${o.dk >= 60 ? Math.floor(o.dk / 60) + ' sa ' + (o.dk % 60) + ' dk' : o.dk + ' dk'}</b><small class="ipucu">${tr(o.bas)}${o.dis != null ? ' · hava ' + Math.round(o.dis) + '°' : ''}</small></div><div class="sg-degerler"><div class="sg-deger" title="En yüksek ${n(o.ccMax, '°')}"><small>İşlemci</small><b>${n(o.cw, ' W')} · ${n(o.cc, '°')}</b></div><div class="sg-deger" title="En yüksek ${n(o.gcMax, '°')}"><small>Ekran kartı</small><b>${n(o.gw, ' W')} · ${n(o.gc, '°')}</b></div></div></div>`).join('') + '</div></details>';
+  }
   const b = s.boost || {};
   let bs = '';
   if (b.suruyor) bs = ' · <b class="sg-dikkat">şu an açık</b>';
