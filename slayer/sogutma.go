@@ -272,12 +272,12 @@ func sogutmaIzle() {
 			fan1, fan2 = sayiAl(f[0]), sayiAl(f[1])
 		}
 		ayarMu.Lock()
-		oyunAd := ""
+		oyunAd, oyunExe := "", ""
 		if profAktif != nil {
-			oyunAd = profAktif.Ad
+			oyunAd, oyunExe = profAktif.Ad, profAktif.Exe
 		}
 		ayarMu.Unlock()
-		otr.tik(oyunAd, mod, cw, gw, cc, gc, fan1, fan2)
+		otr.tik(oyunAd, oyunExe, mod, cw, gw, cc, gc, fan1, fan2)
 		cpuSeri.ekle(mod, cw, cc, fan1, gercekMHz(), sogutmaBantlari, "")
 		gpuSeri.ekle(mod, gw, gc, fan2, 0, sogutmaGPUBantlari, "G")
 		if cw <= 0 || cc < 20 || cc > 105 || gc < 15 || gc > 100 {

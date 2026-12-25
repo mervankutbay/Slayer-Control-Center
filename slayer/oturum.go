@@ -24,16 +24,27 @@ type oturumTopla struct {
 	bas                    time.Time
 	cw, gw, cc, gc, f1, f2 []float64
 	dis                    []float64
+	exe                    string
+	acik                   map[string]int // görev çubuğunda açık uygulama → dakika
+	tikNo                  int
 }
 
-func (o *oturumTopla) tik(oyun, mod string, cw, gw, cc, gc, f1, f2 float64) {
+func (o *oturumTopla) tik(oyun, exe, mod string, cw, gw, cc, gc, f1, f2 float64) {
 	if oyun != o.oyun {
 		o.bitir()
 		if oyun == "" {
 			return
 		}
-		*o = oturumTopla{oyun: oyun, mod: mod, bas: time.Now()}
+		*o = oturumTopla{oyun: oyun, exe: strings.ToLower(exe), mod: mod, bas: time.Now(), acik: map[string]int{}}
 	}
+	// görev çubuğundaki uygulamalar (arka plan servisleri değil): dakikada bir
+	if o.tikNo%6 == 0 {
+		_, adlar := acikUygulamalar(otoMacAdi(o.exe))
+		for _, a := range adlar {
+			o.acik[a]++
+		}
+	}
+	o.tikNo++
 	if cw <= 0 || cc < 20 || cc > 105 {
 		return
 	}
@@ -89,7 +100,7 @@ func (o *oturumTopla) bitir() {
 	alan := []string{strconv.FormatInt(o.bas.Unix(), 10), strconv.FormatInt(son.Unix(), 10), strings.ReplaceAll(o.oyun, ";", ","), o.mod,
 		f(ortF(o.cw)), f(yuzdelikF(o.cw, 0.95)), f(ortF(o.gw)), f(yuzdelikF(o.gw, 0.95)),
 		f(ortF(o.cc)), f(yuzdelikF(o.cc, 0.95)), f(enCokF(o.cc)), f(ortF(o.gc)), f(yuzdelikF(o.gc, 0.95)), f(enCokF(o.gc)),
-		f(ortF(o.f1)), f(ortF(o.f2)), f(ortF(o.dis))}
+		f(ortF(o.f1)), f(ortF(o.f2)), f(ortF(o.dis)), acikYaz(o.acik)}
 	d, err := os.OpenFile(oturumYolu(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {
 		return
@@ -98,6 +109,24 @@ func (o *oturumTopla) bitir() {
 	d.Close()
 	dk := int(son.Sub(o.bas).Minutes())
 	olay(fmt.Sprintf("oturum kaydedildi: %s · %d dk · işlemci %s W %s° · ekran kartı %s W %s°", o.oyun, dk, f(ortF(o.cw)), f(ortF(o.cc)), f(ortF(o.gw)), f(ortF(o.gc))))
+}
+
+// "Chrome:85|Dudescord:40" (dakika, çoktan aza)
+func acikYaz(m map[string]int) string {
+	type ak struct {
+		a string
+		n int
+	}
+	var l []ak
+	for a, n := range m {
+		l = append(l, ak{strings.NewReplacer(";", ",", "|", ",", ":", ",").Replace(a), n})
+	}
+	sort.Slice(l, func(i, j int) bool { return l[i].n > l[j].n || l[i].n == l[j].n && l[i].a < l[j].a })
+	var p []string
+	for _, x := range l {
+		p = append(p, x.a+":"+strconv.Itoa(x.n))
+	}
+	return strings.Join(p, "|")
 }
 
 // son oturumlar (en yeni önce)
@@ -123,7 +152,15 @@ func oturumlar(n int) []map[string]any {
 		}
 		bas, _ := strconv.ParseInt(p[0], 10, 64)
 		son, _ := strconv.ParseInt(p[1], 10, 64)
-		l = append(l, map[string]any{"bas": bas, "dk": (son - bas) / 60, "oyun": p[2], "mod": p[3],
+		var acik []map[string]any
+		if len(p) > 17 && p[17] != "" {
+			for _, x := range strings.Split(p[17], "|") {
+				a, n, _ := strings.Cut(x, ":")
+				dk, _ := strconv.Atoi(n)
+				acik = append(acik, map[string]any{"ad": a, "dk": dk})
+			}
+		}
+		l = append(l, map[string]any{"acik": acik, "bas": bas, "dk": (son - bas) / 60, "oyun": p[2], "mod": p[3],
 			"cw": s(4), "cw95": s(5), "gw": s(6), "gw95": s(7), "cc": s(8), "cc95": s(9), "ccMax": s(10),
 			"gc": s(11), "gc95": s(12), "gcMax": s(13), "f1": s(14), "f2": s(15), "dis": s(16)})
 	}
