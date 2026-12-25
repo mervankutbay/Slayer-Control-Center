@@ -591,7 +591,7 @@ func sogutmaDurumu() map[string]any {
 			g.gcB = append(g.gcB, mg.tahmin(sgOzellik(o, mg.disVar))+dg)
 		}
 	}
-	sonuc["hazir"] = modelVar
+	sonuc["hazir"] = modelVar && len(gunler) >= sgTemelGun
 	var satirlar []map[string]any
 	var cpuFark, gpuFark, agirlik float64
 	isaret := false // aynı alışkanlıkta güç düşmüş ama sıcaklık artmış (hava ısınmadan)
