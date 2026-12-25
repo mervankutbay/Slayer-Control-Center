@@ -741,7 +741,7 @@ function sgCiz(s) {
   const eski = s.eski || [];
   if (eski.length) {
     const v = x => x && x.n ? x.t.toFixed(1) + '°' : '—';
-    const bant = b => (b[0] === 'G' ? 'Ekran kartı' : 'İşlemci') + ' · ' + ({ '15': 'boşta', 'G15': 'boşta' }[b] || b.replace('G', '') + ' W');
+    const bant = b => (b[0] === 'G' ? 'Ekran kartı' : 'İşlemci') + ' · ' + ({ '15': 'boşta', 'G15': '10–20 W' }[b] || b.replace('G', '') + ' W');
     html += `<details class="sg-eski"><summary>Watt bantları (${tarihKisa(s.eskiTemel)}'den beri)</summary><div class="sg-liste">` + eski.map(r => `<div class="sg-satir"><div class="sg-ad"><b>${bant(r.bant)} · ${modAd[r.mod] || r.mod}</b></div><div class="sg-degerler"><div class="sg-deger"><small>Temel</small><b>${v(r.temel)}</b></div><div class="sg-deger"><small>7 gün</small><b>${v(r.son7)}</b></div><div class="sg-deger"><small>Fark</small><b class="${r.fark != null ? sgSinif(r.fark) : ''}">${r.fark != null ? sgIsaret(r.fark) : '—'}</b></div></div></div>`).join('') + '</div></details>';
   }
   k.innerHTML = html;

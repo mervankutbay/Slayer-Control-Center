@@ -27,7 +27,7 @@ var sogutmaBantlari = []struct{ merkez, alt, ust float64 }{
 	{50, 42, 58}, // oyun
 }
 
-// Ekran kartı (anahtarda "G" önekiyle): boşta ~15 W
+// Ekran kartı (anahtarda "G" önekiyle): 10–20 W hafif yük (video vb.); gerçek boşta ~3 W, o yeni modelde
 var sogutmaGPUBantlari = []struct{ merkez, alt, ust float64 }{
 	{15, 10, 20},
 }
