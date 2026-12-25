@@ -728,7 +728,9 @@ function sgCiz(s) {
     ust = `<b>Temel toplanıyor</b> · ${s.temelGun}/${s.temelGunHedef} gün · ${s.temelOlcum} ölçüm${d ? ` <span class="ipucu">(${d})</span>` : ''}`;
   } else if (s.yorum) ust = `<b class="sg-${s.yorum.seviye}">${esc(s.yorum.metin)}</b>`;
   else ust = '<b>Temel hazır</b> · karşılaştırma için yeni ölçümler bekleniyor';
-  let html = `<div class="sg-ust">${ust}<small class="ipucu">${hava} · temel ${tarihKisa(s.temelTarih)}</small></div>`;
+  const m = s.macun || {}, gun = m.tarih ? Math.floor((Date.now() - new Date(m.tarih + 'T00:00')) / 864e5) : null;
+  const macun = m.tarih ? `${m.ad ? esc(m.ad) + ' · ' : ''}${tarihKisa(m.tarih)} · ${gun}. gün` : 'Macun tarihi yok';
+  let html = `<div class="sg-ust">${ust}<small class="ipucu">${hava} · temel ${tarihKisa(s.temelTarih)}</small><small class="ipucu">${macun} · <a href="#" id="macunDegis">değiştir</a></small></div>`;
   const hv = x => x != null ? ` · hava ${x}°` : '';
   if ((s.satirlar || []).length) {
     const d = (ad, f, olc, bek, is) => `<div class="sg-deger" title="Ölçülen ${olc.toFixed(1)}°, beklenen ${bek.toFixed(1)}°"><small>${ad}</small><b class="${is ? 'sg-dikkat' : sgSinif(f)}">${sgIsaret(f)}${is ? ' ▲' : ''}</b></div>`;
@@ -743,7 +745,7 @@ function sgCiz(s) {
   if (ot.length) {
     const n = (x, e) => x == null ? '—' : Math.round(x) + e;
     const tr = z => new Date(z * 1000).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    html += `<details class="sg-eski"><summary>Oyun oturumları</summary><div class="sg-liste">` + ot.map(o => `<div class="sg-satir"><div class="sg-ad"><b>${esc(o.oyun)} · ${o.dk >= 60 ? Math.floor(o.dk / 60) + ' sa ' + (o.dk % 60) + ' dk' : o.dk + ' dk'}</b><small class="ipucu">${tr(o.bas)}${o.dis != null ? ' · hava ' + Math.round(o.dis) + '°' : ''}${(o.acik || []).length ? ' · ' + o.acik.map(a => esc(a.ad) + (a.dk < o.dk * 0.9 ? ` ${a.dk} dk` : '')).join(', ') : ''}<br>${[[o.modlar, x => modAd[x] || x, ''], [o.winModlar, x => gucAd[x] || x, 'Windows '], [o.ts, x => x, 'ThrottleStop ']].map(([l, f, on]) => (l || []).length ? on + l.map(a => esc(f(a.ad)) + (l.length > 1 ? ` ${a.dk} dk` : '')).join(', ') : '').filter(Boolean).join(' · ')}</small></div><div class="sg-degerler"><div class="sg-deger" title="En yüksek ${n(o.ccMax, '°')}"><small>İşlemci</small><b>${n(o.cw, ' W')} · ${n(o.cc, '°')}</b></div><div class="sg-deger" title="En yüksek ${n(o.gcMax, '°')}"><small>Ekran kartı</small><b>${n(o.gw, ' W')} · ${n(o.gc, '°')}</b></div>${o.fps != null ? `<div class="sg-deger" title="%1 düşük ${n(o.fpsDusuk, '')} · ${o.fpsDk} dk ölçüldü${o.slayerMs != null ? ' · Slayer ' + (o.slayerMs / 10).toFixed(1) + '% çekirdek' : ''}"><small>FPS</small><b>${n(o.fps, '')}</b></div>` : ''}</div></div>`).join('') + '</div></details>';
+    html += `<details class="sg-eski"><summary>Oyun oturumları</summary><div class="sg-liste">` + ot.map(o => `<div class="sg-satir"><div class="sg-ad"><b>${esc(o.oyun)} · ${o.dk >= 60 ? Math.floor(o.dk / 60) + ' sa ' + (o.dk % 60) + ' dk' : o.dk + ' dk'}</b><small class="ipucu">${tr(o.bas)}${m.tarih && o.bas * 1000 >= new Date(m.tarih + 'T00:00') ? ' · macunun ' + (Math.floor((o.bas * 1000 - new Date(m.tarih + 'T00:00')) / 864e5)) + '. günü' : ''}${o.dis != null ? ' · hava ' + Math.round(o.dis) + '°' : ''}${(o.acik || []).length ? ' · ' + o.acik.map(a => esc(a.ad) + (a.dk < o.dk * 0.9 ? ` ${a.dk} dk` : '')).join(', ') : ''}<br>${[[o.modlar, x => modAd[x] || x, ''], [o.winModlar, x => gucAd[x] || x, 'Windows '], [o.ts, x => x, 'ThrottleStop ']].map(([l, f, on]) => (l || []).length ? on + l.map(a => esc(f(a.ad)) + (l.length > 1 ? ` ${a.dk} dk` : '')).join(', ') : '').filter(Boolean).join(' · ')}</small></div><div class="sg-degerler"><div class="sg-deger" title="En yüksek ${n(o.ccMax, '°')}"><small>İşlemci</small><b>${n(o.cw, ' W')} · ${n(o.cc, '°')}</b></div><div class="sg-deger" title="En yüksek ${n(o.gcMax, '°')}"><small>Ekran kartı</small><b>${n(o.gw, ' W')} · ${n(o.gc, '°')}</b></div>${o.fps != null ? `<div class="sg-deger" title="%1 düşük ${n(o.fpsDusuk, '')} · ${o.fpsDk} dk ölçüldü${o.slayerMs != null ? ' · Slayer ' + (o.slayerMs / 10).toFixed(1) + '% çekirdek' : ''}"><small>FPS</small><b>${n(o.fps, '')}</b></div>` : ''}</div></div>`).join('') + '</div></details>';
   }
   const b = s.boost || {};
   let bs = '';
@@ -757,6 +759,12 @@ function sgCiz(s) {
     html += `<details class="sg-eski"><summary>Watt bantları (${tarihKisa(s.eskiTemel)}'den beri)</summary><div class="sg-liste">` + eski.map(r => `<div class="sg-satir"><div class="sg-ad"><b>${bant(r.bant)} · ${modAd[r.mod] || r.mod}</b></div><div class="sg-degerler"><div class="sg-deger"><small>Temel</small><b>${v(r.temel)}</b></div><div class="sg-deger"><small>7 gün</small><b>${v(r.son7)}</b></div><div class="sg-deger"><small>Fark</small><b class="${r.fark != null ? sgSinif(r.fark) : ''}">${r.fark != null ? sgIsaret(r.fark) : '—'}</b></div></div></div>`).join('') + '</div></details>';
   }
   k.innerHTML = html;
+  $('#macunDegis').onclick = async e => {
+    e.preventDefault();
+    const t = prompt('Macun/ped tarihi (YYYY-AA-GG)', m.tarih || new Date().toISOString().slice(0, 10)); if (!t) return;
+    const a = prompt('Ne uygulandı?', m.ad || ''); if (a == null) return;
+    try { sgCiz(await api('/api/sogutma', { islem: 'macun', tarih: t.trim(), ad: a })); } catch (er) { bildir('Kaydedilemedi'); }
+  };
 }
 $('#yedekAl').addEventListener('click', async () => {
   try { const r = await api('/api/yedek', { islem: 'al' }); $('#yedekNot').textContent = 'Kaydedildi: masaüstü' + (r.yollar.length > 1 ? ' + USB' : ''); bildir('Yedek alındı'); }

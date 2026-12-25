@@ -84,6 +84,8 @@ type Ayar struct {
 	SogutmaSira         []string                `json:"sogutmaSira,omitempty"` // soğutma sağlığı satır sırası (sürükle-bırak)
 	HavaKonum           havaKonum               `json:"havaKonum,omitempty"`   // dış hava için konum (bir kez bulunur)
 	OyunSonuBoostKapali bool                    `json:"oyunSonuBoostKapali,omitempty"`
+	MacunTarih          string                  `json:"macunTarih,omitempty"` // son macun/ped uygulaması (2006-01-02)
+	MacunAd             string                  `json:"macunAd,omitempty"`
 	BoostKayitlari      []boostKayit            `json:"boostKayitlari,omitempty"`
 	FanEgrisi           *fanEgrisi              `json:"fanEgrisi,omitempty"` // Yüksek Performans fan eğrisi; nil = fabrika
 	PilSinir            int                     `json:"pilSinir,omitempty"`  // seçilen şarj sınırı (60/80/100); 0 = hiç seçilmedi
@@ -759,6 +761,15 @@ func sunucu(dinleyici net.Listener) {
 				if !ac {
 					boostBitir(true)
 				}
+			case "macun":
+				t, _ := g["tarih"].(string)
+				a, _ := g["ad"].(string)
+				if _, err := time.Parse("2006-01-02", t); err == nil && len(a) <= 60 {
+					ayarMu.Lock()
+					ayar.MacunTarih, ayar.MacunAd = t, strings.TrimSpace(a)
+					ayarKaydet()
+					ayarMu.Unlock()
+				}
 			case "sira":
 				var sira []string
 				if l, ok := g["sira"].([]any); ok {
@@ -776,6 +787,9 @@ func sunucu(dinleyici net.Listener) {
 		}
 		d := sogutmaDurumu()
 		d["oturumlar"] = oturumlar(15)
+		ayarMu.Lock()
+		d["macun"] = map[string]any{"tarih": ayar.MacunTarih, "ad": ayar.MacunAd}
+		ayarMu.Unlock()
 		d["ok"] = true
 		jsonYaz(w, d, 200)
 	}))
