@@ -1,10 +1,10 @@
 {
-  "surum": 20261290,
-  "ad": "25 Aralık 2026 · 9",
-  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261290.exe",
-  "sha256": "51962195be0eeaa5ae8b6fe5973835dae06c07b3d7a336c04bfa6617394d8cb1",
+  "surum": 20261291,
+  "ad": "25 Aralık 2026 · 10",
+  "url": "https://raw.githubusercontent.com/mervankutbay/Slayer-Control-Center/surumler/guncelleme/SlayerControlCenter-20261291.exe",
+  "sha256": "9cb5364e220593af41e862b837253e57c639709a1cfd714a9582554bcc7b85b8",
   "boyut": 7916032,
-  "notlar": "Oyun oturumları: FPS",
+  "notlar": "Boost düzeltmesi, oturumda FPS",
   "pt": {
     "surum": 0,
     "ad": "Performans Testi",
