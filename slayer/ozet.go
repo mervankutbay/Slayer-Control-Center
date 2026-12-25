@@ -117,7 +117,7 @@ func ozetVeriDongusu() {
 		kayitta, _ := kayitAktif()
 		// FPS ölçümü (ETW) sadece gerektiğinde açık: özet ekranında FPS satırı görünürken ya da kayıtta
 		ayarMu.Lock()
-		fpsGerek := (acik && ayar.OzetFPS) || kayitta
+		fpsGerek := (acik && ayar.OzetFPS) || kayitta || profAktif != nil // oyun profili açıkken: oturum kaydı için
 		ayarMu.Unlock()
 		oaMu.Lock()
 		fpsGerek = fpsGerek || otoFpsBiz // otomatik ayar maçı FPS'ten izliyor: kapatma
