@@ -729,9 +729,15 @@ function sgCiz(s) {
   } else if (s.yorum) ust = `<b class="sg-${s.yorum.seviye}">${esc(s.yorum.metin)}</b>`;
   else ust = '<b>Temel hazır</b> · karşılaştırma için yeni ölçümler bekleniyor';
   let html = `<div class="sg-ust">${ust}<small class="ipucu">${hava} · temel ${tarihKisa(s.temelTarih)}</small></div>`;
+  const hv = x => x != null ? ` · hava ${x}°` : '';
   if ((s.satirlar || []).length) {
-    const d = (ad, f, olc, bek) => `<div class="sg-deger" title="Ölçülen ${olc.toFixed(1)}°, beklenen ${bek.toFixed(1)}°"><small>${ad}</small><b class="${sgSinif(f)}">${sgIsaret(f)}</b></div>`;
-    html += '<div class="sg-liste">' + s.satirlar.map(r => `<div class="sg-satir"><div class="sg-ad"><b>${esc(r.durum)} · ${modAd[r.mod] || r.mod}</b><small class="ipucu">İşlemci ${r.cw} W · Ekran kartı ${r.gw} W · ${r.n} dk</small></div><div class="sg-degerler">${d('İşlemci', r.cpuFark, r.cc, r.ccBek)}${d('Ekran kartı', r.gpuFark, r.gc, r.gcBek)}</div></div>`).join('') + '</div>';
+    const d = (ad, f, olc, bek, is) => `<div class="sg-deger" title="Ölçülen ${olc.toFixed(1)}°, beklenen ${bek.toFixed(1)}°"><small>${ad}</small><b class="${is ? 'sg-dikkat' : sgSinif(f)}">${sgIsaret(f)}${is ? ' ▲' : ''}</b></div>`;
+    const ok = (a, b, e = '') => a == null ? b + e : `${a}${e}→${b}${e}`;
+    html += '<div class="sg-liste">' + s.satirlar.map(r => { const t = r.temel || {};
+      return `<div class="sg-satir"><div class="sg-ad"><b>${esc(r.durum)} · ${modAd[r.mod] || r.mod}</b><small class="ipucu">İşlemci ${ok(t.cw, r.cw, ' W')} ${ok(t.cc, r.cc, '°')} · Ekran kartı ${ok(t.gw, r.gw, ' W')} ${ok(t.gc, r.gc, '°')}${r.dis != null ? ' · hava ' + ok(t.dis, r.dis, '°') : ''}</small></div><div class="sg-degerler">${d('İşlemci', r.cpuFark, r.cc, r.ccBek, r.cpuIsaret)}${d('Ekran kartı', r.gpuFark, r.gc, r.gcBek, r.gpuIsaret)}</div></div>`; }).join('') + '</div>';
+  }
+  if ((s.temelSatirlar || []).length) {
+    html += `<details class="sg-eski"${(s.satirlar || []).length ? '' : ' open'}><summary>Temel (${tarihKisa(s.temelTarih)})</summary><div class="sg-liste">` + s.temelSatirlar.map(r => `<div class="sg-satir"><div class="sg-ad"><b>${esc(r.durum)} · ${modAd[r.mod] || r.mod}</b><small class="ipucu">${r.n} dk${hv(r.dis)}</small></div><div class="sg-degerler"><div class="sg-deger"><small>İşlemci</small><b>${r.cw} W · ${r.cc.toFixed(0)}°</b></div><div class="sg-deger"><small>Ekran kartı</small><b>${r.gw} W · ${r.gc.toFixed(0)}°</b></div></div></div>`).join('') + '</div></details>';
   }
   const b = s.boost || {};
   let bs = '';

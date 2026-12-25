@@ -233,6 +233,7 @@ func sogutmaIzle() {
 	var p sgPencere
 	var cpuSeri, gpuSeri sgSeri // eski watt bantları
 	var agirSon time.Time       // son ağır yük anı: sonrasındaki 15 dk boşta sayılmaz (kasa/ısı boruları ısınmış kalır)
+	var agirC, agirG float64
 	var oyunSonu oyunSonuIzleyici
 	sonKayit := time.Now()
 	for {
@@ -275,22 +276,17 @@ func sogutmaIzle() {
 			p.sifirla("", "")
 			continue
 		}
-		if cw > 35 || gw > 40 {
+		// ağır yük: anlık sıçrama (uygulama açılışı) değil, ~1 dk süren yük (üstel ortalama)
+		agirC, agirG = agirC*0.8+cw*0.2, agirG*0.8+gw*0.2
+		if agirC > 35 || agirG > 40 {
 			agirSon = time.Now()
 		}
-		durum := "yuk"
+		durum := "genel"
 		ayarMu.Lock()
 		if profAktif != nil {
 			durum = "oyun:" + profAktif.Ad
 		}
 		ayarMu.Unlock()
-		if durum == "yuk" && cw < 22 && gw < 10 { // ekran kartı gerçekten boşta ~3 W; video vb. 7–17 W "diğer yük"
-			if time.Since(agirSon) < 15*time.Minute { // ısı birikmesi: boşta değeri şişirmesin
-				p.sifirla("", "")
-				continue
-			}
-			durum = "bosta"
-		}
 		if mod != p.mod || durum != p.durum {
 			p.sifirla(mod, durum)
 		}
@@ -298,8 +294,26 @@ func sogutmaIzle() {
 		if len(p.cw) < 6 {
 			continue
 		}
-		if p.kararli() {
-			sgOrnekEkle(sgOrnek{Z: time.Now().Unix(), Durum: durum, Mod: mod, CW: ortancaF(p.cw), GW: ortancaF(p.gw),
+		// dakikalık pencere ortancası; boşta işlemci güç ve sıcaklığı doğası gereği sürekli sıçrar
+		// (9–20 W, 49–61 °C), orada kararlılık aranmaz, ortanca yeterli
+		kayit := ""
+		mcw, mgw := ortancaF(p.cw), ortancaF(p.gw)
+		switch {
+		case durum != "genel":
+			if p.kararli() {
+				kayit = durum
+			}
+		case mcw < 22 && mgw < 10: // ekran kartı gerçekten boşta ~3 W; video vb. 7–17 W "diğer yük"
+			if time.Since(agirSon) >= 15*time.Minute { // ısı birikmesi: boşta değeri şişirmesin
+				kayit = "bosta"
+			}
+		default:
+			if p.kararli() {
+				kayit = "yuk"
+			}
+		}
+		if kayit != "" {
+			sgOrnekEkle(sgOrnek{Z: time.Now().Unix(), Durum: kayit, Mod: mod, CW: mcw, GW: mgw,
 				CC: ortancaF(p.cc), GC: ortancaF(p.gc), F1: ortancaF(p.f1), F2: ortancaF(p.f2), Dis: havaSicaklik()})
 			p.sifirla(mod, durum) // dakikada en fazla bir ölçüm
 		} else { // kaydır: en eski ölçümü at
@@ -491,7 +505,38 @@ func sogutmaDurumu() map[string]any {
 	for _, o := range temel {
 		say[durumAdi(o.Durum)]++
 	}
-	sonuc := map[string]any{"temelTarih": sgVeri.Temel, "temelGun": len(gunler), "temelGunHedef": sgTemelGun,
+	// temel: her durum/mod için alışkanlık profili (ortanca güç, sıcaklık, dış hava)
+	type profil struct{ cw, gw, cc, gc, dis []float64 }
+	tp := map[string]*profil{}
+	for _, o := range temel {
+		a := o.Mod + "|" + o.Durum
+		if tp[a] == nil {
+			tp[a] = &profil{}
+		}
+		t := tp[a]
+		t.cw, t.gw, t.cc, t.gc = append(t.cw, o.CW), append(t.gw, o.GW), append(t.cc, o.CC), append(t.gc, o.GC)
+		if !math.IsNaN(o.Dis) {
+			t.dis = append(t.dis, o.Dis)
+		}
+	}
+	yuv := func(x float64) float64 { return math.Round(x*10) / 10 }
+	ortDis := func(l []float64) any {
+		if len(l) == 0 {
+			return nil
+		}
+		return math.Round(ortancaF(l))
+	}
+	var temelSat []map[string]any
+	for a, t := range tp {
+		if len(t.cw) < 10 {
+			continue
+		}
+		md, du, _ := strings.Cut(a, "|")
+		temelSat = append(temelSat, map[string]any{"durum": durumAdi(du), "mod": md, "n": len(t.cw),
+			"cw": math.Round(ortancaF(t.cw)), "gw": math.Round(ortancaF(t.gw)), "cc": yuv(ortancaF(t.cc)), "gc": yuv(ortancaF(t.gc)), "dis": ortDis(t.dis)})
+	}
+	sort.Slice(temelSat, func(i, j int) bool { return temelSat[i]["n"].(int) > temelSat[j]["n"].(int) })
+	sonuc := map[string]any{"temelSatirlar": temelSat, "temelTarih": sgVeri.Temel, "temelGun": len(gunler), "temelGunHedef": sgTemelGun,
 		"temelOlcum": len(temel), "temelDurum": say, "toplamOlcum": len(sgOrnekler), "hava": havaOzet()}
 
 	// mod başına model; karşılaştırma durum (boşta / oyun / diğer) başına
@@ -500,9 +545,9 @@ func sogutmaDurumu() map[string]any {
 		modlar[o.Mod] = append(modlar[o.Mod], o)
 	}
 	type grup struct {
-		mod, durum               string
-		n                        int
-		cw, gw, cc, gc, ccB, gcB []float64
+		mod, durum                    string
+		n                             int
+		cw, gw, cc, gc, ccB, gcB, dis []float64
 	}
 	gruplar := map[string]*grup{}
 	modelVar := false
@@ -535,6 +580,9 @@ func sogutmaDurumu() map[string]any {
 			}
 			g.n++
 			g.cw, g.gw, g.cc, g.gc = append(g.cw, o.CW), append(g.gw, o.GW), append(g.cc, o.CC), append(g.gc, o.GC)
+			if !math.IsNaN(o.Dis) {
+				g.dis = append(g.dis, o.Dis)
+			}
 			dc, dg := 0.0, 0.0
 			if len(sapC[o.Durum]) >= sgEnAzKarsi {
 				dc, dg = ortancaF(sapC[o.Durum]), ortancaF(sapG[o.Durum])
@@ -546,17 +594,31 @@ func sogutmaDurumu() map[string]any {
 	sonuc["hazir"] = modelVar
 	var satirlar []map[string]any
 	var cpuFark, gpuFark, agirlik float64
+	isaret := false // aynı alışkanlıkta güç düşmüş ama sıcaklık artmış (hava ısınmadan)
 	for _, g := range gruplar {
 		if g.n < sgEnAzKarsi {
 			continue
 		}
 		cf := ortancaF(g.cc) - ortancaF(g.ccB)
 		gf := ortancaF(g.gc) - ortancaF(g.gcB)
-		yuv := func(x float64) float64 { return math.Round(x*10) / 10 }
-		satirlar = append(satirlar, map[string]any{"durum": durumAdi(g.durum), "mod": g.mod, "n": g.n,
-			"cw": math.Round(ortancaF(g.cw)), "gw": math.Round(ortancaF(g.gw)),
+		r := map[string]any{"durum": durumAdi(g.durum), "mod": g.mod, "n": g.n,
+			"cw": math.Round(ortancaF(g.cw)), "gw": math.Round(ortancaF(g.gw)), "dis": ortDis(g.dis),
 			"cc": yuv(ortancaF(g.cc)), "ccBek": yuv(ortancaF(g.ccB)), "cpuFark": yuv(cf),
-			"gc": yuv(ortancaF(g.gc)), "gcBek": yuv(ortancaF(g.gcB)), "gpuFark": yuv(gf)})
+			"gc": yuv(ortancaF(g.gc)), "gcBek": yuv(ortancaF(g.gcB)), "gpuFark": yuv(gf)}
+		if t := tp[g.mod+"|"+g.durum]; t != nil && len(t.cw) >= sgEnAzKarsi {
+			tcw, tgw, tcc, tgc := ortancaF(t.cw), ortancaF(t.gw), ortancaF(t.cc), ortancaF(t.gc)
+			r["temel"] = map[string]any{"cw": math.Round(tcw), "gw": math.Round(tgw), "cc": yuv(tcc), "gc": yuv(tgc), "dis": ortDis(t.dis)}
+			havaIsindi := len(g.dis) > 0 && len(t.dis) > 0 && ortancaF(g.dis)-ortancaF(t.dis) > 3
+			if !havaIsindi {
+				if ortancaF(g.cw) <= tcw && ortancaF(g.cc)-tcc >= 2 {
+					r["cpuIsaret"], isaret = true, true
+				}
+				if ortancaF(g.gw) <= tgw && ortancaF(g.gc)-tgc >= 2 {
+					r["gpuIsaret"], isaret = true, true
+				}
+			}
+		}
+		satirlar = append(satirlar, r)
 		w := float64(g.n)
 		cpuFark, gpuFark, agirlik = cpuFark+cf*w, gpuFark+gf*w, agirlik+w
 	}
@@ -566,6 +628,9 @@ func sogutmaDurumu() map[string]any {
 		cf, gf := cpuFark/agirlik, gpuFark/agirlik
 		sonuc["cpuFark"], sonuc["gpuFark"] = math.Round(cf*10)/10, math.Round(gf*10)/10
 		sonuc["yorum"] = sgYorum(cf, gf)
+		if isaret && sonuc["yorum"].(map[string]string)["seviye"] == "iyi" {
+			sonuc["yorum"] = map[string]string{"seviye": "dikkat", "metin": "Güç düştü, sıcaklık arttı: takipte"}
+		}
 	}
 	sonuc["eski"], sonuc["eskiTemel"] = eskiSogutmaDurumu(), sgVeri.EskiTemel
 	sonuc["boost"] = boostDurumu()
