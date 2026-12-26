@@ -85,17 +85,8 @@ func (o *oyunSonuIzleyici) tik(cw, gw, cc, gc float64, prizde bool, mod string) 
 	sonCC, sonGC, sonPrizde, sonMod = cc, gc, prizde, mod
 	biz := boostBiz
 	boostMu.Unlock()
-	// ağır yük ancak ~1 dk sürerse (yeni oyun) boost'u keser; oyun kapanırken istemcinin/pencerelerin
-	// anlık sıçraması saymaz
-	if cw > 35 || gw > 40 {
-		o.agirSay++
-	} else {
-		o.agirSay = 0
-	}
-	if biz {
-		boostTik(cc, gc, o.agirSay >= 6)
-	} else {
-		o.agirSay = 0
+	if biz { // düz 5 dk: yük gelse de kesilmez (kullanıcı isterse elle kapatır)
+		boostTik(cc, gc, false)
 	}
 }
 
