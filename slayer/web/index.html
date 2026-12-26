@@ -878,7 +878,7 @@ setInterval(() => {
 }, 66);
 let fanTavan = 7000, boostAcik = false;
 function fanCiz(ec) {
-  if (ec.b98 != null && !boostIslem) boostAcik = (ec.b98 & 0x80) !== 0;
+  if (ec.b98 != null && !boostIslem) { const y = (ec.b98 & 0x80) !== 0; if (y !== boostAcik) setTimeout(sgYukle, 500); boostAcik = y; } // boost açılıp kapanınca soğutma kartı da tazelensin
   $('#boost').classList.toggle('acik', boostAcik);
   [['C', ec.fan[0]], ['G', ec.fan[1]]].forEach(([k, r]) => {
     fanTavan = Math.max(fanTavan, r || 0);

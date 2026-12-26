@@ -73,6 +73,7 @@ func acikUygulamalar(macAdi string) (ham, ad []string) {
 	gor := map[string]bool{}
 	for pid := range pidler {
 		a := strings.ToLower(surecAdi(pid))
+		a = strings.TrimSuffix(a, ".eski") // kendini güncelleyen uygulama (Dudescord) çalışırken exe'si .eski'ye taşınır
 		if a == "" || a == macAdi || oyunYardimcisi[a] || gorevSayilmaz[a] || gor[a] {
 			continue
 		}
