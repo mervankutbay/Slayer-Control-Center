@@ -60,6 +60,11 @@ func (o *oturumTopla) diskten(oyun string) bool {
 	*o = oturumTopla{oyun: d.Oyun, exe: d.Exe, mod: d.Mod, bas: time.Unix(d.Bas, 0), cw: d.CW, gw: d.GW, cc: d.CC, gc: d.GC,
 		f1: d.F1, f2: d.F2, dis: d.Dis, fps: d.Fps, fpsDusuk: d.FpsDusuk, acik: bos(d.Acik), modSay: bos(d.ModSay),
 		winSay: bos(d.WinSay), tsSay: bos(d.TsSay), tikNo: d.TikNo, cpuBas: kendiCPU(), oncekiMs: d.SlayerMs}
+	ayarMu.Lock() // Slayer yeniden başladıysa profil süresi oturumun başından sayılsın (oyun sonu boost 10 dk şartı)
+	if profAktif != nil && profBasZ.After(o.bas) {
+		profBasZ = o.bas
+	}
+	ayarMu.Unlock()
 	olay("oturum sürüyor: " + oyun)
 	return true
 }
