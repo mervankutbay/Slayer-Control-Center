@@ -104,7 +104,7 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
 .baslik-satir{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .dugme.kucuk{padding:4px 10px;font-size:12px}
 .ot-bas{margin:14px 0 6px;font-weight:600}.ot-grup>summary{display:flex;align-items:center;gap:12px}.ot-grup>summary .ot-ad{display:flex;flex-direction:column;flex:1}
-.ot-grafik{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.ot-kutu{border:1px solid var(--cizgi);border-radius:8px;padding:8px}
+.ot-grafik{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.ot-genis{grid-column:1/-1}.ot-kutu{border:1px solid var(--cizgi);border-radius:8px;padding:8px}
 .ot-lej{display:flex;gap:10px;font-size:11px;color:var(--soluk);margin-bottom:4px}.ot-lej b{color:var(--yazi)}.ot-lej i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
 .ot-svg{width:100%;height:auto;display:block}.ot-svg text{font-size:9px;fill:var(--soluk)}
 
@@ -726,8 +726,8 @@ const tarihKisa = g => g ? new Date(g + 'T12:00').toLocaleDateString('tr-TR', { 
 const sgSinif = f => f >= 5 ? 'sg-uyari' : f >= 3 ? 'sg-dikkat' : 'sg-iyi';
 const sgIsaret = f => (f > 0 ? '+' : '') + f.toFixed(1) + '°';
 // Oturumlar boyunca değişim: her çizgi bir değer; x = oturum (eskiden yeniye)
-function otCiz(l, birim, seri) {
-  const W = 520, H = 130, sol = 30, alt = 18, ust = 8, sag = 8;
+function otCiz(l, birim, seri, H = 130, W = 520) {
+  const sol = 30, alt = 18, ust = 8, sag = 8;
   const hep = l.flatMap(o => seri.map(([k]) => o[k]).filter(v => v != null));
   if (!hep.length) return '';
   let mn = Math.floor(Math.min(...hep) / 5) * 5, mx = Math.ceil(Math.max(...hep) / 5) * 5; if (mx - mn < 10) mx = mn + 10;
@@ -780,7 +780,7 @@ function sgCiz(s) {
       const es = [...l].reverse(); // eskiden yeniye
       const top = l.reduce((t, o) => t + o.dk, 0);
       const ozet = `<div class="sg-degerler"><div class="sg-deger"><small>İşlemci</small><b>${n(ort(l, 'cw'), ' W')} · ${n(ort(l, 'cc'), '°')}</b></div><div class="sg-deger"><small>Ekran kartı</small><b>${n(ort(l, 'gw'), ' W')} · ${n(ort(l, 'gc'), '°')}</b></div>${ort(l, 'fps') != null ? `<div class="sg-deger"><small>FPS</small><b>${n(ort(l, 'fps'), '')}</b></div>` : ''}</div>`;
-      const grafik = es.length >= 2 ? `<div class="ot-grafik">${otCiz(es, '°C', [['cc', 'İşlemci', 'var(--turuncu)'], ['gc', 'Ekran kartı', 'var(--mavi)'], ['dis', 'Hava', 'var(--soluk)']])}${otCiz(es, 'W', [['cw', 'İşlemci', 'var(--turuncu)'], ['gw', 'Ekran kartı', 'var(--mavi)']])}</div>` : '';
+      const grafik = es.length >= 2 ? `<div class="ot-grafik">${otCiz(es, '°C', [['cc', 'İşlemci', 'var(--turuncu)'], ['gc', 'Ekran kartı', 'var(--mavi)']])}${otCiz(es, 'W', [['cw', 'İşlemci', 'var(--turuncu)'], ['gw', 'Ekran kartı', 'var(--mavi)']])}<div class="ot-genis">${otCiz(es, 'Hava °C', [['dis', 'Dış hava', 'var(--soluk)']], 70, 1060)}</div></div>` : '';
       return `<details class="sg-eski ot-grup"><summary><span class="ot-ad"><b>${esc(oyun)}</b><small class="ipucu">${l.length} oturum · ${sure(top)}</small></span>${ozet}</summary>${grafik}<div class="sg-liste">${l.map(satir).join('')}</div></details>`;
     }).join('');
   }
