@@ -693,3 +693,43 @@ func sogutmaSifirla() {
 	sgMu.Unlock()
 	sogutmaKaydet()
 }
+
+// Boşta: gün gün ortanca değerler (oturum grafiğiyle aynı biçimde); en az 10 dk ölçülen günler
+func bostaGunluk() []map[string]any {
+	sgMu.Lock()
+	type gun struct{ cw, gw, cc, gc, dis []float64 }
+	g := map[int64]*gun{}
+	var sira []int64
+	for _, o := range sgOrnekler {
+		if o.Durum != "bosta" {
+			continue
+		}
+		t := time.Unix(o.Z, 0)
+		k := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.Local).Unix()
+		if g[k] == nil {
+			g[k] = &gun{}
+			sira = append(sira, k)
+		}
+		x := g[k]
+		x.cw, x.gw, x.cc, x.gc = append(x.cw, o.CW), append(x.gw, o.GW), append(x.cc, o.CC), append(x.gc, o.GC)
+		if !math.IsNaN(o.Dis) {
+			x.dis = append(x.dis, o.Dis)
+		}
+	}
+	sgMu.Unlock()
+	sort.Slice(sira, func(i, j int) bool { return sira[i] > sira[j] }) // yeniden eskiye (oturumlar gibi)
+	yuv := func(x float64) float64 { return math.Round(x*10) / 10 }
+	var l []map[string]any
+	for _, k := range sira {
+		x := g[k]
+		if len(x.cw) < 10 {
+			continue
+		}
+		m := map[string]any{"bas": k, "dk": len(x.cw), "cw": yuv(ortancaF(x.cw)), "gw": yuv(ortancaF(x.gw)), "cc": yuv(ortancaF(x.cc)), "gc": yuv(ortancaF(x.gc))}
+		if len(x.dis) > 0 {
+			m["dis"] = yuv(ortancaF(x.dis))
+		}
+		l = append(l, m)
+	}
+	return l
+}
