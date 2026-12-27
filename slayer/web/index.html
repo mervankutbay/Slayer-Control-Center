@@ -103,6 +103,11 @@ select{background:#2a2b31;color:var(--yazi);border:1px solid #3a3b42;border-radi
 .lejant{display:flex;gap:14px;font-size:11.5px;color:var(--soluk);margin-top:4px}.lejant i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .baslik-satir{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .dugme.kucuk{padding:4px 10px;font-size:12px}
+.ot-bas{margin:14px 0 6px;font-weight:600}.ot-grup>summary{display:flex;align-items:center;gap:12px}.ot-grup>summary .ot-ad{display:flex;flex-direction:column;flex:1}
+.ot-grafik{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.ot-kutu{border:1px solid var(--cizgi);border-radius:8px;padding:8px}
+.ot-lej{display:flex;gap:10px;font-size:11px;color:var(--soluk);margin-bottom:4px}.ot-lej b{color:var(--yazi)}.ot-lej i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.ot-svg{width:100%;height:auto;display:block}.ot-svg text{font-size:9px;fill:var(--soluk)}
+
 .sg-macun{display:flex;align-items:center;gap:14px;padding:10px 12px;margin-bottom:12px;border:1px solid var(--cizgi,#2b2c32);border-radius:10px}.sg-macun div{display:flex;flex-direction:column}.sg-macun small{opacity:.6;font-size:11px}.sg-macun b{font-size:18px}.sg-macun span{flex:1;opacity:.8}
 .satir.alt-satir{margin-top:-6px;padding-left:28px;border-top-left-radius:0;border-top-right-radius:0}
 .satir.alt-satir select{min-width:190px}
@@ -720,6 +725,25 @@ guncelYukle(); setInterval(guncelYukle, 10 * 60 * 1000);
 const tarihKisa = g => g ? new Date(g + 'T12:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : '';
 const sgSinif = f => f >= 5 ? 'sg-uyari' : f >= 3 ? 'sg-dikkat' : 'sg-iyi';
 const sgIsaret = f => (f > 0 ? '+' : '') + f.toFixed(1) + '°';
+// Oturumlar boyunca değişim: her çizgi bir değer; x = oturum (eskiden yeniye)
+function otCiz(l, birim, seri) {
+  const W = 520, H = 130, sol = 30, alt = 18, ust = 8, sag = 8;
+  const hep = l.flatMap(o => seri.map(([k]) => o[k]).filter(v => v != null));
+  if (!hep.length) return '';
+  let mn = Math.floor(Math.min(...hep) / 5) * 5, mx = Math.ceil(Math.max(...hep) / 5) * 5; if (mx - mn < 10) mx = mn + 10;
+  const x = i => sol + (l.length === 1 ? 0 : i * (W - sol - sag) / (l.length - 1)), y = v => ust + (mx - v) * (H - ust - alt) / (mx - mn);
+  let g = '';
+  for (let v = mn; v <= mx; v += (mx - mn) / 2) g += `<line x1="${sol}" x2="${W - sag}" y1="${y(v)}" y2="${y(v)}" stroke="var(--cizgi)"/><text x="${sol - 4}" y="${y(v) + 3}" text-anchor="end">${Math.round(v)}</text>`;
+  const ilk = l[0], son = l[l.length - 1], tk = z => new Date(z * 1000).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+  g += `<text x="${sol}" y="${H - 4}">${tk(ilk.bas)}</text><text x="${W - sag}" y="${H - 4}" text-anchor="end">${tk(son.bas)}</text>`;
+  seri.forEach(([k, ad, renk]) => {
+    const p = l.map((o, i) => o[k] == null ? null : [x(i), y(o[k])]).filter(Boolean);
+    if (!p.length) return;
+    g += `<polyline fill="none" stroke="${renk}" stroke-width="2" points="${p.map(q => q.map(z => z.toFixed(1)).join(',')).join(' ')}"${k === 'dis' ? ' stroke-dasharray="4 3"' : ''}/>` + p.map((q, i) => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2.5" fill="${renk}"><title>${ad} ${Math.round(l.filter(o => o[k] != null)[i][k])} ${birim}</title></circle>`).join('');
+  });
+  const lej = seri.map(([, ad, renk]) => `<span><i style="background:${renk}"></i>${ad}</span>`).join('');
+  return `<div class="ot-kutu"><div class="ot-lej"><b>${birim}</b>${lej}</div><svg viewBox="0 0 ${W} ${H}" class="ot-svg">${g}</svg></div>`;
+}
 function sgCiz(s) {
   const k = $('#sgKart'), h = s.hava || {};
   const hava = h.sicaklik != null ? `Dış hava ${h.sicaklik.toFixed(0)} °C${h.yer ? ' · ' + esc(h.yer) : ''}` : 'Dış hava alınamadı';
@@ -746,7 +770,19 @@ function sgCiz(s) {
   if (ot.length) {
     const n = (x, e) => x == null ? '—' : Math.round(x) + e;
     const tr = z => new Date(z * 1000).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    html += `<details class="sg-eski"><summary>Oyun oturumları</summary><div class="sg-liste">` + ot.map(o => `<div class="sg-satir"><div class="sg-ad"><b>${esc(o.oyun)} · ${o.dk >= 60 ? Math.floor(o.dk / 60) + ' sa ' + (o.dk % 60) + ' dk' : o.dk + ' dk'}</b><small class="ipucu">${tr(o.bas)}${m.tarih && o.bas * 1000 >= new Date(m.tarih + 'T00:00') ? ' · macunun ' + (Math.floor((o.bas * 1000 - new Date(m.tarih + 'T00:00')) / 864e5)) + '. günü' : ''}${o.dis != null ? ' · hava ' + Math.round(o.dis) + '°' : ''}${(o.acik || []).length ? ' · ' + o.acik.map(a => esc(a.ad) + (a.dk < o.dk * 0.9 ? ` ${a.dk} dk` : '')).join(', ') : ''}<br>${[[o.modlar, x => modAd[x] || x, ''], [o.winModlar, x => gucAd[x] || x, 'Windows '], [o.ts, x => x, 'ThrottleStop ']].map(([l, f, on]) => (l || []).length ? on + l.map(a => esc(f(a.ad)) + (l.length > 1 ? ` ${a.dk} dk` : '')).join(', ') : '').filter(Boolean).join(' · ')}</small></div><div class="sg-degerler"><div class="sg-deger" title="En yüksek ${n(o.ccMax, '°')}"><small>İşlemci</small><b>${n(o.cw, ' W')} · ${n(o.cc, '°')}</b></div><div class="sg-deger" title="En yüksek ${n(o.gcMax, '°')}"><small>Ekran kartı</small><b>${n(o.gw, ' W')} · ${n(o.gc, '°')}</b></div>${o.fps != null ? `<div class="sg-deger" title="%1 düşük ${n(o.fpsDusuk, '')} · ${o.fpsDk} dk ölçüldü${o.slayerMs != null ? ' · Slayer ' + (o.slayerMs / 10).toFixed(1) + '% çekirdek' : ''}"><small>FPS</small><b>${n(o.fps, '')}</b></div>` : ''}</div></div>`).join('') + '</div></details>';
+    const sure = dk => dk >= 60 ? Math.floor(dk / 60) + ' sa ' + (dk % 60) + ' dk' : dk + ' dk';
+    // süreye göre ağırlıklı ortalama
+    const ort = (l, k) => { let t = 0, w = 0; l.forEach(o => { if (o[k] != null) { t += o[k] * o.dk; w += o.dk; } }); return w ? t / w : null; };
+    const satir = o => `<div class="sg-satir"><div class="sg-ad"><b>${tr(o.bas)} · ${sure(o.dk)}</b><small class="ipucu">${m.tarih && o.bas * 1000 >= new Date(m.tarih + 'T00:00') ? 'macunun ' + Math.floor((o.bas * 1000 - new Date(m.tarih + 'T00:00')) / 864e5) + '. günü' : ''}${o.dis != null ? ' · hava ' + Math.round(o.dis) + '°' : ''}${(o.acik || []).length ? ' · ' + o.acik.map(a => esc(a.ad) + (a.dk < o.dk * 0.9 ? ` ${a.dk} dk` : '')).join(', ') : ''}<br>${[[o.modlar, x => modAd[x] || x, ''], [o.winModlar, x => gucAd[x] || x, 'Windows '], [o.ts, x => x, 'ThrottleStop ']].map(([l, f, on]) => (l || []).filter(a => a.dk > 0).length ? on + l.filter(a => a.dk > 0).map(a => esc(f(a.ad)) + (l.length > 1 ? ` ${a.dk} dk` : '')).join(', ') : '').filter(Boolean).join(' · ')}</small></div><div class="sg-degerler"><div class="sg-deger" title="En yüksek ${n(o.ccMax, '°')}"><small>İşlemci</small><b>${n(o.cw, ' W')} · ${n(o.cc, '°')}</b></div><div class="sg-deger" title="En yüksek ${n(o.gcMax, '°')}"><small>Ekran kartı</small><b>${n(o.gw, ' W')} · ${n(o.gc, '°')}</b></div>${o.fps != null ? `<div class="sg-deger" title="%1 düşük ${n(o.fpsDusuk, '')}${o.slayerMs != null ? ' · Slayer ' + (o.slayerMs / 10).toFixed(1) + '% çekirdek' : ''}"><small>FPS</small><b>${n(o.fps, '')}</b></div>` : ''}</div></div>`;
+    const gruplar = {};
+    ot.forEach(o => (gruplar[o.oyun] = gruplar[o.oyun] || []).push(o));
+    html += '<div class="ot-bas">Oyun oturumları</div>' + Object.entries(gruplar).map(([oyun, l]) => {
+      const es = [...l].reverse(); // eskiden yeniye
+      const top = l.reduce((t, o) => t + o.dk, 0);
+      const ozet = `<div class="sg-degerler"><div class="sg-deger"><small>İşlemci</small><b>${n(ort(l, 'cw'), ' W')} · ${n(ort(l, 'cc'), '°')}</b></div><div class="sg-deger"><small>Ekran kartı</small><b>${n(ort(l, 'gw'), ' W')} · ${n(ort(l, 'gc'), '°')}</b></div>${ort(l, 'fps') != null ? `<div class="sg-deger"><small>FPS</small><b>${n(ort(l, 'fps'), '')}</b></div>` : ''}</div>`;
+      const grafik = es.length >= 2 ? `<div class="ot-grafik">${otCiz(es, '°C', [['cc', 'İşlemci', 'var(--turuncu)'], ['gc', 'Ekran kartı', 'var(--mavi)'], ['dis', 'Hava', 'var(--soluk)']])}${otCiz(es, 'W', [['cw', 'İşlemci', 'var(--turuncu)'], ['gw', 'Ekran kartı', 'var(--mavi)']])}</div>` : '';
+      return `<details class="sg-eski ot-grup"><summary><span class="ot-ad"><b>${esc(oyun)}</b><small class="ipucu">${l.length} oturum · ${sure(top)}</small></span>${ozet}</summary>${grafik}<div class="sg-liste">${l.map(satir).join('')}</div></details>`;
+    }).join('');
   }
   const b = s.boost || {};
   let bs = '';

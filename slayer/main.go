@@ -786,7 +786,7 @@ func sunucu(dinleyici net.Listener) {
 			}
 		}
 		d := sogutmaDurumu()
-		d["oturumlar"] = oturumlar(15)
+		d["oturumlar"] = oturumlar(300)
 		ayarMu.Lock()
 		d["macun"] = map[string]any{"tarih": ayar.MacunTarih, "ad": ayar.MacunAd}
 		ayarMu.Unlock()
