@@ -786,6 +786,7 @@ func sunucu(dinleyici net.Listener) {
 			}
 		}
 		d := sogutmaDurumu()
+		d["boost"] = boostDurumu() // özet 5 dk önbellekte; boost durumu her seferinde taze
 		d["oturumlar"] = oturumlar(300)
 		d["bostaGun"] = bostaGunluk()
 		ayarMu.Lock()
