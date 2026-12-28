@@ -551,7 +551,7 @@ function olcListeCiz() {
   $('#olcListe').innerHTML = l.length ? '<table><tr><th>Tarih</th><th>Ne</th><th class="s">Oyundaki ayar</th><th class="s">Sonuç</th></tr>' + l.map(o => {
     const ad = o.oge === 'lol' ? 'LoL imleç' : (OGELER.find(x => x[0] === o.oge) || [, o.oge])[1];
     const s = o.oge === 'lol' ? `${yuv(o.pxSayim, 3)} px/sayım` : `${yuv(o.sayim360 / (o.dpi || veri.dpi) * 2.54, 1)} cm/360`;
-    return `<tr><td>${tr(o.tarih)}</td><td>${ad}</td><td class="s">${yuv(o.ayar, 2)}</td><td class="s">${s}</td></tr>`;
+    return `<tr><td>${tr(o.tarih)}</td><td>${ad}</td><td class="s">${o.oge === 'lol' && o.ayar != null ? yuv(o.ayar * 5, 0) : yuv(o.ayar, 2)}</td><td class="s">${s}</td></tr>`;
   }).join('') + '</table>' : 'Yok';
 }
 
@@ -611,8 +611,9 @@ function sonucCiz() {
     const hedef = l.en, olc = sonOlcum('lol'), sim = ayar.lol && ayar.lol.hiz;
     h += `<div class="satir"><div class="deger"><small>En rahat imleç hızı</small><b class="buyuk">${yuv(hedef, 2)} px/sayım</b></div><div class="deger"><small>Ekranı geçmek için</small><b>${yuv((ayar.lol && ayar.lol.en || 1920) / hedef / veri.dpi * 2.54, 1)} cm</b></div><div class="deger"><small>Test</small><b>${veri.lol.oturumlar.length}</b></div></div>`;
     if (olc && olc.pxSayim) {
-      const oner = olc.ayar != null ? Math.round(olc.ayar * hedef / olc.pxSayim) : null;
-      h += `<table style="margin-top:14px"><tr><th>Ayar</th><th class="s">Şu an</th><th class="s">Ölçülen</th><th class="s">Önerilen</th></tr><tr><td>Oyun içi imleç hızı</td><td class="s">${yuv(sim, 0)}</td><td class="s">${yuv(olc.pxSayim, 3)} px/sayım</td><td class="s"><b>${oner ?? '—'}</b></td></tr></table>`;
+      // dosyadaki değer oyundaki kaydırıcının beşte biri (12 → 60)
+      const oner = olc.ayar != null ? Math.round(olc.ayar * 5 * hedef / olc.pxSayim) : null;
+      h += `<table style="margin-top:14px"><tr><th>Ayar</th><th class="s">Şu an</th><th class="s">Ölçülen</th><th class="s">Önerilen</th></tr><tr><td>Fare hızı</td><td class="s">${sim != null ? yuv(sim * 5, 0) : '—'}</td><td class="s">${yuv(olc.pxSayim, 3)} px/sayım</td><td class="s"><b>${oner ?? '—'}</b></td></tr></table>`;
       h += '<div class="ipucu" style="margin-top:8px">Öneriyi gir, sonra LoL imleç ölçümünü tekrarla: hedefe 0,05 yakınsa tamam.</div>';
     } else h += '<div class="ipucu" style="margin-top:8px">Önerilen ayar için Oyunda ölçüm › LoL imleç ölçümü gerekli.</div>';
     h += grafikCiz(l, 'lol');
