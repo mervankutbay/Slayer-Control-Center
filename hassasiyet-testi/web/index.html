@@ -262,7 +262,9 @@ function fpsBlok(cm, bitti) {
   // flick ölçümü
   let ak = null; // aktif hedefin hareket kaydı
   function yeniHedef() {
-    const dy = isaret() * rnd(15, 110), dp = rnd(-12, 12);
+    // çoğu hedef ekranda (görüş içinde), bir kısmı arkada/yanda: büyük dönüş (ekran kenarında ok gösterir)
+    const buyuk = Math.random() < .3;
+    const dy = isaret() * (buyuk ? rnd(70, 150) : rnd(8, 40)), dp = rnd(-12, 12);
     hedef = { yaw: yaw + dy, pitch: Math.max(-15, Math.min(30, pitch + dp)), r: rnd(1.2, 2.0), z: performance.now() };
     const D = Math.hypot(hedef.yaw - yaw, hedef.pitch - pitch);
     ak = { y0: yaw, p0: pitch, D, tepeHiz: 0, durdu: null, hizlar: [], sonZ: null };
@@ -284,7 +286,7 @@ function fpsBlok(cm, bitti) {
     const r = f() * Math.tan(h.r * Math.PI / 180) / p[2];
     cx.fillStyle = renk; cx.beginPath(); cx.arc(p[0], p[1], r, 0, 7); cx.fill();
   }
-  const aci = (y1, p1, y2, p2) => Math.hypot(y1 - y2, p1 - p2); // küçük açılarda yeterli
+  const aci = (y1, p1, y2, p2) => { const a = yon(y1, p1), b = yon(y2, p2); return Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) * 180 / Math.PI; }; // gerçek açı (ekranda görünenle aynı)
   return {
     calisiyor: false,
     devam(ms) { hedef.z += ms; if (takipBas) takipBas += ms; this.sonZ = performance.now(); if (ak) ak.sonZ = null; },
@@ -323,7 +325,16 @@ function fpsBlok(cm, bitti) {
       cx.strokeStyle = '#25272e'; cx.lineWidth = 1;
       for (let m = Math.floor((yaw - 90) / 15) * 15; m <= yaw + 90; m += 15) { const l = []; for (let p = -30; p <= 50; p += 4) l.push(izdus(m, p)); cizgi(l); }
       for (const p of [-30, -15, 0, 15, 30, 45]) { const l = []; for (let y = yaw - 70; y <= yaw + 70; y += 3) l.push(izdus(y, p)); cx.strokeStyle = p === 0 ? '#3a3c44' : '#25272e'; cizgi(l); }
-      if (mod === 'flick') hedefCiz(hedef, '#ff7a1a');
+      if (mod === 'flick') {
+        hedefCiz(hedef, '#ff7a1a');
+        // hedef görüş dışında: kenarda yön oku
+        const p = izdus(hedef.yaw, hedef.pitch);
+        if (!p || p[0] < 0 || p[0] > w || p[1] < 0 || p[1] > h) {
+          const fark = ((hedef.yaw - yaw) % 360 + 540) % 360 - 180, sag = fark > 0;
+          const ax = sag ? w - 40 * devicePixelRatio : 40 * devicePixelRatio, ay = h / 2, s = 16 * devicePixelRatio * (sag ? 1 : -1);
+          cx.fillStyle = '#ff7a1a'; cx.beginPath(); cx.moveTo(ax + s, ay); cx.lineTo(ax - s * .6, ay - Math.abs(s)); cx.lineTo(ax - s * .6, ay + Math.abs(s)); cx.closePath(); cx.fill();
+        }
+      }
       else {
         if (!takipBas) { takipBas = z; takipUst = 0; takipTop = 0; takipYaw = yaw; takipHiz = isaret() * rnd(25, 55); takipDegis = z + rnd(400, 1200); this.sonZ = z; }
         const dt = (z - (this.sonZ || z)) / 1000; this.sonZ = z;
