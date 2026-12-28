@@ -177,35 +177,46 @@ function perde(html, tikla) {
   p.innerHTML = html; p.style.display = 'flex';
   p.onclick = tikla ? () => { p.style.display = 'none'; tikla(); } : null;
 }
-async function kilitle() {
-  try { await tuval.requestPointerLock({ unadjustedMovement: true }); ham = true; }
-  catch (e) { ham = false; try { await tuval.requestPointerLock(); } catch (e2) {} }
+// Fare: ham sayımlar Windows'tan doğrudan gelir (tarayıcının imleç kilidine bağlı değil); imleç pencere ortasında tutulur
+let akis = null;
+function akisAc() {
+  if (akis) return;
+  akis = new EventSource('/api/akis?a=' + ANAHTAR);
+  akis.onmessage = e => {
+    if (!(test && test.calisiyor && kilitli)) return;
+    const [dx, dy] = e.data.split(',').map(Number);
+    test.hareket(dx, dy, performance.now());
+  };
 }
+async function kilitle() { kilitli = true; tuval.style.cursor = 'none'; await api('/api/kilit', { ac: true }).catch(() => {}); }
+function kilitBirak() { kilitli = false; tuval.style.cursor = ''; api('/api/kilit', { ac: false }).catch(() => {}); }
 let blokCoz = null; // çalışan bloğun bitiş fonksiyonu
-document.addEventListener('pointerlockchange', () => {
-  kilitli = document.pointerLockElement === tuval;
-  if (!kilitli && test && test.calisiyor) {
+const duraklat = () => {
+  if (test && test.calisiyor) {
+    kilitBirak();
     test.calisiyor = false;
     const dur = performance.now();
     perde('<b>Duraklatıldı</b><div class="satir" style="justify-content:center"><button class="dugme ana" id="pDevam">Devam</button><button class="dugme" id="pBitir">Testi bitir</button></div>');
     $('#pDevam').onclick = async () => { $('#perde').style.display = 'none'; await kilitle(); test.devam(performance.now() - dur); test.calisiyor = true; };
     $('#pBitir').onclick = () => { $('#perde').style.display = 'none'; blokCoz && blokCoz('iptal'); };
   }
-});
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape') duraklat(); });
+addEventListener('blur', duraklat);
 function sahneAc() {
+  akisAc();
   $('#sahne').style.display = 'block';
   const r = devicePixelRatio || 1;
   tuval.width = Math.round(innerWidth * r); tuval.height = Math.round(innerHeight * r);
 }
 function sahneKapat() {
   $('#sahne').style.display = 'none'; $('#perde').style.display = 'none';
-  if (document.pointerLockElement) document.exitPointerLock();
+  kilitBirak();
   test = null;
 }
 addEventListener('resize', () => { if (test) sahneAc(); });
 
-tuval.addEventListener('pointermove', e => { if (test && test.calisiyor && kilitli) test.hareket(e.movementX, e.movementY, e.timeStamp); });
-tuval.addEventListener('mousedown', e => { if (e.button === 0 && test && test.calisiyor && kilitli) test.tik(e.timeStamp); });
+tuval.addEventListener('mousedown', e => { if (e.button === 0 && test && test.calisiyor && kilitli) test.tik(performance.now()); });
 function dongu(z) {
   if (test && test.calisiyor) test.kare(z);
   requestAnimationFrame(dongu);
@@ -223,6 +234,7 @@ async function testCalistir(tur, isinmaDeger, tur1, tur2Kur) {
     const baslik = p.isinma ? 'Isınma' : `Blok ${i}/${tur1.length + 5}`;
     await new Promise(r => perde(`<b>${baslik}</b><span class="ipucu">Başlamak için tıkla</span>`, async () => { await kilitle(); r(); }));
     const sonuc = await new Promise(r => { blokCoz = r; test = tur === 'fps' ? fpsBlok(p.deger, r) : lolBlok(p.deger, r); test.calisiyor = true; });
+    kilitBirak();
     if (sonuc === 'iptal') { sahneKapat(); return null; }
     oturum.ham = oturum.ham && ham;
     oturum.bloklar.push({ deger: p.deger, isinma: !!p.isinma, ...sonuc });
@@ -602,7 +614,6 @@ function sonucCiz() {
 function bilgiCiz() {
   const u = [], w = ayar.windows || {};
   if (w.ivme) u.push('<b>Windows › Fare › "İşaretçi hassasiyetini artır" açık.</b> LoL\'de imleç hızı harekete göre değişir; kapatman önerilir.');
-  if (!ham) u.push('Ham fare girişi kullanılamadı; testte Windows ayarları etkili olabilir.');
   $('#uyarilar').innerHTML = u.map(x => `<div class="kart uyari">${x}</div>`).join('');
   $('#dpi').value = veri.dpi;
   const c = cs2Cm();

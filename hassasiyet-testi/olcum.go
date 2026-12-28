@@ -95,7 +95,9 @@ func olcumProc(hwnd, msg, wp, lp uintptr) uintptr {
 			bayrak := *(*uint16)(unsafe.Pointer(&b[24]))
 			if bayrak&1 == 0 { // göreli hareket (mutlak: tablet/uzak masaüstü, sayılmaz)
 				dx := *(*int32)(unsafe.Pointer(&b[24+12]))
+				dy := *(*int32)(unsafe.Pointer(&b[24+16]))
 				fareHareket(int64(dx))
+				akisEkle(dx, dy)
 			}
 		}
 	}

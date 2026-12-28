@@ -72,6 +72,19 @@ func main() {
 		}
 		jsonYaz(w, map[string]any{"ayarlar": oyunAyarlari(), "veri": veri, "olcum": olcumDurumu()})
 	}))
+	mux.HandleFunc("/api/akis", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("a") != anahtar {
+			http.Error(w, "yetkisiz", 403)
+			return
+		}
+		akisIsle(w, r)
+	})
+	mux.HandleFunc("/api/kilit", korumali(func(w http.ResponseWriter, r *http.Request) {
+		var g struct{ Ac bool }
+		json.NewDecoder(r.Body).Decode(&g)
+		kilitAyarla(g.Ac)
+		jsonYaz(w, map[string]any{"ok": true})
+	}))
 	mux.HandleFunc("/api/olcum", korumali(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "POST" {
 			var g struct{ Islem string }
@@ -104,6 +117,7 @@ func main() {
 	}
 	go http.Serve(ln, mux)
 	olcumBaslat()
+	go kilitDongusu()
 	port := ln.Addr().(*net.TCPAddr).Port
 	if err := pencereCalistir("http://127.0.0.1:" + strconv.Itoa(port) + "/#" + anahtar); err != nil {
 		mesaj("Hassasiyet Testi", err.Error())

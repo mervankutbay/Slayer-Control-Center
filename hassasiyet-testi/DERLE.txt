@@ -6,6 +6,7 @@ Derleme:
   go build -trimpath -ldflags="-H windowsgui -s -w" -o HassasiyetTesti.exe
 
 Dosyalar:
+  akis.go     test sırasında ham fare akışı ve imleci pencerede tutma
   main.go     yerel sunucu, veri (%LOCALAPPDATA%\HassasiyetTesti\veri.json; önceki hâli .onceki)
   pencere.go  WebView2 penceresi
   olcum.go    ham fare: oyunda tur ölçümü (F8), LoL imleç ölçümü (piksel/sayım)
