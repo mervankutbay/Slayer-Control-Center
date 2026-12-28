@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Hassasiyet Testi</title>
+<style>
+:root{--bg:#121316;--kart:#1b1c21;--cizgi:#2b2c32;--yazi:#e9e9ec;--soluk:#8b8d96;--tur:#ff7a1a;--tur2:#ffb070;--mavi:#5aa9ff;--yesil:#4ade80;--kirmizi:#ff4d4d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--yazi);font:14px/1.45 "Segoe UI",system-ui,sans-serif;user-select:none}
+header{display:flex;align-items:center;gap:18px;padding:12px 22px;border-bottom:1px solid var(--cizgi)}
+header h1{font-size:17px;margin:0;font-weight:600}header h1 b{color:var(--tur)}
+nav{display:flex;gap:4px;margin-left:12px}
+nav button{background:none;border:0;color:var(--soluk);padding:8px 14px;font:inherit;cursor:pointer;border-bottom:2px solid transparent}
+nav button.acik{color:var(--yazi);border-color:var(--tur)}
+.dpi{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--soluk)}
+.dpi input{width:70px;background:var(--kart);border:1px solid var(--cizgi);color:var(--yazi);padding:5px 8px;border-radius:6px;font:inherit}
+main{max-width:1000px;margin:0 auto;padding:22px}
+.sayfa{display:none}.sayfa.acik{display:block}
+.kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.kart h2{margin:0 0 10px;font-size:15px}
+.ipucu{color:var(--soluk);font-size:12.5px}
+.uyari{border-color:#7a3b10;background:#24170e}
+.dugme{background:var(--kart);border:1px solid var(--cizgi);color:var(--yazi);padding:8px 16px;border-radius:8px;font:inherit;cursor:pointer}
+.dugme:hover{border-color:var(--tur)}.dugme.ana{background:var(--tur);border-color:var(--tur);color:#1a0d02;font-weight:600}
+.dugme:disabled{opacity:.4;cursor:default}
+table{width:100%;border-collapse:collapse}td,th{padding:7px 8px;border-bottom:1px solid var(--cizgi);text-align:left}th{color:var(--soluk);font-weight:500;font-size:12.5px}
+td.s,th.s{text-align:right}
+.buyuk{font-size:30px;font-weight:600}.orta{font-size:18px;font-weight:600}
+.satir{display:flex;gap:24px;flex-wrap:wrap;align-items:baseline}
+.deger small{display:block;color:var(--soluk);font-size:12px}.deger b{font-size:20px}
+select{background:var(--kart);border:1px solid var(--cizgi);color:var(--yazi);padding:7px 10px;border-radius:8px;font:inherit}
+.turlar span{display:inline-block;background:#24252b;border-radius:6px;padding:3px 9px;margin:3px 4px 0 0}
+svg text{font-size:10px;fill:var(--soluk)}
+/* test ekranı */
+#sahne{position:fixed;inset:0;background:#0d0e10;display:none;z-index:10}
+#sahne canvas{width:100%;height:100%;display:block}
+#perde{position:fixed;inset:0;display:none;z-index:11;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:rgba(10,11,13,.92);text-align:center}
+#perde b{font-size:22px}
+</style>
+</head>
+<body>
+<header>
+  <h1><b>Hassasiyet</b> Testi</h1>
+  <nav>
+    <button data-s="fps" class="acik">FPS testi</button>
+    <button data-s="lol">LoL testi</button>
+    <button data-s="olcum">Oyunda ölçüm</button>
+    <button data-s="sonuc">Sonuç</button>
+  </nav>
+  <label class="dpi">DPI <input id="dpi" type="number" min="100" max="26000" step="50"></label>
+</header>
+<main>
+  <div id="uyarilar"></div>
+
+  <section class="sayfa acik" id="s-fps">
+    <div class="kart">
+      <h2>FPS testi</h2>
+      <div class="ipucu">Her blokta 15 hedef ve 12 sn takip. Blokların hızı gizli ve karışık sırada. Esc: duraklat.</div>
+      <div class="satir" style="margin-top:14px">
+        <button class="dugme ana" id="fpsBasla">Testi başlat</button>
+        <span class="ipucu" id="fpsBilgi"></span>
+      </div>
+    </div>
+    <div class="kart" id="fpsSonKart" style="display:none"><h2>Son test</h2><div id="fpsSon"></div></div>
+  </section>
+
+  <section class="sayfa" id="s-lol">
+    <div class="kart">
+      <h2>LoL testi</h2>
+      <div class="ipucu">Her blokta 20 hedefe tıklama. Hızlar gizli ve karışık sırada. Esc: duraklat.</div>
+      <div class="satir" style="margin-top:14px">
+        <button class="dugme ana" id="lolBasla">Testi başlat</button>
+        <span class="ipucu" id="lolBilgi"></span>
+      </div>
+    </div>
+    <div class="kart" id="lolSonKart" style="display:none"><h2>Son test</h2><div id="lolSon"></div></div>
+  </section>
+
+  <section class="sayfa" id="s-olcum">
+    <div class="kart">
+      <h2>Tur ölçümü</h2>
+      <div class="ipucu">Oyunda nişanı bir işarete getir, <b>F8</b>, tam bir tur dön, aynı işarette <b>F8</b>. 3 kez tekrarla. Fare kayarsa kaldırıp devam edebilirsin.</div>
+      <div class="satir" style="margin-top:12px">
+        <select id="olcOge"></select>
+        <button class="dugme ana" id="olcHazir">Ölçümü başlat</button>
+        <button class="dugme" id="olcKaydet" disabled>Kaydet</button>
+        <button class="dugme" id="olcIptal" disabled>İptal</button>
+      </div>
+      <div id="olcDurum" class="ipucu" style="margin-top:10px"></div>
+      <div id="olcTurlar" class="turlar"></div>
+    </div>
+    <div class="kart">
+      <h2>LoL imleç ölçümü</h2>
+      <div class="ipucu">Başlat, LoL'e geç, imleci ekranda birkaç kez sağa sola gezdir (kenara değdirmeden).</div>
+      <div class="satir" style="margin-top:12px">
+        <button class="dugme ana" id="lolOlc">Başlat</button>
+        <button class="dugme" id="lolOlcKaydet" disabled>Kaydet</button>
+        <span id="lolOlcDurum"></span>
+      </div>
+    </div>
+    <div class="kart"><h2>Kayıtlı ölçümler</h2><div id="olcListe" class="ipucu">Yok</div></div>
+  </section>
+
+  <section class="sayfa" id="s-sonuc">
+    <div id="sonucIc"></div>
+  </section>
+</main>
+
+<div id="sahne"><canvas id="tuval"></canvas></div>
+<div id="perde"></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const ANAHTAR = location.hash.slice(1);
+const api = async (yol, govde) => {
+  const r = await fetch(yol, { method: govde ? 'POST' : 'GET', headers: { 'x-anahtar': ANAHTAR, 'content-type': 'application/json' }, body: govde ? JSON.stringify(govde) : undefined });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+};
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const yuv = (x, b = 1) => x == null || !isFinite(x) ? '—' : x.toFixed(b).replace('.', ',');
+const tarih = () => new Date().toISOString();
+const tr = z => new Date(z).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+let ayar = {}, veri = { dpi: 900, fps: { oturumlar: [] }, lol: { oturumlar: [] }, olcumler: [] };
+const kaydet = () => api('/api/veri', veri).catch(() => {});
+
+// ---------- yardımcı matematik ----------
+const ort = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : NaN;
+const sd = l => { const o = ort(l); return Math.sqrt(ort(l.map(x => (x - o) ** 2))); };
+const karistir = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const isaret = () => Math.random() < .5 ? -1 : 1;
+// ağırlıklı ikinci derece eğri: y = a + b x + c x²
+function egri(nok) {
+  if (nok.length < 3) return null;
+  let S = Array(5).fill(0), T = Array(3).fill(0);
+  for (const [x, y, w = 1] of nok) { for (let k = 0; k < 5; k++) S[k] += w * x ** k; for (let k = 0; k < 3; k++) T[k] += w * y * x ** k; }
+  const M = [[S[0], S[1], S[2], T[0]], [S[1], S[2], S[3], T[1]], [S[2], S[3], S[4], T[2]]];
+  for (let i = 0; i < 3; i++) { let p = i; for (let j = i + 1; j < 3; j++) if (Math.abs(M[j][i]) > Math.abs(M[p][i])) p = j; [M[i], M[p]] = [M[p], M[i]]; if (Math.abs(M[i][i]) < 1e-12) return null; for (let j = 0; j < 3; j++) if (j !== i) { const f = M[j][i] / M[i][i]; for (let k = i; k < 4; k++) M[j][k] -= f * M[i][k]; } }
+  return [M[0][3] / M[0][0], M[1][3] / M[1][1], M[2][3] / M[2][2]];
+}
+// tepe noktası: eğri iç bükeyse ve aralıktaysa tepe, değilse en iyi ölçülen
+function tepe(nok) {
+  const xs = nok.map(n => n[0]), mn = Math.min(...xs), mx = Math.max(...xs);
+  const e = egri(nok);
+  let enIyi = nok.reduce((a, b) => b[1] > a[1] ? b : a)[0];
+  if (e && e[2] < 0) { const t = -e[1] / (2 * e[2]); if (t >= mn && t <= mx) return { deger: t, egri: e, kenar: false }; }
+  return { deger: enIyi, egri: e, kenar: enIyi === mn || enIyi === mx };
+}
+
+// ---------- sayfalar ----------
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('acik', x === b));
+  document.querySelectorAll('.sayfa').forEach(s => s.classList.toggle('acik', s.id === 's-' + b.dataset.s));
+  if (b.dataset.s === 'sonuc') sonucCiz();
+  if (b.dataset.s === 'olcum') olcListeCiz();
+});
+$('#dpi').onchange = () => { const v = +$('#dpi').value; if (v >= 100) { veri.dpi = v; kaydet(); bilgiCiz(); } };
+
+// ---------- birim çevirileri ----------
+const derecePerSayim = cm => 360 / (cm / 2.54 * veri.dpi);
+const cmFromDerece = d => 360 / d / veri.dpi * 2.54;
+function cs2Cm() { const c = ayar.cs2; return c && c.hassasiyet ? cmFromDerece(c.hassasiyet * (c.yaw || .022)) : null; }
+
+// ============================================================
+//  TEST MOTORU: tam ekran, imleç kilitli, ham fare (Windows ivmesi yok)
+// ============================================================
+const tuval = $('#tuval'), cx = tuval.getContext('2d');
+let test = null;     // çalışan test
+let ham = true;      // ham giriş kullanılabildi mi
+let kilitli = false;
+
+function perde(html, tikla) {
+  const p = $('#perde');
+  p.innerHTML = html; p.style.display = 'flex';
+  p.onclick = tikla ? () => { p.style.display = 'none'; tikla(); } : null;
+}
+async function kilitle() {
+  try { await tuval.requestPointerLock({ unadjustedMovement: true }); ham = true; }
+  catch (e) { ham = false; try { await tuval.requestPointerLock(); } catch (e2) {} }
+}
+let blokCoz = null; // çalışan bloğun bitiş fonksiyonu
+document.addEventListener('pointerlockchange', () => {
+  kilitli = document.pointerLockElement === tuval;
+  if (!kilitli && test && test.calisiyor) {
+    test.calisiyor = false;
+    const dur = performance.now();
+    perde('<b>Duraklatıldı</b><div class="satir" style="justify-content:center"><button class="dugme ana" id="pDevam">Devam</button><button class="dugme" id="pBitir">Testi bitir</button></div>');
+    $('#pDevam').onclick = async () => { $('#perde').style.display = 'none'; await kilitle(); test.devam(performance.now() - dur); test.calisiyor = true; };
+    $('#pBitir').onclick = () => { $('#perde').style.display = 'none'; blokCoz && blokCoz('iptal'); };
+  }
+});
+function sahneAc() {
+  $('#sahne').style.display = 'block';
+  const r = devicePixelRatio || 1;
+  tuval.width = Math.round(innerWidth * r); tuval.height = Math.round(innerHeight * r);
+}
+function sahneKapat() {
+  $('#sahne').style.display = 'none'; $('#perde').style.display = 'none';
+  if (document.pointerLockElement) document.exitPointerLock();
+  test = null;
+}
+addEventListener('resize', () => { if (test) sahneAc(); });
+
+tuval.addEventListener('pointermove', e => { if (test && test.calisiyor && kilitli) test.hareket(e.movementX, e.movementY, e.timeStamp); });
+tuval.addEventListener('mousedown', e => { if (e.button === 0 && test && test.calisiyor && kilitli) test.tik(e.timeStamp); });
+function dongu(z) {
+  if (test && test.calisiyor) test.kare(z);
+  requestAnimationFrame(dongu);
+}
+requestAnimationFrame(dongu);
+
+// Blok sırası: önce ısınma (puanlanmaz), sonra karışık sıralı bloklar; 1. tur sonucu 2. turun aralığını belirler
+async function testCalistir(tur, isinmaDeger, tur1, tur2Kur) {
+  const oturum = { tarih: tarih(), ham: true, bloklar: [] };
+  const plan = [{ deger: isinmaDeger, isinma: true }, ...karistir(tur1).map(d => ({ deger: d }))];
+  let tur2Eklendi = false;
+  sahneAc();
+  for (let i = 0; i < plan.length; i++) {
+    const p = plan[i];
+    const baslik = p.isinma ? 'Isınma' : `Blok ${i}/${tur1.length + 5}`;
+    await new Promise(r => perde(`<b>${baslik}</b><span class="ipucu">Başlamak için tıkla</span>`, async () => { await kilitle(); r(); }));
+    const sonuc = await new Promise(r => { blokCoz = r; test = tur === 'fps' ? fpsBlok(p.deger, r) : lolBlok(p.deger, r); test.calisiyor = true; });
+    if (sonuc === 'iptal') { sahneKapat(); return null; }
+    oturum.ham = oturum.ham && ham;
+    oturum.bloklar.push({ deger: p.deger, isinma: !!p.isinma, ...sonuc });
+    if (!tur2Eklendi && i === plan.length - 1) { // 1. tur bitti: 2. turu planla
+      const t2 = tur2Kur(oturum.bloklar.filter(b => !b.isinma));
+      plan.push(...karistir(t2).map(d => ({ deger: d })));
+      tur2Eklendi = true;
+    }
+  }
+  sahneKapat();
+  return oturum;
+}
+
+// ---------- FPS bloğu: 3D oda, hedefler, takip ----------
+const FOV = 100; // yatay görüş açısı (CS2 ~106, PUBG FPP ~94)
+function fpsBlok(cm, bitti) {
+  const dps = derecePerSayim(cm);
+  let yaw = 0, pitch = 5;
+  const W = () => tuval.width, H = () => tuval.height;
+  const f = () => (W() / 2) / Math.tan(FOV / 2 * Math.PI / 180);
+  const R = { hedefler: [], takip: null };
+  let mod = 'flick', hedef = null, sayac = 0, iska = 0;
+  const FLICK = 15, TAKIP_SN = 12;
+  let takipBas = 0, takipUst = 0, takipTop = 0, takipYaw = 0, takipHiz = 0, takipDegis = 0;
+  // flick ölçümü
+  let ak = null; // aktif hedefin hareket kaydı
+  function yeniHedef() {
+    const dy = isaret() * rnd(15, 110), dp = rnd(-12, 12);
+    hedef = { yaw: yaw + dy, pitch: Math.max(-15, Math.min(30, pitch + dp)), r: rnd(1.2, 2.0), z: performance.now() };
+    const D = Math.hypot(hedef.yaw - yaw, hedef.pitch - pitch);
+    ak = { y0: yaw, p0: pitch, D, tepeHiz: 0, durdu: null, hizlar: [], sonZ: null };
+  }
+  yeniHedef();
+  const yon = (y, p) => { const a = y * Math.PI / 180, b = p * Math.PI / 180; return [Math.cos(b) * Math.sin(a), Math.sin(b), Math.cos(b) * Math.cos(a)]; };
+  function izdus(y, p) {
+    const d = yon(y, p), fw = yon(yaw, pitch), a = yaw * Math.PI / 180;
+    const sag = [Math.cos(a), 0, -Math.sin(a)];
+    const ust = [fw[1] * sag[2] - fw[2] * sag[1], fw[2] * sag[0] - fw[0] * sag[2], fw[0] * sag[1] - fw[1] * sag[0]]; // ileri × sağ = yukarı
+    const z = d[0] * fw[0] + d[1] * fw[1] + d[2] * fw[2];
+    if (z < 0.05) return null;
+    const x = d[0] * sag[0] + d[1] * sag[1] + d[2] * sag[2], yy = d[0] * ust[0] + d[1] * ust[1] + d[2] * ust[2];
+    return [W() / 2 + f() * x / z, H() / 2 - f() * yy / z, z];
+  }
+  function cizgi(noktalar) { cx.beginPath(); let ilk = true; for (const n of noktalar) { if (!n) { ilk = true; continue; } if (ilk) cx.moveTo(n[0], n[1]); else cx.lineTo(n[0], n[1]); ilk = false; } cx.stroke(); }
+  function hedefCiz(h, renk) {
+    const p = izdus(h.yaw, h.pitch); if (!p) return;
+    const r = f() * Math.tan(h.r * Math.PI / 180) / p[2];
+    cx.fillStyle = renk; cx.beginPath(); cx.arc(p[0], p[1], r, 0, 7); cx.fill();
+  }
+  const aci = (y1, p1, y2, p2) => Math.hypot(y1 - y2, p1 - p2); // küçük açılarda yeterli
+  return {
+    calisiyor: false,
+    devam(ms) { hedef.z += ms; if (takipBas) takipBas += ms; this.sonZ = performance.now(); if (ak) ak.sonZ = null; },
+    fark() { return mod === 'flick' ? [hedef.yaw - yaw, hedef.pitch - pitch, hedef.r, dps] : [takipYaw - yaw, 5 - pitch, 1.6, dps, 1]; }, // test aracı için
+    hareket(mx, my, z) {
+      yaw += mx * dps; pitch -= my * dps; pitch = Math.max(-85, Math.min(85, pitch));
+      if (mod === 'flick' && ak) {
+        const d = Math.hypot(mx, my) * dps;
+        if (ak.sonZ != null) {
+          const dt = Math.max(1, z - ak.sonZ);
+          const hiz = d / dt * 1000; // °/sn
+          ak.hizlar.push(hiz); if (ak.hizlar.length > 4) ak.hizlar.shift();
+          const yum = ort(ak.hizlar);
+          if (yum > ak.tepeHiz) ak.tepeHiz = yum;
+          if (ak.durdu == null && ak.tepeHiz > 60 && yum < ak.tepeHiz * 0.2) { // ilk hamle bitti: nereye vardı?
+            const ux = (hedef.yaw - ak.y0) / ak.D, uy = (hedef.pitch - ak.p0) / ak.D;
+            ak.durdu = ((yaw - ak.y0) * ux + (pitch - ak.p0) * uy) / ak.D;
+          }
+        }
+        ak.sonZ = z;
+      }
+    },
+    tik(z) {
+      if (mod !== 'flick') return;
+      if (aci(yaw, pitch, hedef.yaw, hedef.pitch) <= hedef.r) {
+        const t = (z - hedef.z) / 1000;
+        R.hedefler.push({ D: ak.D, r: hedef.r, t, ilk: ak.durdu, iska });
+        iska = 0; sayac++;
+        if (sayac >= FLICK) { mod = 'takip'; takipBas = 0; } else yeniHedef();
+      } else iska++;
+    },
+    kare(z) {
+      const w = W(), h = H();
+      cx.fillStyle = '#0d0e10'; cx.fillRect(0, 0, w, h);
+      // oda: ufuk ve 15°'lik meridyenler (dönüşü hissettirmek için)
+      cx.strokeStyle = '#25272e'; cx.lineWidth = 1;
+      for (let m = Math.floor((yaw - 90) / 15) * 15; m <= yaw + 90; m += 15) { const l = []; for (let p = -30; p <= 50; p += 4) l.push(izdus(m, p)); cizgi(l); }
+      for (const p of [-30, -15, 0, 15, 30, 45]) { const l = []; for (let y = yaw - 70; y <= yaw + 70; y += 3) l.push(izdus(y, p)); cx.strokeStyle = p === 0 ? '#3a3c44' : '#25272e'; cizgi(l); }
+      if (mod === 'flick') hedefCiz(hedef, '#ff7a1a');
+      else {
+        if (!takipBas) { takipBas = z; takipUst = 0; takipTop = 0; takipYaw = yaw; takipHiz = isaret() * rnd(25, 55); takipDegis = z + rnd(400, 1200); this.sonZ = z; }
+        const dt = (z - (this.sonZ || z)) / 1000; this.sonZ = z;
+        if (z > takipDegis) { takipHiz = -Math.sign(takipHiz) * rnd(20, 60); takipDegis = z + rnd(400, 1200); }
+        takipYaw += takipHiz * dt;
+        const th = { yaw: takipYaw, pitch: 5, r: 1.6 };
+        const ustte = aci(yaw, pitch, th.yaw, th.pitch) <= th.r;
+        if (z - takipBas > 400) { takipTop += dt; if (ustte) takipUst += dt; } // ilk 0,4 sn yakalama, sayılmaz
+        hedefCiz(th, ustte ? '#4ade80' : '#5aa9ff');
+        if ((z - takipBas) / 1000 >= TAKIP_SN) { this.calisiyor = false; bitti({ hedefler: R.hedefler, takip: takipTop ? takipUst / takipTop : null }); return; }
+      }
+      // nişangah
+      cx.fillStyle = '#fff'; cx.fillRect(w / 2 - 1.5, h / 2 - 1.5, 3, 3);
+      cx.fillStyle = '#8b8d96'; cx.font = `${14 * devicePixelRatio}px Segoe UI`;
+      cx.fillText(mod === 'flick' ? `${sayac}/${FLICK}` : 'Takip', 20 * devicePixelRatio, 30 * devicePixelRatio);
+    }
+  };
+}
+
+// ---------- LoL bloğu: 2D imleç, tıklama ----------
+function lolBlok(kazanc, bitti) {
+  const W = () => tuval.width, H = () => tuval.height;
+  let x = W() / 2, y = H() / 2, hedef = null, sayac = 0, iska = 0, ak = null;
+  const N = 20, R = [];
+  function yeni() {
+    let hx, hy, D;
+    do { hx = rnd(60, W() - 60); hy = rnd(60, H() - 60); D = Math.hypot(hx - x, hy - y); } while (D < 150 || D > 1000);
+    hedef = { x: hx, y: hy, r: rnd(18, 36), z: performance.now() };
+    ak = { x0: x, y0: y, D, tepeHiz: 0, durdu: null, hizlar: [], sonZ: null };
+  }
+  yeni();
+  return {
+    calisiyor: false,
+    devam(ms) { hedef.z += ms; ak.sonZ = null; },
+    fark() { return [hedef.x - x, hedef.y - y, hedef.r, 1 / kazanc]; }, // test aracı için
+    hareket(mx, my, z) {
+      x = Math.max(0, Math.min(W() - 1, x + mx * kazanc)); y = Math.max(0, Math.min(H() - 1, y + my * kazanc));
+      const d = Math.hypot(mx, my) * kazanc;
+      if (ak.sonZ != null) {
+        const hiz = d / Math.max(1, z - ak.sonZ) * 1000;
+        ak.hizlar.push(hiz); if (ak.hizlar.length > 4) ak.hizlar.shift();
+        const yum = ort(ak.hizlar);
+        if (yum > ak.tepeHiz) ak.tepeHiz = yum;
+        if (ak.durdu == null && ak.tepeHiz > 300 && yum < ak.tepeHiz * .2) {
+          const ux = (hedef.x - ak.x0) / ak.D, uy = (hedef.y - ak.y0) / ak.D;
+          ak.durdu = ((x - ak.x0) * ux + (y - ak.y0) * uy) / ak.D;
+        }
+      }
+      ak.sonZ = z;
+    },
+    tik(z) {
+      if (Math.hypot(x - hedef.x, y - hedef.y) <= hedef.r) {
+        R.push({ D: ak.D, r: hedef.r, t: (z - hedef.z) / 1000, ilk: ak.durdu, iska });
+        iska = 0; sayac++;
+        if (sayac >= N) { this.calisiyor = false; bitti({ hedefler: R }); return; }
+        yeni();
+      } else iska++;
+    },
+    kare() {
+      cx.fillStyle = '#16181c'; cx.fillRect(0, 0, W(), H());
+      cx.fillStyle = '#ff7a1a'; cx.beginPath(); cx.arc(hedef.x, hedef.y, hedef.r, 0, 7); cx.fill();
+      // imleç (LoL benzeri ok)
+      cx.fillStyle = '#fff'; cx.strokeStyle = '#000'; cx.lineWidth = 1.5;
+      cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + 3, y + 22); cx.lineTo(x + 8, y + 16); cx.lineTo(x + 16, y + 16); cx.closePath(); cx.fill(); cx.stroke();
+      cx.fillStyle = '#8b8d96'; cx.font = `${14 * devicePixelRatio}px Segoe UI`; cx.fillText(`${sayac}/${N}`, 20 * devicePixelRatio, 30 * devicePixelRatio);
+    }
+  };
+}
+
+// ---------- puanlama ----------
+// Blok metrikleri: hız-isabet verimi (Fitts, bit/sn), isabet oranı, takip, ilk hamle (1: tam, <1 kısa, >1 fazla)
+function blokMetrik(b) {
+  const h = b.hedefler || [];
+  const tp = h.map(x => Math.log2(x.D / (2 * x.r) + 1) / Math.max(.05, x.t));
+  const iska = h.reduce((t, x) => t + x.iska, 0);
+  const ilk = h.map(x => x.ilk).filter(v => v != null && isFinite(v));
+  return { tp: ort(tp), isabet: h.length / (h.length + iska), takip: b.takip, ilk: ilk.length ? ort(ilk) : null };
+}
+// Oturum içinde z-puanı (günün formu sonucu kaydırmasın), sonra bütün oturumlar birlikte
+function analiz(oturumlar, logOlcek) {
+  const nok = [], ilkN = [], deger = {};
+  for (const o of oturumlar) {
+    const bl = o.bloklar.filter(b => !b.isinma).map(b => ({ d: b.deger, m: blokMetrik(b) }));
+    if (bl.length < 3) continue;
+    const z = k => { const l = bl.map(b => b.m[k]).filter(v => v != null && isFinite(v)); const o_ = ort(l), s = sd(l) || 1; return v => v == null || !isFinite(v) ? 0 : (v - o_) / s; };
+    const zt = z('tp'), za = z('isabet'), zk = z('takip');
+    for (const b of bl) {
+      const puan = zt(b.m.tp) + .5 * za(b.m.isabet) + (b.m.takip != null ? zk(b.m.takip) : 0);
+      const x = logOlcek ? Math.log(b.d) : b.d;
+      nok.push([x, puan]);
+      if (b.m.ilk != null) ilkN.push([x, b.m.ilk]);
+      const k = b.d.toFixed(2);
+      (deger[k] = deger[k] || { d: b.d, puan: [], m: [] }).puan.push(puan);
+      deger[k].m.push(b.m);
+    }
+  }
+  if (nok.length < 3) return null;
+  const t = tepe(nok);
+  return { en: logOlcek ? Math.exp(t.deger) : t.deger, kenar: t.kenar, egri: t.egri, nok, ilkN, deger: Object.values(deger).sort((a, b) => a.d - b.d), log: logOlcek };
+}
+
+// ---------- FPS testi akışı ----------
+$('#fpsBasla').onclick = async () => {
+  const simdiki = cs2Cm() || 40;
+  const t1 = [22, 28, 34, 40, 46, 52].map(Number);
+  const o = await testCalistir('fps', Math.round(simdiki * 10) / 10, t1, bloklar => {
+    const a = analiz([{ bloklar }], false), c = a ? a.en : 37;
+    return [-6, -3, 0, 3, 6].map(d => Math.round(Math.max(15, Math.min(70, c + d)) * 10) / 10);
+  });
+  if (!o) return;
+  veri.fps.oturumlar.push(o); await kaydet();
+  sonOturumCiz('fps', o);
+};
+// ---------- LoL testi akışı ----------
+function lolSimdiki() { const o = [...veri.olcumler].reverse().find(x => x.oge === 'lol'); return o ? o.pxSayim : null; }
+$('#lolBasla').onclick = async () => {
+  const t1 = [0.45, 0.6, 0.8, 1.05, 1.35, 1.75];
+  const o = await testCalistir('lol', lolSimdiki() || 1, t1, bloklar => {
+    const a = analiz([{ bloklar }], true), c = a ? a.en : 1;
+    return [.82, .91, 1, 1.1, 1.21].map(k => Math.round(c * k * 1000) / 1000);
+  });
+  if (!o) return;
+  veri.lol.oturumlar.push(o); await kaydet();
+  sonOturumCiz('lol', o);
+};
+function sonOturumCiz(tur, o) {
+  const a = analiz([o], tur === 'lol');
+  const k = $(tur === 'fps' ? '#fpsSon' : '#lolSon');
+  $(tur === 'fps' ? '#fpsSonKart' : '#lolSonKart').style.display = '';
+  if (!a) { k.textContent = 'Yetersiz veri'; return; }
+  const birim = tur === 'fps' ? ' cm/360' : ' px/sayım', b = tur === 'fps' ? 1 : 2;
+  k.innerHTML = `<div class="satir"><div class="deger"><small>Bu testin en iyisi</small><b>${yuv(a.en, b)}${birim}</b></div>${a.kenar ? '<span class="ipucu">Aralığın ucunda çıktı, bir test daha yap.</span>' : ''}</div>` + tabloCiz(a, tur) + grafikCiz(a, tur);
+  bilgiCiz();
+}
+function tabloCiz(a, tur) {
+  const b = tur === 'fps' ? 1 : 2;
+  return `<table style="margin-top:12px"><tr><th>${tur === 'fps' ? 'cm/360' : 'px/sayım'}</th><th class="s">Puan</th><th class="s">Hız-isabet</th><th class="s">İsabet</th>${tur === 'fps' ? '<th class="s">Takip</th>' : ''}<th class="s">İlk hamle</th></tr>` +
+    a.deger.map(d => { const m = k => ort(d.m.map(x => x[k]).filter(v => v != null && isFinite(v))); return `<tr><td>${yuv(d.d, b)}</td><td class="s">${yuv(ort(d.puan), 2)}</td><td class="s">${yuv(m('tp'), 2)}</td><td class="s">%${yuv(m('isabet') * 100, 0)}</td>${tur === 'fps' ? `<td class="s">%${yuv(m('takip') * 100, 0)}</td>` : ''}<td class="s">${yuv(m('ilk') * 100, 0)}%</td></tr>`; }).join('') + '</table>' +
+    '<div class="ipucu" style="margin-top:6px">İlk hamle: hedefe giden ilk hızlı hareketin mesafenin yüzde kaçında durduğu. 100 altı kısa kalıyor, üstü fazla gidiyor.</div>';
+}
+function grafikCiz(a, tur) {
+  const W = 640, H = 170, sl = 34, sg = 10, us = 10, al = 22;
+  const xs = a.nok.map(n => n[0]), ys = a.nok.map(n => n[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys) - .3, y1 = Math.max(...ys) + .3;
+  const X = v => sl + (v - x0) / (x1 - x0 || 1) * (W - sl - sg), Y = v => us + (y1 - v) / (y1 - y0 || 1) * (H - us - al);
+  const gx = v => a.log ? Math.exp(v) : v;
+  let g = a.nok.map(n => `<circle cx="${X(n[0]).toFixed(1)}" cy="${Y(n[1]).toFixed(1)}" r="3" fill="#5aa9ff" opacity=".7"/>`).join('');
+  if (a.egri) { let p = ''; for (let i = 0; i <= 40; i++) { const v = x0 + (x1 - x0) * i / 40, e = a.egri; p += `${X(v).toFixed(1)},${Y(e[0] + e[1] * v + e[2] * v * v).toFixed(1)} `; } g += `<polyline points="${p}" fill="none" stroke="#ff7a1a" stroke-width="2"/>`; }
+  const ex = a.log ? Math.log(a.en) : a.en;
+  g += `<line x1="${X(ex)}" x2="${X(ex)}" y1="${us}" y2="${H - al}" stroke="#4ade80" stroke-dasharray="4 3"/>`;
+  for (let i = 0; i <= 4; i++) { const v = x0 + (x1 - x0) * i / 4; g += `<text x="${X(v)}" y="${H - 6}" text-anchor="middle">${yuv(gx(v), tur === 'fps' ? 0 : 2)}</text>`; }
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;margin-top:10px">${g}</svg>`;
+}
+
+// ---------- Oyunda ölçüm ----------
+const OGELER = [
+  ['cs2', 'CS2 · genel'],
+  ['pubg:Normal', 'PUBG · genel'],
+  ['pubg:Targeting', 'PUBG · nişan alma'],
+  ['pubg:Scoping', 'PUBG · kırmızı nokta / holo'],
+  ['pubg:Scope2X', 'PUBG · 2x'], ['pubg:Scope3X', 'PUBG · 3x'], ['pubg:Scope4X', 'PUBG · 4x'],
+  ['pubg:Scope6X', 'PUBG · 6x'], ['pubg:Scope8X', 'PUBG · 8x'], ['pubg:Scope15X', 'PUBG · 15x'],
+];
+$('#olcOge').innerHTML = OGELER.map(([k, a]) => `<option value="${k}">${a}</option>`).join('');
+function ogeAyar(oge) { // ölçüm anındaki oyun ayarı
+  if (oge === 'cs2') return ayar.cs2 && ayar.cs2.hassasiyet;
+  const [o, k] = oge.split(':');
+  if (o === 'pubg') { const a = ayar.pubg && ayar.pubg.ayarlar && ayar.pubg.ayarlar[k]; return a ? a.deger : null; }
+  return null;
+}
+let olcZaman = null;
+$('#olcHazir').onclick = async () => {
+  await api('/api/olcum', { islem: 'turHazir' });
+  $('#olcHazir').disabled = true; $('#olcIptal').disabled = false;
+  clearInterval(olcZaman); olcZaman = setInterval(olcYenile, 300);
+};
+$('#olcIptal').onclick = async () => { await api('/api/olcum', { islem: 'turBitir' }); olcDur(); };
+function olcDur() { clearInterval(olcZaman); $('#olcHazir').disabled = false; $('#olcKaydet').disabled = true; $('#olcIptal').disabled = true; $('#olcDurum').textContent = ''; $('#olcTurlar').innerHTML = ''; }
+let sonTurlar = [];
+async function olcYenile() {
+  const d = await api('/api/olcum');
+  sonTurlar = d.turlar || [];
+  $('#olcDurum').innerHTML = d.sayiyor ? `<b style="color:var(--tur)">Sayılıyor</b> · ${Math.abs(d.anlik)}` : 'F8 bekleniyor';
+  $('#olcTurlar').innerHTML = sonTurlar.map(t => `<span>${t.toLocaleString('tr-TR')}</span>`).join('');
+  $('#olcKaydet').disabled = sonTurlar.length < 2;
+}
+$('#olcKaydet').onclick = async () => {
+  // yeniden okunan ayar: ölçüm sırasında oyunda değişmiş olabilir
+  ayar = (await api('/api/durum')).ayarlar;
+  const l = [...sonTurlar].sort((a, b) => a - b), med = l[Math.floor(l.length / 2)];
+  const oge = $('#olcOge').value;
+  veri.olcumler.push({ tarih: tarih(), oge, ayar: ogeAyar(oge), turlar: sonTurlar, sayim360: med, dpi: veri.dpi });
+  await api('/api/olcum', { islem: 'turBitir' }); olcDur(); await kaydet(); olcListeCiz();
+};
+let lolZaman = null, lolSon = null;
+$('#lolOlc').onclick = async () => {
+  if (lolZaman) { clearInterval(lolZaman); lolZaman = null; await api('/api/olcum', { islem: 'lolBitir' }); $('#lolOlc').textContent = 'Başlat'; return; }
+  await api('/api/olcum', { islem: 'lolBasla' });
+  $('#lolOlc').textContent = 'Durdur';
+  lolZaman = setInterval(async () => {
+    const d = await api('/api/olcum'); lolSon = d.lol;
+    const l = d.lol || {};
+    $('#lolOlcDurum').innerHTML = l.pxSayim ? `<b>${yuv(l.pxSayim, 3)} px/sayım</b> <span class="ipucu">· ${l.ornek} ölçüm${l.sapma != null ? ' · tutarlılık %' + yuv(Math.max(0, 100 - l.sapma * 100), 0) : ''}</span>` : '<span class="ipucu">LoL bekleniyor</span>';
+    $('#lolOlcKaydet').disabled = !(l.pxSayim && l.ornek >= 20);
+  }, 400);
+};
+$('#lolOlcKaydet').onclick = async () => {
+  ayar = (await api('/api/durum')).ayarlar;
+  veri.olcumler.push({ tarih: tarih(), oge: 'lol', ayar: ayar.lol && ayar.lol.hiz, pxSayim: lolSon.pxSayim, sapma: lolSon.sapma });
+  await kaydet(); olcListeCiz();
+};
+function olcListeCiz() {
+  const l = [...veri.olcumler].reverse();
+  $('#olcListe').innerHTML = l.length ? '<table><tr><th>Tarih</th><th>Ne</th><th class="s">Oyundaki ayar</th><th class="s">Sonuç</th></tr>' + l.map(o => {
+    const ad = o.oge === 'lol' ? 'LoL imleç' : (OGELER.find(x => x[0] === o.oge) || [, o.oge])[1];
+    const s = o.oge === 'lol' ? `${yuv(o.pxSayim, 3)} px/sayım` : `${yuv(o.sayim360 / (o.dpi || veri.dpi) * 2.54, 1)} cm/360`;
+    return `<tr><td>${tr(o.tarih)}</td><td>${ad}</td><td class="s">${yuv(o.ayar, 2)}</td><td class="s">${s}</td></tr>`;
+  }).join('') + '</table>' : 'Yok';
+}
+
+// ---------- Sonuç: oyun ayarlarına çeviri ----------
+function sonOlcum(oge) { return [...veri.olcumler].reverse().find(o => o.oge === oge && o.dpi === veri.dpi) || [...veri.olcumler].reverse().find(o => o.oge === oge); }
+// PUBG: oyun içi değer logaritmik (her 50 birim = 10 kat). Ölçülen nokta + bu kural = istenen değer
+function pubgDeger(oge, hedefDps) {
+  const o = sonOlcum('pubg:' + oge);
+  if (!o || o.ayar == null) return null;
+  const dps0 = 360 / o.sayim360; // oyunun sayım başına dönüşü (DPI'dan bağımsız)
+  return o.ayar + 50 * Math.log10(hedefDps / dps0);
+}
+function sonucCiz() {
+  const k = $('#sonucIc');
+  const f = analiz(veri.fps.oturumlar, false), l = analiz(veri.lol.oturumlar, true);
+  let h = '';
+  // FPS
+  h += '<div class="kart"><h2>FPS oyunları</h2>';
+  if (!f) h += '<div class="ipucu">Henüz FPS testi yok.</div>';
+  else {
+    const cm = f.en, dps = derecePerSayim(cm), n = veri.fps.oturumlar.length;
+    h += `<div class="satir"><div class="deger"><small>En rahat hız</small><b class="buyuk">${yuv(cm, 1)} cm/360</b></div><div class="deger"><small>Test</small><b>${n}</b></div><div class="deger"><small>DPI</small><b>${veri.dpi}</b></div></div>`;
+    if (n < 3) h += `<div class="ipucu" style="margin-top:6px">${n === 1 ? 'Tek test var.' : 'İki test var.'} Farklı günlerde ${3 - n} test daha sonucu sağlamlaştırır.</div>`;
+    if (f.kenar) h += '<div class="ipucu">Sonuç denenen aralığın ucunda: bir test daha yap, aralık oraya kayar.</div>';
+    // CS2
+    const c = ayar.cs2;
+    const cs2Yeni = 360 / (cm / 2.54 * veri.dpi) / (c && c.yaw || .022);
+    h += `<table style="margin-top:14px"><tr><th>Oyun</th><th>Ayar</th><th class="s">Şu an</th><th class="s">Önerilen</th></tr>`;
+    h += `<tr><td>CS2</td><td>Hassasiyet</td><td class="s">${yuv(c && c.hassasiyet, 2)}</td><td class="s"><b>${yuv(cs2Yeni, 2)}</b></td></tr>`;
+    h += `<tr><td></td><td>Dürbün oranı</td><td class="s">${yuv(c && c.durbun, 2)}</td><td class="s">${yuv(c && c.durbun, 2)}</td></tr>`;
+    // PUBG
+    const pa = (ayar.pubg && ayar.pubg.ayarlar) || {};
+    const genel = pubgDeger('Normal', dps);
+    const pubgAd = { Normal: 'Genel', Targeting: 'Nişan alma', Scoping: 'Kırmızı nokta / holo', Scope2X: '2x', Scope3X: '3x', Scope4X: '4x', Scope6X: '6x', Scope8X: '8x', Scope15X: '15x' };
+    for (const [key, ad] of Object.entries(pubgAd)) {
+      const simdi = pa[key] && pa[key].deger;
+      let oner = null;
+      if (genel != null) {
+        if (key === 'Normal') oner = genel;
+        else { // dürbün: oyun aynı değerde ekrandaki mesafeyi korur; ölçüm varsa ölçülenle, yoksa genel değer
+          oner = genel;
+        }
+      }
+      h += `<tr><td>${key === 'Normal' ? 'PUBG' : ''}</td><td>${ad}</td><td class="s">${yuv(simdi, 1)}</td><td class="s">${oner != null ? '<b>' + yuv(oner, 1) + '</b>' : '<span class="ipucu">ölçüm gerekli</span>'}</td></tr>`;
+    }
+    const dk = ayar.pubg && ayar.pubg.dikey;
+    h += `<tr><td></td><td>Dikey çarpan</td><td class="s">${yuv(dk, 2)}</td><td class="s">${yuv(dk, 2)}</td></tr></table>`;
+    if (genel == null) h += '<div class="ipucu" style="margin-top:8px">PUBG\'nin genel hassasiyeti için Oyunda ölçüm › PUBG · genel ile bir tur ölçümü yap (oynadığın kamera modunda, FPP/TPP).</div>';
+    else h += '<div class="ipucu" style="margin-top:8px">PUBG dürbünleri aynı değerdeyken ekrandaki mesafeyi korur (oyunun kendi eşleştirmesi). Dürbün testi gelince bunlar ayrıca ayarlanacak.</div>';
+    h += grafikCiz(f, 'fps');
+  }
+  h += '</div>';
+  // LoL
+  h += '<div class="kart"><h2>LoL</h2>';
+  if (!l) h += '<div class="ipucu">Henüz LoL testi yok.</div>';
+  else {
+    const hedef = l.en, olc = sonOlcum('lol'), sim = ayar.lol && ayar.lol.hiz;
+    h += `<div class="satir"><div class="deger"><small>En rahat imleç hızı</small><b class="buyuk">${yuv(hedef, 2)} px/sayım</b></div><div class="deger"><small>Ekranı geçmek için</small><b>${yuv((ayar.lol && ayar.lol.en || 1920) / hedef / veri.dpi * 2.54, 1)} cm</b></div><div class="deger"><small>Test</small><b>${veri.lol.oturumlar.length}</b></div></div>`;
+    if (olc && olc.pxSayim) {
+      const oner = olc.ayar != null ? Math.round(olc.ayar * hedef / olc.pxSayim) : null;
+      h += `<table style="margin-top:14px"><tr><th>Ayar</th><th class="s">Şu an</th><th class="s">Ölçülen</th><th class="s">Önerilen</th></tr><tr><td>Oyun içi imleç hızı</td><td class="s">${yuv(sim, 0)}</td><td class="s">${yuv(olc.pxSayim, 3)} px/sayım</td><td class="s"><b>${oner ?? '—'}</b></td></tr></table>`;
+      h += '<div class="ipucu" style="margin-top:8px">Öneriyi gir, sonra LoL imleç ölçümünü tekrarla: hedefe 0,05 yakınsa tamam.</div>';
+    } else h += '<div class="ipucu" style="margin-top:8px">Önerilen ayar için Oyunda ölçüm › LoL imleç ölçümü gerekli.</div>';
+    h += grafikCiz(l, 'lol');
+  }
+  h += '</div>';
+  k.innerHTML = h;
+}
+
+// ---------- başlangıç ----------
+function bilgiCiz() {
+  const u = [], w = ayar.windows || {};
+  if (w.ivme) u.push('<b>Windows › Fare › "İşaretçi hassasiyetini artır" açık.</b> LoL\'de imleç hızı harekete göre değişir; kapatman önerilir.');
+  if (!ham) u.push('Ham fare girişi kullanılamadı; testte Windows ayarları etkili olabilir.');
+  $('#uyarilar').innerHTML = u.map(x => `<div class="kart uyari">${x}</div>`).join('');
+  $('#dpi').value = veri.dpi;
+  const c = cs2Cm();
+  $('#fpsBilgi').textContent = `${veri.fps.oturumlar.length} test` + (c ? ` · CS2'deki hızın ${yuv(c, 1)} cm/360` : '');
+  $('#lolBilgi').textContent = `${veri.lol.oturumlar.length} test`;
+}
+(async () => {
+  const d = await api('/api/durum');
+  ayar = d.ayarlar || {};
+  if (d.veri) veri = Object.assign(veri, d.veri);
+  bilgiCiz(); olcListeCiz();
+  ['fps', 'lol'].forEach(t => { const s = veri[t].oturumlar; if (s.length) sonOturumCiz(t, s[s.length - 1]); });
+})();
+</script>
+</body>
+</html>

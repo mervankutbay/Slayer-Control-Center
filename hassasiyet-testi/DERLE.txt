@@ -1,0 +1,14 @@
+Hassasiyet Testi - kaynak kod
+
+Derleme:
+  set GOOS=windows
+  set GOARCH=amd64
+  go build -trimpath -ldflags="-H windowsgui -s -w" -o HassasiyetTesti.exe
+
+Dosyalar:
+  main.go     yerel sunucu, veri (%LOCALAPPDATA%\HassasiyetTesti\veri.json; önceki hâli .onceki)
+  pencere.go  WebView2 penceresi
+  olcum.go    ham fare: oyunda tur ölçümü (F8), LoL imleç ölçümü (piksel/sayım)
+  oyunlar.go  LoL / PUBG / CS2 ayar dosyalarını okur (yazmaz)
+  win.go      Windows API
+  web/index.html  testler (FPS: 3D flick + takip, LoL: 2D tıklama), analiz, oyun ayarlarına çeviri
